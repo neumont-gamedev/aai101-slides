@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAI101 · Neural Networks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121214; --panel:#1c1c20; --panel2:#24242a; --line:#2e2e35;
+    --ink:#f3f1ea; --mute:#9b988f; --y:#ffc20e; --amber:#ff8a1f; --red:#ff5a4e; --green:#5fd68a; --blue:#6ab8ff;
+    --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--bg);overflow:hidden}
+
+  .slide{position:absolute;inset:0;padding:100px 110px 90px;opacity:0;visibility:hidden;transform:scale(1.015);
+    transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s}
+  .rise{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .rise{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+
+  .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,18,20,.5) 0%,rgba(18,18,20,.88) 60%,var(--bg) 100%);pointer-events:none}
+  .content{position:relative;z-index:1;height:100%}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+  .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
+  h1{font-size:118px;line-height:.98;font-weight:700;letter-spacing:-.03em;margin:22px 0 34px}
+  h1 span,h2 span.y{color:var(--y)}
+  h2{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.06}
+  h2 .n{font-family:var(--mono);font-size:21px;color:var(--y);font-weight:600;display:block;letter-spacing:.12em;margin-bottom:12px}
+  .lede{font-size:31px;line-height:1.4;color:#d6d3cb;max-width:1100px}
+  p{font-size:25px;line-height:1.45;color:#d6d3cb}
+  b,strong{color:var(--ink)}
+  i.t{font-style:italic;color:var(--ink)}
+  .y{color:var(--y)} .mono{font-family:var(--mono)} .muted{color:var(--mute)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+
+  .bul{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .bul li{font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:26px}
+  .bul li::before{content:"";position:absolute;left:0;top:.5em;width:11px;height:11px;background:var(--y);border-radius:3px}
+  .num{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:14px}
+  .num li{counter-increment:n;font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:44px}
+  .num li::before{content:counter(n);position:absolute;left:0;top:.18em;font-family:var(--mono);font-size:16px;line-height:1.4;color:var(--bg);background:var(--y);border-radius:6px;padding:0 9px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:100%;align-items:center}
+  .two.wide-r{grid-template-columns:.85fr 1.15fr}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  .stage-box{position:relative;height:620px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#0d0d0f}
+  .stage-box canvas,.stage-box svg{position:absolute;inset:0;width:100%;height:100%}
+  .cap.tr{left:auto;right:18px;top:12px;bottom:auto}
+  .cap{position:absolute;left:18px;bottom:14px;font-family:var(--mono);font-size:15px;color:var(--mute);background:rgba(13,13,15,.8);padding:6px 10px;border-radius:8px;z-index:2}
+  .callout{border-left:4px solid var(--y);padding:14px 20px;background:rgba(255,194,14,.07);border-radius:0 12px 12px 0;font-size:22px;line-height:1.45;color:#e5e2da}
+  .linkchip{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:17px;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;text-decoration:none;width:max-content}
+  .linkchip:hover{border-color:var(--y);color:var(--y)}
+  .linkchip::before{content:"↗";color:var(--y)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:500 19px var(--sans);padding:10px 20px;border-radius:10px;cursor:pointer}
+  .btn:hover{border-color:var(--y);color:var(--y)}
+  .btn.on{background:var(--y);color:var(--bg);border-color:var(--y)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:15px;padding:4px 10px;border-radius:6px;font-weight:600;letter-spacing:.04em}
+  .t-red{background:rgba(255,90,78,.15);color:var(--red)} .t-green{background:rgba(95,214,138,.15);color:var(--green)} .t-blue{background:rgba(106,184,255,.15);color:var(--blue)} .t-y{background:rgba(255,194,14,.15);color:var(--y)}
+
+  /* chrome */
+  #chrome{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:18px;padding:0 32px;z-index:10;font-family:var(--mono);font-size:16px;color:var(--mute);pointer-events:none}
+  #chrome button{pointer-events:auto}
+  #chrome .sp{flex:1}
+  #brand{position:absolute;left:32px;top:28px;z-index:10;font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+  #brand b{color:var(--y);font-weight:600}
+  #logo{position:absolute;right:32px;top:22px;height:44px;z-index:10;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+  #progress{position:absolute;left:0;bottom:0;height:4px;background:var(--y);transition:width .5s cubic-bezier(.2,.7,.2,1);z-index:11}
+  .nbtn{background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;width:40px;height:34px;border-radius:8px;cursor:pointer}
+  .nbtn:hover{border-color:var(--y);color:var(--y)}
+
+  /* live class sync */
+  #livewrap{position:absolute;left:32px;bottom:11px;z-index:12;display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:15px}
+  #livebar,#liveauth{display:flex;gap:12px;align-items:center}
+  #liveauth:empty,#livebar:empty{display:none}
+  .lv{display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 14px;font:inherit}
+  button.lv{cursor:pointer} button.lv:hover{border-color:var(--y)}
+  .lv.on{border-color:var(--y);color:var(--y)}
+  .lv .dot{width:9px;height:9px;border-radius:50%;background:#55534d}
+  .lv.on .dot{background:var(--red);box-shadow:0 0 0 0 rgba(255,90,78,.6);animation:lvp 1.6s infinite}
+  @keyframes lvp{70%{box-shadow:0 0 0 8px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+  .lvc{color:var(--mute)}
+  .nbtn:disabled{opacity:.25;cursor:not-allowed;border-color:var(--line);color:var(--ink)}
+  #toast{position:absolute;left:50%;bottom:76px;z-index:20;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--y);color:var(--ink);font-size:20px;padding:12px 22px;border-radius:12px;transition:opacity .3s,transform .3s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* ---------- shared deck bits ---------- */
+  .keyIdea{opacity:0;transform:translateY(12px);transition:opacity .6s ease .5s,transform .6s cubic-bezier(.2,.7,.2,1) .5s}
+  .keyIdea.on{opacity:1;transform:none}
+  .tight .bul li{font-size:21px} .tight .bul{gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .pad{padding:22px 24px}
+  .k{font-family:var(--mono);font-size:14px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+  code,.code{font-family:var(--mono);color:var(--y)}
+  .hint{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  /* terminology */
+  .termS{display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px;max-width:1250px}
+  .termS .word{font-size:132px;font-weight:700;letter-spacing:-.035em;line-height:.95;color:var(--ink)}
+  .termS .word span{color:var(--y)}
+  .termS .meta{display:flex;gap:22px;align-items:baseline;font-family:var(--mono);font-size:24px;color:var(--mute)}
+  .termS .meta i{font-family:var(--sans);font-style:italic;color:var(--blue)}
+  .termS .def{font-size:36px;line-height:1.38;color:#e5e2da;border-left:5px solid var(--y);padding-left:28px}
+  .termS .def b{color:var(--y)}
+  .termBg{position:absolute;right:-40px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:15px;line-height:1.5;color:rgba(255,194,14,.08);white-space:pre;pointer-events:none;text-align:right}
+
+  /* data tables */
+  table.dt{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:19px;width:100%}
+  table.dt th,table.dt td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--line);transition:background .35s,color .35s,opacity .35s}
+  table.dt th{color:var(--mute);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid var(--line)}
+  table.dt td{color:var(--ink)}
+  table.dt td.l,table.dt th.l{text-align:left}
+  table.dt .hF{background:rgba(106,184,255,.13);color:var(--blue)}
+  table.dt .hL{background:rgba(255,194,14,.15);color:var(--y)}
+  table.dt .bad{background:rgba(255,90,78,.18);color:var(--red);font-weight:600}
+  table.dt .ok{background:rgba(95,214,138,.16);color:var(--green);font-weight:600}
+  table.dt tr.gone td,table.dt .gone{opacity:.18;text-decoration:line-through}
+  table.dt .pop{animation:cellpop .6s ease}
+  @keyframes cellpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .tbl{padding:12px 18px;overflow:hidden}
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:18px 22px;white-space:pre;overflow:hidden}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .s{color:var(--amber)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--mute);font:500 16px var(--sans);padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  .tabs button:hover{border-color:var(--y);color:var(--ink)}
+  .tabs button.on{background:var(--y);border-color:var(--y);color:var(--bg)}
+  .tabs button.done::after{content:"✓";color:var(--green);font-weight:700}
+  .tabs button.on.done::after{color:var(--bg)}
+  .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
+  .prompt::before{content:"› ";color:var(--y)}
+  .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .sp3{padding:22px;display:flex;flex-direction:column;gap:10px}
+  .sp3 h3{font-size:28px}
+  .sp3 .pct{font-family:var(--mono);font-size:44px;font-weight:600}
+  .sp3 p{font-size:18px;line-height:1.45}
+  .sp3 .an{font-size:16px;color:var(--mute);font-style:italic;border-top:1px solid var(--line);padding-top:10px}
+  .bar3{display:flex;height:34px;border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:15px;font-weight:600}
+  .bar3 div{display:grid;place-items:center;color:var(--bg)}
+  input[type=range]{accent-color:var(--y);width:100%;cursor:pointer}
+  .ctl{display:grid;grid-template-columns:150px 1fr 96px;gap:14px;align-items:center}
+  .ctl span{font-family:var(--mono);font-size:17px;color:var(--mute)}
+  .ctl b{font-family:var(--mono);font-size:20px;text-align:right}
+  .ctls{display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .meter{display:flex;flex-direction:column;gap:6px}
+  .meter .trk{height:14px;border-radius:7px;background:var(--panel2);overflow:hidden}
+  .meter .fill{height:100%;background:var(--y);border-radius:7px;transition:width .2s}
+  .big{font-family:var(--mono);font-size:30px;font-weight:600}
+  .eq{font-family:var(--mono);font-size:34px;color:var(--ink)}
+  .eq .v{color:var(--y)}
+
+  /* ---------- neural network deck ---------- */
+  .cIn{color:var(--blue)} .cHid{color:var(--y)} .cOut{color:#b18cff} .cW{color:var(--green)} .cB{color:var(--amber)}
+  .t-purple{background:rgba(177,140,255,.15);color:#b18cff}
+  .chk{display:inline-flex;gap:10px;align-items:center;font-size:19px;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none}
+  .chk input{accent-color:var(--y);width:18px;height:18px}
+  .vid{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .vid video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+  .vid figcaption{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.8);padding:4px 9px;border-radius:7px;pointer-events:none}
+  .msg{font-size:20px;line-height:1.45;color:#d6d3cb;overflow:hidden}
+  .msg b{color:var(--y)}
+
+  /* nest ML > NN > DL */
+  .ndef{padding:14px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .4s;opacity:.25}
+  .ndef > b{font-family:var(--mono);font-size:16px;letter-spacing:.08em}
+  .ndef p{font-size:20px;margin-top:4px}
+  .ndef.on{opacity:1}
+  .ndef.hi{border-color:var(--y);background:rgba(255,194,14,.06)}
+
+  /* hover parts */
+  .part{cursor:pointer}
+  .plist{display:flex;flex-direction:column;gap:10px}
+  .plist .it{padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .3s;cursor:pointer}
+  .plist .it h3{font-size:21px} .plist .it p{font-size:17px;margin-top:2px;line-height:1.4}
+  .plist .it.on{border-color:var(--y);background:rgba(255,194,14,.07)}
+  .plist.dim .it:not(.on){opacity:.45}
+
+  /* bio vs artificial */
+  .mapRow{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:center;font-size:20px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);opacity:.15;transition:opacity .4s,border-color .4s}
+  .mapRow.on{opacity:1} .mapRow.cur{border-color:var(--y)}
+  .mapRow .ar{color:var(--mute);text-align:center}
+
+  /* scaling bars */
+  .scale{display:flex;flex-direction:column;gap:22px;margin-top:30px}
+  .sbar{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:center;opacity:.12;transition:opacity .5s}
+  .sbar.on{opacity:1}
+  .sbar .nm{font-size:26px;font-weight:700} .sbar .dt{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  .sbar .trk{height:58px;border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+  .sbar .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+  .sbar .lb{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ink);z-index:1;white-space:nowrap}
+
+  /* worked example */
+  .wk{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .wk .card{padding:14px 16px;opacity:.15;transition:opacity .4s,border-color .4s;display:flex;flex-direction:column;gap:4px}
+  .wk .card.on{opacity:1} .wk .card.cur{border-color:var(--y)}
+  .wk .card .k{font-size:12px} .wk .card b{font-family:var(--mono);font-size:24px}
+  .wk .card .f{font-family:var(--mono);font-size:16px;color:var(--mute)}
+
+  /* one-hot */
+  .ohBtns{display:flex;gap:12px;flex-wrap:wrap}
+  .ohBtns .btn{font-size:22px;padding:12px 20px}
+  table.oh{border-collapse:separate;border-spacing:8px;font-family:var(--mono);font-size:24px}
+  table.oh th{font-size:15px;letter-spacing:.06em;color:var(--mute);font-weight:600;padding:4px 8px;text-transform:uppercase}
+  table.oh td{width:92px;height:62px;text-align:center;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--mute);transition:background .3s,color .3s,border-color .3s}
+  table.oh td.one{background:var(--y);color:var(--bg);border-color:var(--y);font-weight:700}
+  table.oh td.nm{width:auto;text-align:left;padding:0 16px;font-family:var(--sans);font-size:22px;color:var(--ink);background:transparent;border:none}
+  table.oh tr.sel td.nm{color:var(--y)}
+
+  /* pixel input */
+  .px{display:grid;grid-template-columns:repeat(10,44px);gap:3px;cursor:pointer;user-select:none}
+  .px div{width:44px;height:44px;border-radius:4px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;transition:background .15s}
+  .vec{display:flex;flex-wrap:wrap;gap:2px;width:100%}
+  .vec i{width:10px;height:22px;border-radius:2px;display:block}
+
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px 10px;white-space:pre;overflow:hidden}
+  pre.src span.ln{display:block;padding:0 12px;border-radius:6px;transition:background .2s}
+  pre.src span.ln[data-p]{cursor:pointer}
+  pre.src span.ln.on{background:rgba(255,194,14,.13)}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+
+  /* hyperparameter cards */
+  .hp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+  .hp .card{padding:20px 22px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .3s,transform .3s}
+  .hp .card:hover,.hp .card.on{border-color:var(--y);transform:translateY(-3px)}
+  .hp .e{font-size:44px;line-height:1}
+  .hp h3{font-size:24px}
+  .hp p{font-size:18px}
+  .hp .ex{font-family:var(--mono);font-size:15px;color:var(--y)}
+  .pvh{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:24px}
+  .pvh .card{padding:16px 22px}
+  .pvh h3{font-size:22px;margin-bottom:4px}
+  .pvh p{font-size:19px}
+
+  /* stat counters */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stats .card{padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+  .stats .k{font-size:12px}
+  .stats b{font-family:var(--mono);font-size:30px;font-weight:600}
+
+  /* lives */
+  .two-vid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}
+  .two-vid .vid{aspect-ratio:16/9}
+  .two-vid{margin-top:60px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="{{LOGO}}" alt="Neumont University">
+  <div id="brand"><b>AAI101</b> &nbsp;·&nbsp; Neural Networks</div>
+
+  <!-- title -->
+  <section class="slide" data-id="title">
+    <canvas class="bg" id="bgNN"></canvas>
+    <div class="vignette"></div>
+    <div class="content center">
+      <div class="eyebrow rise" style="--i:0">AAI101 · Introduction to Artificial Intelligence</div>
+      <h1 class="rise" style="--i:1"><span>Neural</span> Networks</h1>
+      <p class="lede rise" style="--i:2">Tiny math units called <b class="y">neurons</b>, wired together in layers, that learn by turning millions of little knobs.</p>
+    </div>
+  </section>
+
+  <!-- ml > nn > dl -->
+  <section class="slide" data-id="nest" style="cursor:pointer">
+    <div class="two" style="grid-template-columns:1fr .95fr;gap:50px">
+      <div class="stage-box rise" style="--i:1;height:680px"><svg id="nestSvg" viewBox="0 0 760 680"></svg></div>
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WHERE WE ARE</span>ML ⊃ <span class="y">NN</span> ⊃ DL</h2>
+        <div class="defs rise" style="--i:2;display:flex;flex-direction:column;gap:12px" id="nestDefs">
+          <div class="ndef"><b style="color:var(--blue)">MACHINE LEARNING</b><p>AI that <b>learns patterns from data</b> and improves over time without being explicitly programmed.</p></div>
+          <div class="ndef"><b class="y">NEURAL NETWORKS</b><p>A type of machine learning <b>inspired by the brain</b>: layers of connected nodes that learn complex patterns.</p></div>
+          <div class="ndef"><b style="color:var(--green)">DEEP LEARNING</b><p>Neural networks with <b>many layers</b>, trained on large datasets.</p></div>
+        </div>
+        <p class="hint rise" style="--i:3">press → or click to step in</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- brain neurons -->
+  <section class="slide" data-id="brain">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE INSPIRATION</span>Neurons in the <span class="y">brain</span></h2>
+        <p class="rise" style="--i:1">Brain cells that talk with electrical and chemical signals.</p>
+        <div class="plist rise" style="--i:2" id="brParts">
+          <div class="it" data-p="den"><h3 style="color:var(--blue)">Dendrites</h3><p>receive signals from other neurons</p></div>
+          <div class="it" data-p="body"><h3 class="y">Cell body (nucleus)</h3><p>adds up the incoming signals</p></div>
+          <div class="it" data-p="axon"><h3 style="color:var(--amber)">Axon</h3><p>carries an electrical impulse away, if the total is strong enough</p></div>
+          <div class="it" data-p="syn"><h3 style="color:#b18cff">Synapses</h3><p>where it connects to the next neurons</p></div>
+        </div>
+        <div class="row rise" style="--i:3"><button class="btn on" id="brFire">Send a signal ⚡</button><span class="hint">hover a part to find it</span></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px">
+        <img src="{{IMG:brain.png}}" alt="A human brain" style="position:absolute;left:22px;top:20px;width:190px;opacity:.9">
+        <svg id="brSvg" viewBox="0 0 900 680"></svg>
+        <div class="cap">~86 billion neurons in one brain</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- biological vs artificial -->
+  <section class="slide" data-id="bio2art">
+    <h2 class="rise" style="--i:0"><span class="n">FROM BIOLOGY TO MATH</span>The <span class="y">artificial</span> neuron</h2>
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:40px;height:auto;margin-top:20px">
+      <div class="stage-box rise" style="--i:1;height:560px"><svg id="b2Svg" viewBox="0 0 960 560"></svg></div>
+      <div class="stack rise" style="--i:2;gap:12px" id="b2Rows">
+        <div class="mapRow"><span style="color:var(--blue)">dendrites</span><span class="ar">→</span><span><b style="color:var(--blue)">inputs</b> x</span></div>
+        <div class="mapRow"><span style="color:var(--green)">connection strength</span><span class="ar">→</span><span><b style="color:var(--green)">weights</b> w</span></div>
+        <div class="mapRow"><span class="y">cell body adds up</span><span class="ar">→</span><span><b class="y">weighted sum</b> Σ</span></div>
+        <div class="mapRow"><span style="color:var(--red)">fire or not</span><span class="ar">→</span><span><b style="color:var(--red)">activation</b> f</span></div>
+        <div class="mapRow"><span style="color:#b18cff">axon</span><span class="ar">→</span><span><b style="color:#b18cff">output</b> y</span></div>
+        <p class="hint" id="b2Hint">press → to match each part</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- y = mx + b -->
+  <section class="slide" data-id="ymxb">
+    <div class="two" style="grid-template-columns:.9fr 1.1fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ONE NEURON, ONE INPUT</span>It’s just y = <span class="cW">m</span>x + <span class="cB">b</span></h2>
+        <ul class="bul rise" style="--i:1">
+          <li>the <b class="cIn">input</b> is <b class="cIn">x</b></li>
+          <li>the <b class="cW">weight</b> is the slope <b class="cW">m</b>: how strongly the input matters</li>
+          <li>the <b class="cB">bias</b> is the intercept <b class="cB">b</b>: it shifts the result up or down</li>
+          <li>the <b style="color:#b18cff">output</b> is <b style="color:#b18cff">y</b></li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cIn">input x</span><input type="range" id="lnX" min="-5" max="5" step=".5" value="2"><b class="cIn" id="lnXv">2</b></div>
+          <div class="ctl"><span class="cW">weight m</span><input type="range" id="lnM" min="-3" max="3" step=".25" value="1.5"><b class="cW" id="lnMv">1.5</b></div>
+          <div class="ctl"><span class="cB">bias b</span><input type="range" id="lnB" min="-5" max="5" step=".5" value="1"><b class="cB" id="lnBv">1</b></div>
+        </div>
+        <p class="rise muted" style="--i:3;font-size:19px">A real neuron then passes y through an <b>activation function</b>. More on that soon.</p>
+      </div>
+      <div class="stack rise" style="--i:2;gap:12px">
+        <div class="stage-box" style="height:250px"><svg id="lnSvg" viewBox="0 0 760 250"></svg></div>
+        <div class="stage-box" style="height:370px"><canvas id="lnCv"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- knobs -->
+  <section class="slide" data-id="knobs">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE KNOBS</span><span class="cW">Weights</span> and <span class="cB">biases</span></h2>
+        <p class="rise" style="--i:1">Weights and biases control how a neuron responds to input. <b>Training</b> means adjusting these knobs to make the error smaller.</p>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cW">weight</span><input type="range" id="kbW" min="-1" max="3" step=".05" value="-.5"><b class="cW" id="kbWv">-0.5</b></div>
+          <div class="ctl"><span class="cB">bias</span><input type="range" id="kbB" min="-4" max="6" step=".1" value="5"><b class="cB" id="kbBv">5</b></div>
+          <div class="meter"><div class="row" style="justify-content:space-between"><span class="k">error</span><b class="mono" id="kbErr">–</b></div><div class="trk"><div class="fill" id="kbBar"></div></div></div>
+          <div class="row"><button class="btn" id="kbReset">Reset</button><button class="btn on" id="kbAuto" style="min-width:250px">Let it train itself</button></div>
+        </div>
+        <div class="msg card pad rise" style="--i:3;height:96px" id="kbMsg">Turn the knobs until the yellow line runs through the dots.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="kbCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-weight">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1"><span>weight</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A number in a neural network that sets the <b>strength or importance of a connection</b> between neurons, shaping how input signals change as they pass through.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-bias">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">bi·<span>as</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A <b>constant added</b> to a neuron’s weighted input before the activation function, so the model can shift its decisions and learn patterns that don’t pass through the origin.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-params">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">pa·<span>ram</span>·e·ters</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The internal values of a model, such as <b>weights and biases</b>, that are <b>learned and updated during training</b> to reduce the model’s error.</div>
+    </div>
+  </section>
+
+  <!-- scaling -->
+  <section class="slide" data-id="scaling">
+    <h2 class="rise" style="--i:0"><span class="n">SCALING</span>How many <span class="y">knobs</span>?</h2>
+    <p class="rise" style="--i:1;max-width:1250px;margin-top:14px">Scaling means making a model bigger: more parameters, more data, more computing power. Bigger models tend to improve in predictable ways, and sometimes gain surprising new abilities like reasoning or coding.</p>
+    <div class="scale" id="scBars">
+      <div class="sbar"><div><div class="nm">GPT-3.5</div><div class="dt">ChatGPT · Nov 30, 2022</div></div><div class="trk"><div class="fill" style="background:var(--blue)" data-w="10"></div><span class="lb">~175 billion parameters</span></div></div>
+      <div class="sbar"><div><div class="nm">GPT-4</div><div class="dt">March 2023</div></div><div class="trk"><div class="fill" style="background:var(--y)" data-w="97"></div><span class="lb" style="color:var(--bg)">~1.7 trillion parameters <span style="font-size:15px;opacity:.8">(estimate, never published)</span></span></div></div>
+      <div class="sbar"><div><div class="nm">GPT-5</div><div class="dt">Aug 7, 2025</div></div><div class="trk"><div class="fill" style="background:repeating-linear-gradient(45deg,#2e2e35 0 14px,#24242a 14px 28px)" data-w="100"></div><span class="lb">??? parameters</span></div></div>
+    </div>
+    <div class="callout keyIdea" id="scIdea" style="margin-top:26px">Each parameter is one knob. GPT-4 has roughly <b class="y">1,700,000,000,000</b> of them, all set by training. Nobody turns them by hand.</div>
+    <p class="hint" id="scHint" style="margin-top:10px">press → to add each model</p>
+  </section>
+
+  <!-- perceptron -->
+  <section class="slide" data-id="perceptron">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">1957 · THE SIMPLEST NETWORK</span>The <span class="y">perceptron</span></h2>
+        <ul class="bul rise tight" style="--i:1">
+          <li>One layer of inputs and one output: a <b>yes / no</b> (binary) classifier</li>
+          <li>Uses a <b class="y">step function</b>: output is 1 if the sum ≥ 0, otherwise 0</li>
+          <li>A simple learning rule adjusts the weights. It only works if one <b>straight line</b> can split the data</li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cW">w₁ (sweetness)</span><input type="range" id="pcW1" min="-2" max="2" step=".05" value="-.4"><b class="cW" id="pcW1v"></b></div>
+          <div class="ctl"><span class="cW">w₂ (crunch)</span><input type="range" id="pcW2" min="-2" max="2" step=".05" value="1"><b class="cW" id="pcW2v"></b></div>
+          <div class="ctl"><span class="cB">bias</span><input type="range" id="pcB" min="-2" max="2" step=".05" value="0"><b class="cB" id="pcBv"></b></div>
+          <div class="row"><b class="mono" id="pcScore" style="font-size:21px;width:178px;flex:none;white-space:nowrap">–</b><button class="btn" id="pcLearn" style="min-width:195px">Learning rule ▶</button><button class="btn" id="pcReset">Reset</button></div>
+        </div>
+        <p class="hint rise" style="--i:3">goal: 🍎 apples on the yellow side, 🥕 carrots on the blue side</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="pcCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- many inputs -->
+  <section class="slide" data-id="multi">
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:40px">
+      <div class="stage-box rise" style="--i:1;height:660px"><svg id="miSvg" viewBox="0 0 900 660"></svg></div>
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">MORE INPUTS</span>Every input gets its <span class="cW">own weight</span></h2>
+        <p class="rise" style="--i:1">A neuron usually has many inputs. Each one is multiplied by its own weight, everything is added up, and <b class="cB">one bias</b> is added at the end.</p>
+        <div class="eq rise" style="--i:2;font-size:26px;line-height:1.6" id="miEq"></div>
+        <p class="hint" id="miHint">press → to add inputs</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- stacking lines -->
+  <section class="slide" data-id="stacklin">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE PROBLEM</span>Lines + lines = <span class="y">a line</span></h2>
+        <p class="rise" style="--i:1">Add up as many straight lines as you like. The result is <b>still a straight line</b>.</p>
+        <div class="stack rise" style="--i:2;gap:10px" id="slChecks">
+          <label class="chk"><input type="checkbox" data-k="0" checked><span style="color:var(--blue);font-family:var(--mono)">y₁ = 1x + 0</span></label>
+          <label class="chk"><input type="checkbox" data-k="1"><span style="color:var(--green);font-family:var(--mono)">y₂ = −0.5x + 1</span></label>
+          <label class="chk"><input type="checkbox" data-k="2"><span style="color:var(--amber);font-family:var(--mono)">y₃ = 2x − 1</span></label>
+        </div>
+        <div class="eq rise" style="--i:3;font-size:26px;color:#b18cff;height:40px" id="slEq"></div>
+        <div class="callout keyIdea" id="slIdea">So without something extra, a network with 100 layers is <b>no smarter than one neuron</b>: it collapses into a single linear equation.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="slCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- linear vs nonlinear -->
+  <section class="slide" data-id="nonlin">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE FIX</span>Let the network <span class="y">bend</span></h2>
+        <p class="rise" style="--i:1"><b>Linear</b>: output changes at a constant rate, a straight line. Real problems, like telling a cat from a dog, need <b class="y">curved</b> boundaries.</p>
+        <p class="rise" style="--i:2">An <b>activation function</b> after each neuron adds <b class="y">non-linearity</b>, so the network can bend and curve its function.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="nlOff">Without activation</button><button class="btn" id="nlOn">With activation (ReLU)</button></div>
+        <div class="msg card pad rise" style="--i:4;height:100px" id="nlMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="nlCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- activation functions -->
+  <section class="slide" data-id="activation">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ACTIVATION FUNCTIONS</span>Shaping the <span class="y">output</span></h2>
+        <p class="rise" style="--i:1">After a neuron adds up its inputs, the activation function decides what it sends on.</p>
+        <div class="row rise" style="--i:2" id="acBtns"><button class="btn on" data-f="relu">ReLU</button><button class="btn" data-f="sig">Sigmoid</button><button class="btn" data-f="tanh">Tanh</button><button class="btn" data-f="lin">Linear</button></div>
+        <div class="card pad rise" style="--i:3;height:200px;overflow:hidden" id="acInfo"></div>
+        <div class="card pad rise ctls" style="--i:4">
+          <div class="ctl"><span>weighted sum z</span><input type="range" id="acZ" min="-5" max="5" step=".1" value="1.5"><b id="acZv">1.5</b></div>
+        </div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="acCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- worked example -->
+  <section class="slide" data-id="worked">
+    <h2 class="rise" style="--i:0"><span class="n">TRY IT</span>Compute one neuron’s <span class="y">output</span></h2>
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px;height:auto;margin-top:18px">
+      <div class="stage-box rise" style="--i:1;height:500px"><svg id="wkSvg" viewBox="0 0 860 500"></svg></div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="card pad mono" style="font-size:22px;line-height:1.7">
+          inputs <span class="cIn">x = [3, −2, 1]</span><br>
+          weights <span class="cW">w = [0.6, −1.2, 2.0]</span><br>
+          bias <span class="cB">b = −0.5</span><br>
+          activation <span style="color:var(--red)">ReLU</span> = max(0, z)
+        </div>
+        <p style="font-size:22px">Work it out on paper first. Then press → to check each step.</p>
+      </div>
+    </div>
+    <div class="wk rise" style="--i:3;margin-top:22px" id="wkSteps">
+      <div class="card"><span class="k">x₁ · w₁</span><span class="f">3 × 0.6</span><b>1.8</b></div>
+      <div class="card"><span class="k">x₂ · w₂</span><span class="f">−2 × −1.2</span><b>2.4</b></div>
+      <div class="card"><span class="k">x₃ · w₃</span><span class="f">1 × 2.0</span><b>2.0</b></div>
+      <div class="card"><span class="k">sum + bias = z</span><span class="f">6.2 − 0.5</span><b>5.7</b></div>
+      <div class="card"><span class="k">ReLU(z) = y</span><span class="f">max(0, 5.7)</span><b class="y">5.7</b></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-activation">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">activation <span>function</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A mathematical function that decides the <b>output of a node</b>, adding <b>non-linearity</b> so the network can learn complex patterns.</div>
+    </div>
+  </section>
+
+  <!-- neural network -->
+  <section class="slide" data-id="network">
+    <canvas class="bg" id="bgNet"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Putting neurons together</div>
+      <h2 class="rise" style="--i:1;font-size:84px">A <span class="y">neural network</span></h2>
+      <p class="lede rise" style="--i:2">A computing system inspired by the brain. It uses connected nodes to <b>recognize patterns</b> in data, cluster and classify it, and keep <b class="y">learning and improving</b> over time.</p>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-network">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">neu·ral <span>net·work</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A computer system <b>modeled on the human brain</b> and nervous system.</div>
+    </div>
+  </section>
+
+  <!-- layers -->
+  <section class="slide" data-id="layers">
+    <div class="two" style="grid-template-columns:1.2fr .8fr;gap:40px">
+      <div class="stage-box rise" style="--i:1;height:680px"><svg id="lySvg" viewBox="0 0 900 680"></svg></div>
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">STRUCTURE</span>Layers</h2>
+        <p class="rise" style="--i:1">A layer is a group of neurons. Each layer finds certain patterns, building on what the layer before it found.</p>
+        <div class="plist rise" style="--i:2" id="lyParts">
+          <div class="it" data-p="0"><h3 class="cIn">Input layer</h3><p>takes in the data, as numbers</p></div>
+          <div class="it" data-p="1"><h3 class="cHid">Hidden layer(s)</h3><p>find patterns: simple ones first, then combinations of them</p></div>
+          <div class="it" data-p="2"><h3 class="cOut">Output layer</h3><p>gives the answer: a number, a category, a probability</p></div>
+        </div>
+        <p class="hint rise" style="--i:3">hover a layer</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- input layer -->
+  <section class="slide" data-id="input">
+    <div class="two" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">INPUT LAYER</span>Everything becomes <span class="cIn">numbers</span></h2>
+        <p class="rise" style="--i:1">Input nodes are the entry points. Images, text and measurements are all turned into numbers, because a neural network can <b>only process numbers</b>.</p>
+        <p class="rise" style="--i:2">A grayscale image is just a grid of brightness values. <b class="cIn">One pixel = one input node.</b></p>
+        <figure class="rise" style="--i:3"><img src="{{IMG:cifar.png}}" alt="Rows of tiny photos of airplanes, cars, birds, cats and deer" style="width:100%;border-radius:12px;display:block"><figcaption class="hint" style="margin-top:6px">CIFAR-10: 60,000 tiny 32×32 photos. Each is 32 × 32 × 3 colors = 3,072 numbers.</figcaption></figure>
+      </div>
+      <div class="card pad rise" style="--i:2;display:flex;flex-direction:column;gap:14px;align-items:center">
+        <div class="row" style="width:100%;justify-content:space-between"><span class="k">a 10 × 10 image · click or drag to draw</span><button class="btn" id="pxClear">Clear</button></div>
+        <div class="px" id="pxGrid"></div>
+        <div class="k" style="align-self:flex-start">what the network receives: <span class="cIn">100 input numbers</span></div>
+        <div class="vec" id="pxVec"></div>
+        <div class="mono" style="font-size:15px;color:var(--mute);align-self:flex-start;height:22px;overflow:hidden;white-space:nowrap;max-width:100%" id="pxNums"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- one-hot -->
+  <section class="slide" data-id="onehot">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">CATEGORIES → NUMBERS</span><span class="y">One-hot</span> encoding</h2>
+        <p class="rise" style="--i:1">Each category becomes a list of zeros with a <b class="y">single 1</b> in its own position.</p>
+        <p class="rise" style="--i:2">Why not just car = 1, boat = 2, airplane = 3? Because then the network would think an airplane is “more” than a car. One-hot implies <b>no order</b>.</p>
+        <div class="ohBtns rise" style="--i:3" id="ohBtns"><button class="btn" data-k="0">🚗 car</button><button class="btn" data-k="1">⛵ boat</button><button class="btn" data-k="2">✈️ airplane</button><button class="btn" data-k="3">🏍️ motorcycle</button></div>
+        <p class="hint rise" style="--i:4">click a vehicle</p>
+      </div>
+      <div class="card pad rise" style="--i:2;display:grid;place-items:center;height:560px">
+        <table class="oh" id="ohTbl"></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-onehot">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">one-hot <span>en·cod·ing</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A way to represent categories: each one becomes a vector of <b>all zeros except a single 1</b> in its own position, so models can process non-numerical labels.</div>
+    </div>
+  </section>
+
+  <!-- embeddings -->
+  <section class="slide" data-id="embed">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WORDS → NUMBERS</span>Word <span class="y">embeddings</span></h2>
+        <p class="rise" style="--i:1">Each word becomes a list of numbers: a position in “meaning space”. Words with similar meanings end up <b>close together</b>.</p>
+        <p class="rise" style="--i:2">This lets a network understand similarity and context, for translation, sentiment and text generation.</p>
+        <p class="rise hint" style="--i:3">Real embeddings have hundreds of dimensions. This map is a hand-made 2D sketch.</p>
+        <div class="msg card pad rise" style="--i:4;height:110px" id="emMsg">Hover a word to see its nearest neighbors.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="emCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-embed">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">word <span>em·bed·ding</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A numerical representation of a word as a <b>point in a vector space</b>, where words with similar meanings sit closer together. It captures relationships between words better than one-hot encoding.</div>
+    </div>
+  </section>
+
+  <!-- fully connected -->
+  <section class="slide" data-id="fcn">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WIRING</span>Fully <span class="y">connected</span></h2>
+        <p class="rise" style="--i:1">Every node in one layer connects to <b>every node</b> in the next. Each connection has its own weight.</p>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cIn">inputs</span><input type="range" id="fcI" min="1" max="8" step="1" value="3"><b class="cIn" id="fcIv">3</b></div>
+          <div class="ctl"><span class="cHid">hidden layers</span><input type="range" id="fcL" min="1" max="3" step="1" value="1"><b class="cHid" id="fcLv">1</b></div>
+          <div class="ctl"><span class="cHid">nodes / layer</span><input type="range" id="fcH" min="1" max="8" step="1" value="4"><b class="cHid" id="fcHv">4</b></div>
+          <div class="ctl"><span class="cOut">outputs</span><input type="range" id="fcO" min="1" max="6" step="1" value="2"><b class="cOut" id="fcOv">2</b></div>
+        </div>
+        <div class="stats rise" style="--i:3"><div class="card"><span class="k">weights</span><b class="cW" id="fcW">0</b></div><div class="card"><span class="k">biases</span><b class="cB" id="fcB">0</b></div><div class="card"><span class="k">parameters</span><b class="y" id="fcP">0</b></div></div>
+        <p class="hint rise" style="--i:4">hover a node to see its connections</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="fcSvg" viewBox="0 0 900 680"></svg></div>
+    </div>
+  </section>
+
+  <!-- neuron in code -->
+  <section class="slide" data-id="code">
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">IN CODE</span>A neuron is a <span class="y">class</span></h2>
+        <pre class="src rise" style="--i:1" id="cdSrc"><span class="ln"><span class="kw">class</span> Neuron {</span><span class="ln" data-p="data"><span class="c">  // data</span></span><span class="ln" data-p="w">  <span class="kw">double</span>[] weights;</span><span class="ln" data-p="b">  <span class="kw">double</span> bias;</span><span class="ln" data-p="out">  <span class="kw">double</span> output;</span><span class="ln"> </span><span class="ln"><span class="c">  // methods</span></span><span class="ln" data-p="in">  <span class="kw">void</span> <span class="fn">setInputs</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="in"><span class="c">    /* store or process inputs */</span></span><span class="ln" data-p="in">  }</span><span class="ln" data-p="sum">  <span class="kw">double</span> <span class="fn">activate</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="sum">    <span class="kw">return</span> <span class="n">weighted sum + bias</span>;</span><span class="ln" data-p="sum">  }</span><span class="ln" data-p="act">  <span class="kw">double</span> <span class="fn">applyActivationFunction</span>(<span class="kw">double</span> value) {</span><span class="ln" data-p="act">    <span class="kw">return</span> <span class="n">ReLU, sigmoid, etc. of value</span>;</span><span class="ln" data-p="act">  }</span><span class="ln" data-p="out">  <span class="kw">double</span> <span class="fn">getOutput</span>() { <span class="kw">return</span> output; }</span><span class="ln">}</span></pre>
+        <p class="hint rise" style="--i:2">pseudocode · hover a line</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:640px"><svg id="cdSvg" viewBox="0 0 700 640"></svg></div>
+    </div>
+  </section>
+
+  <!-- output layer -->
+  <section class="slide" data-id="output">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">OUTPUT LAYER</span>The <span class="cOut">answer</span></h2>
+        <p class="rise" style="--i:1">Output nodes turn everything the network found into the result: a number, a category, or a probability.</p>
+        <p class="rise" style="--i:2">How many output nodes? It depends on the <b>task</b>.</p>
+        <div class="tabs rise" style="--i:3" id="otTabs"><button data-k="num" class="on">Predict a number</button><button data-k="yn">Yes / no</button><button data-k="cat">Pick a category</button></div>
+        <div class="msg card pad rise" style="--i:4;height:130px" id="otMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="otSvg" viewBox="0 0 900 680"></svg></div>
+    </div>
+  </section>
+
+  <!-- forward pass -->
+  <section class="slide" data-id="forward">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">MAKING A PREDICTION</span>The <span class="y">forward pass</span></h2>
+        <p class="rise" style="--i:1">Data moves <b>forward</b>, layer by layer. Each neuron applies its weights, bias and activation, then passes the result on.</p>
+        <p class="rise" style="--i:2">This is how the network makes a decision with what it has learned <b>so far</b>.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="fwStep" style="min-width:200px">Next layer ▶</button><button class="btn" id="fwNew">New input</button></div>
+        <div class="msg card pad rise" style="--i:4;height:120px" id="fwMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="fwSvg" viewBox="0 0 980 680"></svg><div class="cap tr">green = positive weight · red = negative · thicker = stronger</div></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-forward">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">for·ward <span>pass</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The process where input data moves <b>layer by layer</b> through the model, each neuron computing its output with weights, biases and activation functions, ending in the <b>network’s prediction</b>.</div>
+    </div>
+  </section>
+
+  <!-- backprop -->
+  <section class="slide" data-id="backprop">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">LEARNING FROM MISTAKES</span><span class="y">Back</span>propagation</h2>
+        <ol class="num rise" style="--i:1" id="bpList">
+          <li><b>Forward:</b> make a prediction</li>
+          <li><b>Error:</b> compare it to the right answer</li>
+          <li><b>Backward:</b> send the error back to find how much each weight is to blame</li>
+          <li><b>Adjust:</b> nudge every weight and bias to shrink the error</li>
+        </ol>
+        <div class="row rise" style="--i:2"><button class="btn on" id="bpStep" style="min-width:170px">Forward ▶</button><button class="btn" id="bpRun" style="min-width:130px">Train ×50</button><button class="btn" id="bpReset">Reset</button></div>
+        <div class="card pad rise" style="--i:3;height:150px"><canvas id="bpLoss" style="width:100%;height:100%;display:block"></canvas></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="bpSvg" viewBox="0 0 980 680"></svg></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-backprop">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">back·<span>prop</span>·a·ga·tion</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A training algorithm that works out <b>how much each weight and bias contributed to the error</b> by passing the error backward through the network, so the model can update its parameters and learn.</div>
+    </div>
+  </section>
+
+  <!-- hyperparameters -->
+  <section class="slide" data-id="hyper">
+    <h2 class="rise" style="--i:0"><span class="n">SETTINGS WE CHOOSE</span><span class="y">Hyper</span>parameters</h2>
+    <p class="rise" style="--i:1;max-width:1250px;margin-top:12px">Settings chosen <b>before training</b> that control how a model learns. They are not learned from data; they shape the training itself: speed, accuracy and performance.</p>
+    <div class="hp rise" style="--i:2" id="hpCards">
+      <div class="card"><span class="e">👣</span><h3>Learning rate</h3><p>How big each update step is when adjusting the weights.</p><span class="ex">e.g. 0.001</span></div>
+      <div class="card"><span class="e">🔁</span><h3>Number of epochs</h3><p>How many times the model sees the whole training dataset.</p><span class="ex">e.g. 20</span></div>
+      <div class="card"><span class="e">📦</span><h3>Batch size</h3><p>How many examples are processed before the weights update.</p><span class="ex">e.g. 32</span></div>
+      <div class="card"><span class="e">🧭</span><h3>Optimizer</h3><p>The algorithm that updates the weights (SGD, Adam, …).</p><span class="ex">e.g. Adam</span></div>
+    </div>
+    <div class="pvh rise" style="--i:3">
+      <div class="card"><h3 class="cW">Parameters</h3><p>weights and biases · <b>learned</b> by training</p></div>
+      <div class="card" style="border-color:var(--y)"><h3 class="y">Hyperparameters</h3><p>learning rate, epochs, batch size, layers… · <b>chosen</b> by you</p></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-hyper">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1"><span>hy·per</span>·par·a·me·ters</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">Settings <b>chosen before training</b>, such as learning rate, batch size, number of layers or number of neurons, that control how the model learns but are <b>not updated</b> by training.</div>
+    </div>
+  </section>
+
+  <!-- epochs and batches -->
+  <section class="slide" data-id="epochs">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">TRAINING LOOP</span><span class="y">Epochs</span> and <span style="color:var(--blue)">batches</span></h2>
+        <p class="rise" style="--i:1">A <b style="color:var(--blue)">batch</b> is a small group of training examples. After each batch: predict, measure the error, <b>backprop</b>.</p>
+        <p class="rise" style="--i:2">An <b class="y">epoch</b> is one complete pass through <b>all</b> the training data. Training usually takes many epochs.</p>
+        <div class="card pad rise ctls" style="--i:3">
+          <div class="ctl"><span style="color:var(--blue)">batch size</span><input type="range" id="epB" min="0" max="3" step="1" value="1"><b style="color:var(--blue)" id="epBv">4</b></div>
+          <div class="row"><button class="btn on" id="epRun" style="min-width:140px">Play ▶</button><button class="btn" id="epReset">Reset</button></div>
+        </div>
+        <div class="stats rise" style="--i:4"><div class="card"><span class="k">epoch</span><b class="y" id="epE">0</b></div><div class="card"><span class="k">batch</span><b style="color:var(--blue)" id="epN">0 / 8</b></div><div class="card"><span class="k">weight updates</span><b class="cW" id="epU">0</b></div></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="epCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-epoch">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">ep·<span>och</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">One <b>complete pass through the entire training dataset</b> during training.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-batch">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">batch <span>size</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The <b>number of training examples processed together</b> before the model updates its parameters. Larger batches train more steadily; smaller batches are noisier but can help the model generalize.</div>
+    </div>
+  </section>
+
+  <!-- optimizer -->
+  <section class="slide" data-id="optimizer">
+    <div class="two" style="grid-template-columns:1.15fr .85fr;gap:44px">
+      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="{{IMG:hotcold.mp4}}" poster="{{IMG:hotcold.png}}" controls playsinline preload="metadata"></video><figcaption>Hot or cold?</figcaption></figure>
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">WHICH WAY, HOW FAR?</span><span class="y">Optimizers</span></h2>
+        <p class="rise" style="--i:1">Optimizers are the algorithms that adjust the weights during training so the error goes down.</p>
+        <p class="rise" style="--i:2">They decide the <b class="y">direction</b> and <b class="y">size</b> of each update, and deal with problems like noisy feedback, slow progress, or getting stuck.</p>
+        <div class="callout rise" style="--i:3">Like the blindfolded player: the network can’t see the answer. It only hears <b>“warmer”</b> or <b>“colder”</b> (the error) and steps accordingly.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-optimizer">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">op·ti·<span>miz·er</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A method that <b>updates a model’s parameters</b> during training, often using gradient information, to reduce the loss. Common optimizers: <b>SGD, Adam, RMSprop</b>.</div>
+    </div>
+  </section>
+
+  <!-- gradient descent video -->
+  <section class="slide" data-id="hiker">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:44px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">THE MOST COMMON OPTIMIZER</span>Gradient <span class="y">descent</span></h2>
+        <p class="rise" style="--i:1">Think of the error as a landscape. Gradient descent measures how each weight affects the error, then takes a step <b class="y">downhill</b>.</p>
+        <p class="rise" style="--i:2">Repeat many times and the network walks down to the set of weights with the <b>lowest error</b>.</p>
+      </div>
+      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="{{IMG:hiker.mp4}}" poster="{{IMG:hiker.png}}" controls playsinline preload="metadata"></video><figcaption>Finding your way on a hill</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- gradient descent demo -->
+  <section class="slide" data-id="gd">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ROLL DOWNHILL</span>One step at a <span class="y">time</span></h2>
+        <ol class="num rise" style="--i:1">
+          <li>Measure the <b class="y">slope</b> (gradient) where you stand</li>
+          <li>Step the opposite way: <b>downhill</b></li>
+          <li>Repeat until the ground is flat</li>
+        </ol>
+        <div class="row rise" style="--i:2"><button class="btn on" id="gdStep">Take a step</button><button class="btn" id="gdReset">Reset</button></div>
+        <div class="msg card pad rise" style="--i:3;height:110px" id="gdMsg"></div>
+        <p class="hint rise" style="--i:4">click the curve to drop the ball somewhere else</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="gdCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-gd">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">gra·di·ent <span>de·scent</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">An algorithm that minimizes a model’s loss by calculating the <b>gradient of the error</b> for each parameter and moving the parameters in the direction that <b>reduces the error</b>.</div>
+    </div>
+  </section>
+
+  <!-- learning rate -->
+  <section class="slide" data-id="lr">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">STEP SIZE</span>The <span class="y">learning rate</span></h2>
+        <p class="rise" style="--i:1">A hyperparameter: how big a step the network takes on each update.</p>
+        <ul class="bul rise tight" style="--i:2">
+          <li><b>Too small:</b> precise, but takes many epochs</li>
+          <li><b>Too large:</b> fast, but overshoots and may never settle</li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:3">
+          <div class="ctl"><span>learning rate</span><input type="range" id="lrR" min="0" max="5" step="1" value="0"><b id="lrRv"></b></div>
+          <div class="row"><button class="btn on" id="lrRun" style="min-width:150px">Run 20 steps</button></div>
+        </div>
+        <div class="msg card pad rise" style="--i:4;height:96px" id="lrMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lrCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-lr">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">learning <span>rate</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A hyperparameter that controls <b>how much the parameters change</b> on each update. Higher values learn faster but can be unstable; lower values are slower but more stable.</div>
+    </div>
+  </section>
+
+  <!-- life of a neuron -->
+  <section class="slide" data-id="life">
+    <h2 class="rise" style="--i:0"><span class="n">TO WRAP UP</span>Life of a <span class="y">neuron</span></h2>
+    <div class="two-vid rise" style="--i:1">
+      <figure class="vid"><video src="{{IMG:life1.mp4}}" poster="{{IMG:life1.png}}" controls playsinline preload="metadata"></video><figcaption>Part 1</figcaption></figure>
+      <figure class="vid"><video src="{{IMG:life2.mp4}}" poster="{{IMG:life2.png}}" controls playsinline preload="metadata"></video><figcaption>Part 2</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- recap -->
+  <section class="slide" data-id="recap">
+    <canvas class="bg" id="bgRecap"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Recap</div>
+      <h2 class="rise" style="--i:1;font-size:84px">Guess, measure, <span class="y">adjust</span>, repeat.</h2>
+      <div class="rise" style="--i:2;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1300px" id="rcChips"></div>
+    </div>
+  </section>
+
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="progress"></div>
+  <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
+  <div id="toast" role="status"></div>
+</div>
+<script>
+{{APP}}
+</script>
+</body>
+</html>

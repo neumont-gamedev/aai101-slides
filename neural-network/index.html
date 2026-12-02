@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="deck-id" content="neural-network">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAI101 · Neural Networks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121214; --panel:#1c1c20; --panel2:#24242a; --line:#2e2e35;
+    --ink:#f3f1ea; --mute:#9b988f; --y:#ffc20e; --amber:#ff8a1f; --red:#ff5a4e; --green:#5fd68a; --blue:#6ab8ff;
+    --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--bg);overflow:hidden}
+
+  .slide{position:absolute;inset:0;padding:100px 110px 90px;opacity:0;visibility:hidden;transform:scale(1.015);
+    transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s}
+  .rise{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .rise{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+
+  .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,18,20,.5) 0%,rgba(18,18,20,.88) 60%,var(--bg) 100%);pointer-events:none}
+  .content{position:relative;z-index:1;height:100%}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+  .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
+  h1{font-size:118px;line-height:.98;font-weight:700;letter-spacing:-.03em;margin:22px 0 34px}
+  h1 span,h2 span.y{color:var(--y)}
+  h2{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.06}
+  h2 .n{font-family:var(--mono);font-size:21px;color:var(--y);font-weight:600;display:block;letter-spacing:.12em;margin-bottom:12px}
+  .lede{font-size:31px;line-height:1.4;color:#d6d3cb;max-width:1100px}
+  p{font-size:25px;line-height:1.45;color:#d6d3cb}
+  b,strong{color:var(--ink)}
+  i.t{font-style:italic;color:var(--ink)}
+  .y{color:var(--y)} .mono{font-family:var(--mono)} .muted{color:var(--mute)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+
+  .bul{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .bul li{font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:26px}
+  .bul li::before{content:"";position:absolute;left:0;top:.5em;width:11px;height:11px;background:var(--y);border-radius:3px}
+  .num{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:14px}
+  .num li{counter-increment:n;font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:44px}
+  .num li::before{content:counter(n);position:absolute;left:0;top:.18em;font-family:var(--mono);font-size:16px;line-height:1.4;color:var(--bg);background:var(--y);border-radius:6px;padding:0 9px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:100%;align-items:center}
+  .two.wide-r{grid-template-columns:.85fr 1.15fr}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  .stage-box{position:relative;height:620px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#0d0d0f}
+  .stage-box canvas,.stage-box svg{position:absolute;inset:0;width:100%;height:100%}
+  .cap.tr{left:auto;right:18px;top:12px;bottom:auto}
+  .cap{position:absolute;left:18px;bottom:14px;font-family:var(--mono);font-size:15px;color:var(--mute);background:rgba(13,13,15,.8);padding:6px 10px;border-radius:8px;z-index:2}
+  .callout{border-left:4px solid var(--y);padding:14px 20px;background:rgba(255,194,14,.07);border-radius:0 12px 12px 0;font-size:22px;line-height:1.45;color:#e5e2da}
+  .linkchip{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:17px;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;text-decoration:none;width:max-content}
+  .linkchip:hover{border-color:var(--y);color:var(--y)}
+  .linkchip::before{content:"↗";color:var(--y)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:500 19px var(--sans);padding:10px 20px;border-radius:10px;cursor:pointer}
+  .btn:hover{border-color:var(--y);color:var(--y)}
+  .btn.on{background:var(--y);color:var(--bg);border-color:var(--y)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:15px;padding:4px 10px;border-radius:6px;font-weight:600;letter-spacing:.04em}
+  .t-red{background:rgba(255,90,78,.15);color:var(--red)} .t-green{background:rgba(95,214,138,.15);color:var(--green)} .t-blue{background:rgba(106,184,255,.15);color:var(--blue)} .t-y{background:rgba(255,194,14,.15);color:var(--y)}
+
+  /* chrome */
+  #chrome{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:18px;padding:0 32px;z-index:10;font-family:var(--mono);font-size:16px;color:var(--mute);pointer-events:none}
+  #chrome button{pointer-events:auto}
+  #chrome .sp{flex:1}
+  #brand{position:absolute;left:32px;top:28px;z-index:10;font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+  #brand b{color:var(--y);font-weight:600}
+  #logo{position:absolute;right:32px;top:22px;height:44px;z-index:10;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+  #progress{position:absolute;left:0;bottom:0;height:4px;background:var(--y);transition:width .5s cubic-bezier(.2,.7,.2,1);z-index:11}
+  .nbtn{background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;width:40px;height:34px;border-radius:8px;cursor:pointer}
+  .nbtn:hover{border-color:var(--y);color:var(--y)}
+
+  /* live class sync */
+  #livewrap{position:absolute;left:32px;bottom:11px;z-index:12;display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:15px}
+  #livebar,#liveauth{display:flex;gap:12px;align-items:center}
+  #liveauth:empty,#livebar:empty{display:none}
+  .lv{display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 14px;font:inherit}
+  button.lv{cursor:pointer} button.lv:hover{border-color:var(--y)}
+  .lv.on{border-color:var(--y);color:var(--y)}
+  .lv .dot{width:9px;height:9px;border-radius:50%;background:#55534d}
+  .lv.on .dot{background:var(--red);box-shadow:0 0 0 0 rgba(255,90,78,.6);animation:lvp 1.6s infinite}
+  @keyframes lvp{70%{box-shadow:0 0 0 8px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+  .lvc{color:var(--mute)}
+  .nbtn:disabled{opacity:.25;cursor:not-allowed;border-color:var(--line);color:var(--ink)}
+  #toast{position:absolute;left:50%;bottom:76px;z-index:20;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--y);color:var(--ink);font-size:20px;padding:12px 22px;border-radius:12px;transition:opacity .3s,transform .3s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* ---------- shared deck bits ---------- */
+  .keyIdea{opacity:0;transform:translateY(12px);transition:opacity .6s ease .5s,transform .6s cubic-bezier(.2,.7,.2,1) .5s}
+  .keyIdea.on{opacity:1;transform:none}
+  .tight .bul li{font-size:21px} .tight .bul{gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .pad{padding:22px 24px}
+  .k{font-family:var(--mono);font-size:14px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+  code,.code{font-family:var(--mono);color:var(--y)}
+  .hint{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  /* terminology */
+  .termS{display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px;max-width:1250px}
+  .termS .word{font-size:132px;font-weight:700;letter-spacing:-.035em;line-height:.95;color:var(--ink)}
+  .termS .word span{color:var(--y)}
+  .termS .meta{display:flex;gap:22px;align-items:baseline;font-family:var(--mono);font-size:24px;color:var(--mute)}
+  .termS .meta i{font-family:var(--sans);font-style:italic;color:var(--blue)}
+  .termS .def{font-size:36px;line-height:1.38;color:#e5e2da;border-left:5px solid var(--y);padding-left:28px}
+  .termS .def b{color:var(--y)}
+  .termBg{position:absolute;right:-40px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:15px;line-height:1.5;color:rgba(255,194,14,.08);white-space:pre;pointer-events:none;text-align:right}
+
+  /* data tables */
+  table.dt{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:19px;width:100%}
+  table.dt th,table.dt td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--line);transition:background .35s,color .35s,opacity .35s}
+  table.dt th{color:var(--mute);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid var(--line)}
+  table.dt td{color:var(--ink)}
+  table.dt td.l,table.dt th.l{text-align:left}
+  table.dt .hF{background:rgba(106,184,255,.13);color:var(--blue)}
+  table.dt .hL{background:rgba(255,194,14,.15);color:var(--y)}
+  table.dt .bad{background:rgba(255,90,78,.18);color:var(--red);font-weight:600}
+  table.dt .ok{background:rgba(95,214,138,.16);color:var(--green);font-weight:600}
+  table.dt tr.gone td,table.dt .gone{opacity:.18;text-decoration:line-through}
+  table.dt .pop{animation:cellpop .6s ease}
+  @keyframes cellpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .tbl{padding:12px 18px;overflow:hidden}
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:18px 22px;white-space:pre;overflow:hidden}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .s{color:var(--amber)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--mute);font:500 16px var(--sans);padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  .tabs button:hover{border-color:var(--y);color:var(--ink)}
+  .tabs button.on{background:var(--y);border-color:var(--y);color:var(--bg)}
+  .tabs button.done::after{content:"✓";color:var(--green);font-weight:700}
+  .tabs button.on.done::after{color:var(--bg)}
+  .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
+  .prompt::before{content:"› ";color:var(--y)}
+  .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .sp3{padding:22px;display:flex;flex-direction:column;gap:10px}
+  .sp3 h3{font-size:28px}
+  .sp3 .pct{font-family:var(--mono);font-size:44px;font-weight:600}
+  .sp3 p{font-size:18px;line-height:1.45}
+  .sp3 .an{font-size:16px;color:var(--mute);font-style:italic;border-top:1px solid var(--line);padding-top:10px}
+  .bar3{display:flex;height:34px;border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:15px;font-weight:600}
+  .bar3 div{display:grid;place-items:center;color:var(--bg)}
+  input[type=range]{accent-color:var(--y);width:100%;cursor:pointer}
+  .ctl{display:grid;grid-template-columns:150px 1fr 96px;gap:14px;align-items:center}
+  .ctl span{font-family:var(--mono);font-size:17px;color:var(--mute)}
+  .ctl b{font-family:var(--mono);font-size:20px;text-align:right}
+  .ctls{display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .meter{display:flex;flex-direction:column;gap:6px}
+  .meter .trk{height:14px;border-radius:7px;background:var(--panel2);overflow:hidden}
+  .meter .fill{height:100%;background:var(--y);border-radius:7px;transition:width .2s}
+  .big{font-family:var(--mono);font-size:30px;font-weight:600}
+  .eq{font-family:var(--mono);font-size:34px;color:var(--ink)}
+  .eq .v{color:var(--y)}
+
+  /* ---------- neural network deck ---------- */
+  .cIn{color:var(--blue)} .cHid{color:var(--y)} .cOut{color:#b18cff} .cW{color:var(--green)} .cB{color:var(--amber)}
+  .t-purple{background:rgba(177,140,255,.15);color:#b18cff}
+  .chk{display:inline-flex;gap:10px;align-items:center;font-size:19px;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none}
+  .chk input{accent-color:var(--y);width:18px;height:18px}
+  .vid{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .vid video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+  .vid figcaption{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.8);padding:4px 9px;border-radius:7px;pointer-events:none}
+  .msg{font-size:20px;line-height:1.45;color:#d6d3cb;overflow:hidden}
+  .msg b{color:var(--y)}
+
+  /* nest ML > NN > DL */
+  .ndef{padding:14px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .4s;opacity:.25}
+  .ndef > b{font-family:var(--mono);font-size:16px;letter-spacing:.08em}
+  .ndef p{font-size:20px;margin-top:4px}
+  .ndef.on{opacity:1}
+  .ndef.hi{border-color:var(--y);background:rgba(255,194,14,.06)}
+
+  /* hover parts */
+  .part{cursor:pointer}
+  .plist{display:flex;flex-direction:column;gap:10px}
+  .plist .it{padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .3s;cursor:pointer}
+  .plist .it h3{font-size:21px} .plist .it p{font-size:17px;margin-top:2px;line-height:1.4}
+  .plist .it.on{border-color:var(--y);background:rgba(255,194,14,.07)}
+  .plist.dim .it:not(.on){opacity:.45}
+
+  /* bio vs artificial */
+  .mapRow{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:center;font-size:20px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);opacity:.15;transition:opacity .4s,border-color .4s}
+  .mapRow.on{opacity:1} .mapRow.cur{border-color:var(--y)}
+  .mapRow .ar{color:var(--mute);text-align:center}
+
+  /* scaling bars */
+  .scale{display:flex;flex-direction:column;gap:22px;margin-top:30px}
+  .sbar{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:center;opacity:.12;transition:opacity .5s}
+  .sbar.on{opacity:1}
+  .sbar .nm{font-size:26px;font-weight:700} .sbar .dt{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  .sbar .trk{height:58px;border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+  .sbar .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+  .sbar .lb{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ink);z-index:1;white-space:nowrap}
+
+  /* worked example */
+  .wk{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .wk .card{padding:14px 16px;opacity:.15;transition:opacity .4s,border-color .4s;display:flex;flex-direction:column;gap:4px}
+  .wk .card.on{opacity:1} .wk .card.cur{border-color:var(--y)}
+  .wk .card .k{font-size:12px} .wk .card b{font-family:var(--mono);font-size:24px}
+  .wk .card .f{font-family:var(--mono);font-size:16px;color:var(--mute)}
+
+  /* one-hot */
+  .ohBtns{display:flex;gap:12px;flex-wrap:wrap}
+  .ohBtns .btn{font-size:22px;padding:12px 20px}
+  table.oh{border-collapse:separate;border-spacing:8px;font-family:var(--mono);font-size:24px}
+  table.oh th{font-size:15px;letter-spacing:.06em;color:var(--mute);font-weight:600;padding:4px 8px;text-transform:uppercase}
+  table.oh td{width:92px;height:62px;text-align:center;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--mute);transition:background .3s,color .3s,border-color .3s}
+  table.oh td.one{background:var(--y);color:var(--bg);border-color:var(--y);font-weight:700}
+  table.oh td.nm{width:auto;text-align:left;padding:0 16px;font-family:var(--sans);font-size:22px;color:var(--ink);background:transparent;border:none}
+  table.oh tr.sel td.nm{color:var(--y)}
+
+  /* pixel input */
+  .px{display:grid;grid-template-columns:repeat(10,44px);gap:3px;cursor:pointer;user-select:none}
+  .px div{width:44px;height:44px;border-radius:4px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;transition:background .15s}
+  .vec{display:flex;flex-wrap:wrap;gap:2px;width:100%}
+  .vec i{width:10px;height:22px;border-radius:2px;display:block}
+
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px 10px;white-space:pre;overflow:hidden}
+  pre.src span.ln{display:block;padding:0 12px;border-radius:6px;transition:background .2s}
+  pre.src span.ln[data-p]{cursor:pointer}
+  pre.src span.ln.on{background:rgba(255,194,14,.13)}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+
+  /* hyperparameter cards */
+  .hp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+  .hp .card{padding:20px 22px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .3s,transform .3s}
+  .hp .card:hover,.hp .card.on{border-color:var(--y);transform:translateY(-3px)}
+  .hp .e{font-size:44px;line-height:1}
+  .hp h3{font-size:24px}
+  .hp p{font-size:18px}
+  .hp .ex{font-family:var(--mono);font-size:15px;color:var(--y)}
+  .pvh{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:24px}
+  .pvh .card{padding:16px 22px}
+  .pvh h3{font-size:22px;margin-bottom:4px}
+  .pvh p{font-size:19px}
+
+  /* stat counters */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stats .card{padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+  .stats .k{font-size:12px}
+  .stats b{font-family:var(--mono);font-size:30px;font-weight:600}
+
+  /* lives */
+  .two-vid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}
+  .two-vid .vid{aspect-ratio:16/9}
+  .two-vid{margin-top:60px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="data:image/png;base64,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" alt="Neumont University">
+  <a id="brand" href="../" title="All slide decks" style="text-decoration:none">← <b>AAI101</b> &nbsp;·&nbsp; Neural Networks</a>
+
+  <!-- title -->
+  <section class="slide" data-id="title">
+    <canvas class="bg" id="bgNN"></canvas>
+    <div class="vignette"></div>
+    <div class="content center">
+      <div class="eyebrow rise" style="--i:0">AAI101 · Introduction to Artificial Intelligence</div>
+      <h1 class="rise" style="--i:1"><span>Neural</span> Networks</h1>
+      <p class="lede rise" style="--i:2">Tiny math units called <b class="y">neurons</b>, wired together in layers, that learn by turning millions of little knobs.</p>
+    </div>
+  </section>
+
+  <!-- ml > nn > dl -->
+  <section class="slide" data-id="nest" style="cursor:pointer">
+    <div class="two" style="grid-template-columns:1fr .95fr;gap:50px">
+      <div class="stage-box rise" style="--i:1;height:680px"><svg id="nestSvg" viewBox="0 0 760 680"></svg></div>
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WHERE WE ARE</span>ML ⊃ <span class="y">NN</span> ⊃ DL</h2>
+        <div class="defs rise" style="--i:2;display:flex;flex-direction:column;gap:12px" id="nestDefs">
+          <div class="ndef"><b style="color:var(--blue)">MACHINE LEARNING</b><p>AI that <b>learns patterns from data</b> and improves over time without being explicitly programmed.</p></div>
+          <div class="ndef"><b class="y">NEURAL NETWORKS</b><p>A type of machine learning <b>inspired by the brain</b>: layers of connected nodes that learn complex patterns.</p></div>
+          <div class="ndef"><b style="color:var(--green)">DEEP LEARNING</b><p>Neural networks with <b>many layers</b>, trained on large datasets.</p></div>
+        </div>
+        <p class="hint rise" style="--i:3">press → or click to step in</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- brain neurons -->
+  <section class="slide" data-id="brain">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE INSPIRATION</span>Neurons in the <span class="y">brain</span></h2>
+        <p class="rise" style="--i:1">Brain cells that talk with electrical and chemical signals.</p>
+        <div class="plist rise" style="--i:2" id="brParts">
+          <div class="it" data-p="den"><h3 style="color:var(--blue)">Dendrites</h3><p>receive signals from other neurons</p></div>
+          <div class="it" data-p="body"><h3 class="y">Cell body (nucleus)</h3><p>adds up the incoming signals</p></div>
+          <div class="it" data-p="axon"><h3 style="color:var(--amber)">Axon</h3><p>carries an electrical impulse away, if the total is strong enough</p></div>
+          <div class="it" data-p="syn"><h3 style="color:#b18cff">Synapses</h3><p>where it connects to the next neurons</p></div>
+        </div>
+        <div class="row rise" style="--i:3"><button class="btn on" id="brFire">Send a signal ⚡</button><span class="hint">hover a part to find it</span></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px">
+        <img src="img/brain.png" alt="A human brain" style="position:absolute;left:22px;top:20px;width:190px;opacity:.9">
+        <svg id="brSvg" viewBox="0 0 900 680"></svg>
+        <div class="cap">~86 billion neurons in one brain</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- biological vs artificial -->
+  <section class="slide" data-id="bio2art">
+    <h2 class="rise" style="--i:0"><span class="n">FROM BIOLOGY TO MATH</span>The <span class="y">artificial</span> neuron</h2>
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:40px;height:auto;margin-top:20px">
+      <div class="stage-box rise" style="--i:1;height:560px"><svg id="b2Svg" viewBox="0 0 960 560"></svg></div>
+      <div class="stack rise" style="--i:2;gap:12px" id="b2Rows">
+        <div class="mapRow"><span style="color:var(--blue)">dendrites</span><span class="ar">→</span><span><b style="color:var(--blue)">inputs</b> x</span></div>
+        <div class="mapRow"><span style="color:var(--green)">connection strength</span><span class="ar">→</span><span><b style="color:var(--green)">weights</b> w</span></div>
+        <div class="mapRow"><span class="y">cell body adds up</span><span class="ar">→</span><span><b class="y">weighted sum</b> Σ</span></div>
+        <div class="mapRow"><span style="color:var(--red)">fire or not</span><span class="ar">→</span><span><b style="color:var(--red)">activation</b> f</span></div>
+        <div class="mapRow"><span style="color:#b18cff">axon</span><span class="ar">→</span><span><b style="color:#b18cff">output</b> y</span></div>
+        <p class="hint" id="b2Hint">press → to match each part</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- y = mx + b -->
+  <section class="slide" data-id="ymxb">
+    <div class="two" style="grid-template-columns:.9fr 1.1fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ONE NEURON, ONE INPUT</span>It’s just y = <span class="cW">m</span>x + <span class="cB">b</span></h2>
+        <ul class="bul rise" style="--i:1">
+          <li>the <b class="cIn">input</b> is <b class="cIn">x</b></li>
+          <li>the <b class="cW">weight</b> is the slope <b class="cW">m</b>: how strongly the input matters</li>
+          <li>the <b class="cB">bias</b> is the intercept <b class="cB">b</b>: it shifts the result up or down</li>
+          <li>the <b style="color:#b18cff">output</b> is <b style="color:#b18cff">y</b></li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cIn">input x</span><input type="range" id="lnX" min="-5" max="5" step=".5" value="2"><b class="cIn" id="lnXv">2</b></div>
+          <div class="ctl"><span class="cW">weight m</span><input type="range" id="lnM" min="-3" max="3" step=".25" value="1.5"><b class="cW" id="lnMv">1.5</b></div>
+          <div class="ctl"><span class="cB">bias b</span><input type="range" id="lnB" min="-5" max="5" step=".5" value="1"><b class="cB" id="lnBv">1</b></div>
+        </div>
+        <p class="rise muted" style="--i:3;font-size:19px">A real neuron then passes y through an <b>activation function</b>. More on that soon.</p>
+      </div>
+      <div class="stack rise" style="--i:2;gap:12px">
+        <div class="stage-box" style="height:250px"><svg id="lnSvg" viewBox="0 0 760 250"></svg></div>
+        <div class="stage-box" style="height:370px"><canvas id="lnCv"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- knobs -->
+  <section class="slide" data-id="knobs">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE KNOBS</span><span class="cW">Weights</span> and <span class="cB">biases</span></h2>
+        <p class="rise" style="--i:1">Weights and biases control how a neuron responds to input. <b>Training</b> means adjusting these knobs to make the error smaller.</p>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cW">weight</span><input type="range" id="kbW" min="-1" max="3" step=".05" value="-.5"><b class="cW" id="kbWv">-0.5</b></div>
+          <div class="ctl"><span class="cB">bias</span><input type="range" id="kbB" min="-4" max="6" step=".1" value="5"><b class="cB" id="kbBv">5</b></div>
+          <div class="meter"><div class="row" style="justify-content:space-between"><span class="k">error</span><b class="mono" id="kbErr">–</b></div><div class="trk"><div class="fill" id="kbBar"></div></div></div>
+          <div class="row"><button class="btn" id="kbReset">Reset</button><button class="btn on" id="kbAuto" style="min-width:250px">Let it train itself</button></div>
+        </div>
+        <div class="msg card pad rise" style="--i:3;height:96px" id="kbMsg">Turn the knobs until the yellow line runs through the dots.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="kbCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-weight">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1"><span>weight</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A number in a neural network that sets the <b>strength or importance of a connection</b> between neurons, shaping how input signals change as they pass through.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-bias">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">bi·<span>as</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A <b>constant added</b> to a neuron’s weighted input before the activation function, so the model can shift its decisions and learn patterns that don’t pass through the origin.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-params">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">pa·<span>ram</span>·e·ters</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The internal values of a model, such as <b>weights and biases</b>, that are <b>learned and updated during training</b> to reduce the model’s error.</div>
+    </div>
+  </section>
+
+  <!-- scaling -->
+  <section class="slide" data-id="scaling">
+    <h2 class="rise" style="--i:0"><span class="n">SCALING</span>How many <span class="y">knobs</span>?</h2>
+    <p class="rise" style="--i:1;max-width:1250px;margin-top:14px">Scaling means making a model bigger: more parameters, more data, more computing power. Bigger models tend to improve in predictable ways, and sometimes gain surprising new abilities like reasoning or coding.</p>
+    <div class="scale" id="scBars">
+      <div class="sbar"><div><div class="nm">GPT-3.5</div><div class="dt">ChatGPT · Nov 30, 2022</div></div><div class="trk"><div class="fill" style="background:var(--blue)" data-w="10"></div><span class="lb">~175 billion parameters</span></div></div>
+      <div class="sbar"><div><div class="nm">GPT-4</div><div class="dt">March 2023</div></div><div class="trk"><div class="fill" style="background:var(--y)" data-w="97"></div><span class="lb" style="color:var(--bg)">~1.7 trillion parameters <span style="font-size:15px;opacity:.8">(estimate, never published)</span></span></div></div>
+      <div class="sbar"><div><div class="nm">GPT-5</div><div class="dt">Aug 7, 2025</div></div><div class="trk"><div class="fill" style="background:repeating-linear-gradient(45deg,#2e2e35 0 14px,#24242a 14px 28px)" data-w="100"></div><span class="lb">??? parameters</span></div></div>
+    </div>
+    <div class="callout keyIdea" id="scIdea" style="margin-top:26px">Each parameter is one knob. GPT-4 has roughly <b class="y">1,700,000,000,000</b> of them, all set by training. Nobody turns them by hand.</div>
+    <p class="hint" id="scHint" style="margin-top:10px">press → to add each model</p>
+  </section>
+
+  <!-- perceptron -->
+  <section class="slide" data-id="perceptron">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">1957 · THE SIMPLEST NETWORK</span>The <span class="y">perceptron</span></h2>
+        <ul class="bul rise tight" style="--i:1">
+          <li>One layer of inputs and one output: a <b>yes / no</b> (binary) classifier</li>
+          <li>Uses a <b class="y">step function</b>: output is 1 if the sum ≥ 0, otherwise 0</li>
+          <li>A simple learning rule adjusts the weights. It only works if one <b>straight line</b> can split the data</li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cW">w₁ (sweetness)</span><input type="range" id="pcW1" min="-2" max="2" step=".05" value="-.4"><b class="cW" id="pcW1v"></b></div>
+          <div class="ctl"><span class="cW">w₂ (crunch)</span><input type="range" id="pcW2" min="-2" max="2" step=".05" value="1"><b class="cW" id="pcW2v"></b></div>
+          <div class="ctl"><span class="cB">bias</span><input type="range" id="pcB" min="-2" max="2" step=".05" value="0"><b class="cB" id="pcBv"></b></div>
+          <div class="row"><b class="mono" id="pcScore" style="font-size:21px;width:178px;flex:none;white-space:nowrap">–</b><button class="btn" id="pcLearn" style="min-width:195px">Learning rule ▶</button><button class="btn" id="pcReset">Reset</button></div>
+        </div>
+        <p class="hint rise" style="--i:3">goal: 🍎 apples on the yellow side, 🥕 carrots on the blue side</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="pcCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- many inputs -->
+  <section class="slide" data-id="multi">
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:40px">
+      <div class="stage-box rise" style="--i:1;height:660px"><svg id="miSvg" viewBox="0 0 900 660"></svg></div>
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">MORE INPUTS</span>Every input gets its <span class="cW">own weight</span></h2>
+        <p class="rise" style="--i:1">A neuron usually has many inputs. Each one is multiplied by its own weight, everything is added up, and <b class="cB">one bias</b> is added at the end.</p>
+        <div class="eq rise" style="--i:2;font-size:26px;line-height:1.6" id="miEq"></div>
+        <p class="hint" id="miHint">press → to add inputs</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- stacking lines -->
+  <section class="slide" data-id="stacklin">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE PROBLEM</span>Lines + lines = <span class="y">a line</span></h2>
+        <p class="rise" style="--i:1">Add up as many straight lines as you like. The result is <b>still a straight line</b>.</p>
+        <div class="stack rise" style="--i:2;gap:10px" id="slChecks">
+          <label class="chk"><input type="checkbox" data-k="0" checked><span style="color:var(--blue);font-family:var(--mono)">y₁ = 1x + 0</span></label>
+          <label class="chk"><input type="checkbox" data-k="1"><span style="color:var(--green);font-family:var(--mono)">y₂ = −0.5x + 1</span></label>
+          <label class="chk"><input type="checkbox" data-k="2"><span style="color:var(--amber);font-family:var(--mono)">y₃ = 2x − 1</span></label>
+        </div>
+        <div class="eq rise" style="--i:3;font-size:26px;color:#b18cff;height:40px" id="slEq"></div>
+        <div class="callout keyIdea" id="slIdea">So without something extra, a network with 100 layers is <b>no smarter than one neuron</b>: it collapses into a single linear equation.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="slCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- linear vs nonlinear -->
+  <section class="slide" data-id="nonlin">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE FIX</span>Let the network <span class="y">bend</span></h2>
+        <p class="rise" style="--i:1"><b>Linear</b>: output changes at a constant rate, a straight line. Real problems, like telling a cat from a dog, need <b class="y">curved</b> boundaries.</p>
+        <p class="rise" style="--i:2">An <b>activation function</b> after each neuron adds <b class="y">non-linearity</b>, so the network can bend and curve its function.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="nlOff">Without activation</button><button class="btn" id="nlOn">With activation (ReLU)</button></div>
+        <div class="msg card pad rise" style="--i:4;height:100px" id="nlMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="nlCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- activation functions -->
+  <section class="slide" data-id="activation">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ACTIVATION FUNCTIONS</span>Shaping the <span class="y">output</span></h2>
+        <p class="rise" style="--i:1">After a neuron adds up its inputs, the activation function decides what it sends on.</p>
+        <div class="row rise" style="--i:2" id="acBtns"><button class="btn on" data-f="relu">ReLU</button><button class="btn" data-f="sig">Sigmoid</button><button class="btn" data-f="tanh">Tanh</button><button class="btn" data-f="lin">Linear</button></div>
+        <div class="card pad rise" style="--i:3;height:200px;overflow:hidden" id="acInfo"></div>
+        <div class="card pad rise ctls" style="--i:4">
+          <div class="ctl"><span>weighted sum z</span><input type="range" id="acZ" min="-5" max="5" step=".1" value="1.5"><b id="acZv">1.5</b></div>
+        </div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="acCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- worked example -->
+  <section class="slide" data-id="worked">
+    <h2 class="rise" style="--i:0"><span class="n">TRY IT</span>Compute one neuron’s <span class="y">output</span></h2>
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px;height:auto;margin-top:18px">
+      <div class="stage-box rise" style="--i:1;height:500px"><svg id="wkSvg" viewBox="0 0 860 500"></svg></div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="card pad mono" style="font-size:22px;line-height:1.7">
+          inputs <span class="cIn">x = [3, −2, 1]</span><br>
+          weights <span class="cW">w = [0.6, −1.2, 2.0]</span><br>
+          bias <span class="cB">b = −0.5</span><br>
+          activation <span style="color:var(--red)">ReLU</span> = max(0, z)
+        </div>
+        <p style="font-size:22px">Work it out on paper first. Then press → to check each step.</p>
+      </div>
+    </div>
+    <div class="wk rise" style="--i:3;margin-top:22px" id="wkSteps">
+      <div class="card"><span class="k">x₁ · w₁</span><span class="f">3 × 0.6</span><b>1.8</b></div>
+      <div class="card"><span class="k">x₂ · w₂</span><span class="f">−2 × −1.2</span><b>2.4</b></div>
+      <div class="card"><span class="k">x₃ · w₃</span><span class="f">1 × 2.0</span><b>2.0</b></div>
+      <div class="card"><span class="k">sum + bias = z</span><span class="f">6.2 − 0.5</span><b>5.7</b></div>
+      <div class="card"><span class="k">ReLU(z) = y</span><span class="f">max(0, 5.7)</span><b class="y">5.7</b></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-activation">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">activation <span>function</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A mathematical function that decides the <b>output of a node</b>, adding <b>non-linearity</b> so the network can learn complex patterns.</div>
+    </div>
+  </section>
+
+  <!-- neural network -->
+  <section class="slide" data-id="network">
+    <canvas class="bg" id="bgNet"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Putting neurons together</div>
+      <h2 class="rise" style="--i:1;font-size:84px">A <span class="y">neural network</span></h2>
+      <p class="lede rise" style="--i:2">A computing system inspired by the brain. It uses connected nodes to <b>recognize patterns</b> in data, cluster and classify it, and keep <b class="y">learning and improving</b> over time.</p>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-network">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">neu·ral <span>net·work</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A computer system <b>modeled on the human brain</b> and nervous system.</div>
+    </div>
+  </section>
+
+  <!-- layers -->
+  <section class="slide" data-id="layers">
+    <div class="two" style="grid-template-columns:1.2fr .8fr;gap:40px">
+      <div class="stage-box rise" style="--i:1;height:680px"><svg id="lySvg" viewBox="0 0 900 680"></svg></div>
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">STRUCTURE</span>Layers</h2>
+        <p class="rise" style="--i:1">A layer is a group of neurons. Each layer finds certain patterns, building on what the layer before it found.</p>
+        <div class="plist rise" style="--i:2" id="lyParts">
+          <div class="it" data-p="0"><h3 class="cIn">Input layer</h3><p>takes in the data, as numbers</p></div>
+          <div class="it" data-p="1"><h3 class="cHid">Hidden layer(s)</h3><p>find patterns: simple ones first, then combinations of them</p></div>
+          <div class="it" data-p="2"><h3 class="cOut">Output layer</h3><p>gives the answer: a number, a category, a probability</p></div>
+        </div>
+        <p class="hint rise" style="--i:3">hover a layer</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- input layer -->
+  <section class="slide" data-id="input">
+    <div class="two" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">INPUT LAYER</span>Everything becomes <span class="cIn">numbers</span></h2>
+        <p class="rise" style="--i:1">Input nodes are the entry points. Images, text and measurements are all turned into numbers, because a neural network can <b>only process numbers</b>.</p>
+        <p class="rise" style="--i:2">A grayscale image is just a grid of brightness values. <b class="cIn">One pixel = one input node.</b></p>
+        <figure class="rise" style="--i:3"><img src="img/cifar.png" alt="Rows of tiny photos of airplanes, cars, birds, cats and deer" style="width:100%;border-radius:12px;display:block"><figcaption class="hint" style="margin-top:6px">CIFAR-10: 60,000 tiny 32×32 photos. Each is 32 × 32 × 3 colors = 3,072 numbers.</figcaption></figure>
+      </div>
+      <div class="card pad rise" style="--i:2;display:flex;flex-direction:column;gap:14px;align-items:center">
+        <div class="row" style="width:100%;justify-content:space-between"><span class="k">a 10 × 10 image · click or drag to draw</span><button class="btn" id="pxClear">Clear</button></div>
+        <div class="px" id="pxGrid"></div>
+        <div class="k" style="align-self:flex-start">what the network receives: <span class="cIn">100 input numbers</span></div>
+        <div class="vec" id="pxVec"></div>
+        <div class="mono" style="font-size:15px;color:var(--mute);align-self:flex-start;height:22px;overflow:hidden;white-space:nowrap;max-width:100%" id="pxNums"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- one-hot -->
+  <section class="slide" data-id="onehot">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">CATEGORIES → NUMBERS</span><span class="y">One-hot</span> encoding</h2>
+        <p class="rise" style="--i:1">Each category becomes a list of zeros with a <b class="y">single 1</b> in its own position.</p>
+        <p class="rise" style="--i:2">Why not just car = 1, boat = 2, airplane = 3? Because then the network would think an airplane is “more” than a car. One-hot implies <b>no order</b>.</p>
+        <div class="ohBtns rise" style="--i:3" id="ohBtns"><button class="btn" data-k="0">🚗 car</button><button class="btn" data-k="1">⛵ boat</button><button class="btn" data-k="2">✈️ airplane</button><button class="btn" data-k="3">🏍️ motorcycle</button></div>
+        <p class="hint rise" style="--i:4">click a vehicle</p>
+      </div>
+      <div class="card pad rise" style="--i:2;display:grid;place-items:center;height:560px">
+        <table class="oh" id="ohTbl"></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-onehot">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">one-hot <span>en·cod·ing</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A way to represent categories: each one becomes a vector of <b>all zeros except a single 1</b> in its own position, so models can process non-numerical labels.</div>
+    </div>
+  </section>
+
+  <!-- embeddings -->
+  <section class="slide" data-id="embed">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WORDS → NUMBERS</span>Word <span class="y">embeddings</span></h2>
+        <p class="rise" style="--i:1">Each word becomes a list of numbers: a position in “meaning space”. Words with similar meanings end up <b>close together</b>.</p>
+        <p class="rise" style="--i:2">This lets a network understand similarity and context, for translation, sentiment and text generation.</p>
+        <p class="rise hint" style="--i:3">Real embeddings have hundreds of dimensions. This map is a hand-made 2D sketch.</p>
+        <div class="msg card pad rise" style="--i:4;height:110px" id="emMsg">Hover a word to see its nearest neighbors.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="emCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-embed">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">word <span>em·bed·ding</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A numerical representation of a word as a <b>point in a vector space</b>, where words with similar meanings sit closer together. It captures relationships between words better than one-hot encoding.</div>
+    </div>
+  </section>
+
+  <!-- fully connected -->
+  <section class="slide" data-id="fcn">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WIRING</span>Fully <span class="y">connected</span></h2>
+        <p class="rise" style="--i:1">Every node in one layer connects to <b>every node</b> in the next. Each connection has its own weight.</p>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span class="cIn">inputs</span><input type="range" id="fcI" min="1" max="8" step="1" value="3"><b class="cIn" id="fcIv">3</b></div>
+          <div class="ctl"><span class="cHid">hidden layers</span><input type="range" id="fcL" min="1" max="3" step="1" value="1"><b class="cHid" id="fcLv">1</b></div>
+          <div class="ctl"><span class="cHid">nodes / layer</span><input type="range" id="fcH" min="1" max="8" step="1" value="4"><b class="cHid" id="fcHv">4</b></div>
+          <div class="ctl"><span class="cOut">outputs</span><input type="range" id="fcO" min="1" max="6" step="1" value="2"><b class="cOut" id="fcOv">2</b></div>
+        </div>
+        <div class="stats rise" style="--i:3"><div class="card"><span class="k">weights</span><b class="cW" id="fcW">0</b></div><div class="card"><span class="k">biases</span><b class="cB" id="fcB">0</b></div><div class="card"><span class="k">parameters</span><b class="y" id="fcP">0</b></div></div>
+        <p class="hint rise" style="--i:4">hover a node to see its connections</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="fcSvg" viewBox="0 0 900 680"></svg></div>
+    </div>
+  </section>
+
+  <!-- neuron in code -->
+  <section class="slide" data-id="code">
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">IN CODE</span>A neuron is a <span class="y">class</span></h2>
+        <pre class="src rise" style="--i:1" id="cdSrc"><span class="ln"><span class="kw">class</span> Neuron {</span><span class="ln" data-p="data"><span class="c">  // data</span></span><span class="ln" data-p="w">  <span class="kw">double</span>[] weights;</span><span class="ln" data-p="b">  <span class="kw">double</span> bias;</span><span class="ln" data-p="out">  <span class="kw">double</span> output;</span><span class="ln"> </span><span class="ln"><span class="c">  // methods</span></span><span class="ln" data-p="in">  <span class="kw">void</span> <span class="fn">setInputs</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="in"><span class="c">    /* store or process inputs */</span></span><span class="ln" data-p="in">  }</span><span class="ln" data-p="sum">  <span class="kw">double</span> <span class="fn">activate</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="sum">    <span class="kw">return</span> <span class="n">weighted sum + bias</span>;</span><span class="ln" data-p="sum">  }</span><span class="ln" data-p="act">  <span class="kw">double</span> <span class="fn">applyActivationFunction</span>(<span class="kw">double</span> value) {</span><span class="ln" data-p="act">    <span class="kw">return</span> <span class="n">ReLU, sigmoid, etc. of value</span>;</span><span class="ln" data-p="act">  }</span><span class="ln" data-p="out">  <span class="kw">double</span> <span class="fn">getOutput</span>() { <span class="kw">return</span> output; }</span><span class="ln">}</span></pre>
+        <p class="hint rise" style="--i:2">pseudocode · hover a line</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:640px"><svg id="cdSvg" viewBox="0 0 700 640"></svg></div>
+    </div>
+  </section>
+
+  <!-- output layer -->
+  <section class="slide" data-id="output">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">OUTPUT LAYER</span>The <span class="cOut">answer</span></h2>
+        <p class="rise" style="--i:1">Output nodes turn everything the network found into the result: a number, a category, or a probability.</p>
+        <p class="rise" style="--i:2">How many output nodes? It depends on the <b>task</b>.</p>
+        <div class="tabs rise" style="--i:3" id="otTabs"><button data-k="num" class="on">Predict a number</button><button data-k="yn">Yes / no</button><button data-k="cat">Pick a category</button></div>
+        <div class="msg card pad rise" style="--i:4;height:130px" id="otMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="otSvg" viewBox="0 0 900 680"></svg></div>
+    </div>
+  </section>
+
+  <!-- forward pass -->
+  <section class="slide" data-id="forward">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">MAKING A PREDICTION</span>The <span class="y">forward pass</span></h2>
+        <p class="rise" style="--i:1">Data moves <b>forward</b>, layer by layer. Each neuron applies its weights, bias and activation, then passes the result on.</p>
+        <p class="rise" style="--i:2">This is how the network makes a decision with what it has learned <b>so far</b>.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="fwStep" style="min-width:200px">Next layer ▶</button><button class="btn" id="fwNew">New input</button></div>
+        <div class="msg card pad rise" style="--i:4;height:120px" id="fwMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="fwSvg" viewBox="0 0 980 680"></svg><div class="cap tr">green = positive weight · red = negative · thicker = stronger</div></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-forward">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">for·ward <span>pass</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The process where input data moves <b>layer by layer</b> through the model, each neuron computing its output with weights, biases and activation functions, ending in the <b>network’s prediction</b>.</div>
+    </div>
+  </section>
+
+  <!-- backprop -->
+  <section class="slide" data-id="backprop">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">LEARNING FROM MISTAKES</span><span class="y">Back</span>propagation</h2>
+        <ol class="num rise" style="--i:1" id="bpList">
+          <li><b>Forward:</b> make a prediction</li>
+          <li><b>Error:</b> compare it to the right answer</li>
+          <li><b>Backward:</b> send the error back to find how much each weight is to blame</li>
+          <li><b>Adjust:</b> nudge every weight and bias to shrink the error</li>
+        </ol>
+        <div class="row rise" style="--i:2"><button class="btn on" id="bpStep" style="min-width:170px">Forward ▶</button><button class="btn" id="bpRun" style="min-width:130px">Train ×50</button><button class="btn" id="bpReset">Reset</button></div>
+        <div class="card pad rise" style="--i:3;height:150px"><canvas id="bpLoss" style="width:100%;height:100%;display:block"></canvas></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><svg id="bpSvg" viewBox="0 0 980 680"></svg></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-backprop">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">back·<span>prop</span>·a·ga·tion</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A training algorithm that works out <b>how much each weight and bias contributed to the error</b> by passing the error backward through the network, so the model can update its parameters and learn.</div>
+    </div>
+  </section>
+
+  <!-- hyperparameters -->
+  <section class="slide" data-id="hyper">
+    <h2 class="rise" style="--i:0"><span class="n">SETTINGS WE CHOOSE</span><span class="y">Hyper</span>parameters</h2>
+    <p class="rise" style="--i:1;max-width:1250px;margin-top:12px">Settings chosen <b>before training</b> that control how a model learns. They are not learned from data; they shape the training itself: speed, accuracy and performance.</p>
+    <div class="hp rise" style="--i:2" id="hpCards">
+      <div class="card"><span class="e">👣</span><h3>Learning rate</h3><p>How big each update step is when adjusting the weights.</p><span class="ex">e.g. 0.001</span></div>
+      <div class="card"><span class="e">🔁</span><h3>Number of epochs</h3><p>How many times the model sees the whole training dataset.</p><span class="ex">e.g. 20</span></div>
+      <div class="card"><span class="e">📦</span><h3>Batch size</h3><p>How many examples are processed before the weights update.</p><span class="ex">e.g. 32</span></div>
+      <div class="card"><span class="e">🧭</span><h3>Optimizer</h3><p>The algorithm that updates the weights (SGD, Adam, …).</p><span class="ex">e.g. Adam</span></div>
+    </div>
+    <div class="pvh rise" style="--i:3">
+      <div class="card"><h3 class="cW">Parameters</h3><p>weights and biases · <b>learned</b> by training</p></div>
+      <div class="card" style="border-color:var(--y)"><h3 class="y">Hyperparameters</h3><p>learning rate, epochs, batch size, layers… · <b>chosen</b> by you</p></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-hyper">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1"><span>hy·per</span>·par·a·me·ters</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">Settings <b>chosen before training</b>, such as learning rate, batch size, number of layers or number of neurons, that control how the model learns but are <b>not updated</b> by training.</div>
+    </div>
+  </section>
+
+  <!-- epochs and batches -->
+  <section class="slide" data-id="epochs">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">TRAINING LOOP</span><span class="y">Epochs</span> and <span style="color:var(--blue)">batches</span></h2>
+        <p class="rise" style="--i:1">A <b style="color:var(--blue)">batch</b> is a small group of training examples. After each batch: predict, measure the error, <b>backprop</b>.</p>
+        <p class="rise" style="--i:2">An <b class="y">epoch</b> is one complete pass through <b>all</b> the training data. Training usually takes many epochs.</p>
+        <div class="card pad rise ctls" style="--i:3">
+          <div class="ctl"><span style="color:var(--blue)">batch size</span><input type="range" id="epB" min="0" max="3" step="1" value="1"><b style="color:var(--blue)" id="epBv">4</b></div>
+          <div class="row"><button class="btn on" id="epRun" style="min-width:140px">Play ▶</button><button class="btn" id="epReset">Reset</button></div>
+        </div>
+        <div class="stats rise" style="--i:4"><div class="card"><span class="k">epoch</span><b class="y" id="epE">0</b></div><div class="card"><span class="k">batch</span><b style="color:var(--blue)" id="epN">0 / 8</b></div><div class="card"><span class="k">weight updates</span><b class="cW" id="epU">0</b></div></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="epCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-epoch">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">ep·<span>och</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">One <b>complete pass through the entire training dataset</b> during training.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-batch">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">batch <span>size</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The <b>number of training examples processed together</b> before the model updates its parameters. Larger batches train more steadily; smaller batches are noisier but can help the model generalize.</div>
+    </div>
+  </section>
+
+  <!-- optimizer -->
+  <section class="slide" data-id="optimizer">
+    <div class="two" style="grid-template-columns:1.15fr .85fr;gap:44px">
+      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="img/hotcold.mp4" poster="img/hotcold.png" controls playsinline preload="metadata"></video><figcaption>Hot or cold?</figcaption></figure>
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">WHICH WAY, HOW FAR?</span><span class="y">Optimizers</span></h2>
+        <p class="rise" style="--i:1">Optimizers are the algorithms that adjust the weights during training so the error goes down.</p>
+        <p class="rise" style="--i:2">They decide the <b class="y">direction</b> and <b class="y">size</b> of each update, and deal with problems like noisy feedback, slow progress, or getting stuck.</p>
+        <div class="callout rise" style="--i:3">Like the blindfolded player: the network can’t see the answer. It only hears <b>“warmer”</b> or <b>“colder”</b> (the error) and steps accordingly.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-optimizer">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">op·ti·<span>miz·er</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A method that <b>updates a model’s parameters</b> during training, often using gradient information, to reduce the loss. Common optimizers: <b>SGD, Adam, RMSprop</b>.</div>
+    </div>
+  </section>
+
+  <!-- gradient descent video -->
+  <section class="slide" data-id="hiker">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:44px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">THE MOST COMMON OPTIMIZER</span>Gradient <span class="y">descent</span></h2>
+        <p class="rise" style="--i:1">Think of the error as a landscape. Gradient descent measures how each weight affects the error, then takes a step <b class="y">downhill</b>.</p>
+        <p class="rise" style="--i:2">Repeat many times and the network walks down to the set of weights with the <b>lowest error</b>.</p>
+      </div>
+      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="img/hiker.mp4" poster="img/hiker.png" controls playsinline preload="metadata"></video><figcaption>Finding your way on a hill</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- gradient descent demo -->
+  <section class="slide" data-id="gd">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ROLL DOWNHILL</span>One step at a <span class="y">time</span></h2>
+        <ol class="num rise" style="--i:1">
+          <li>Measure the <b class="y">slope</b> (gradient) where you stand</li>
+          <li>Step the opposite way: <b>downhill</b></li>
+          <li>Repeat until the ground is flat</li>
+        </ol>
+        <div class="row rise" style="--i:2"><button class="btn on" id="gdStep">Take a step</button><button class="btn" id="gdReset">Reset</button></div>
+        <div class="msg card pad rise" style="--i:3;height:110px" id="gdMsg"></div>
+        <p class="hint rise" style="--i:4">click the curve to drop the ball somewhere else</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="gdCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-gd">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">gra·di·ent <span>de·scent</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">An algorithm that minimizes a model’s loss by calculating the <b>gradient of the error</b> for each parameter and moving the parameters in the direction that <b>reduces the error</b>.</div>
+    </div>
+  </section>
+
+  <!-- learning rate -->
+  <section class="slide" data-id="lr">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">STEP SIZE</span>The <span class="y">learning rate</span></h2>
+        <p class="rise" style="--i:1">A hyperparameter: how big a step the network takes on each update.</p>
+        <ul class="bul rise tight" style="--i:2">
+          <li><b>Too small:</b> precise, but takes many epochs</li>
+          <li><b>Too large:</b> fast, but overshoots and may never settle</li>
+        </ul>
+        <div class="card pad rise ctls" style="--i:3">
+          <div class="ctl"><span>learning rate</span><input type="range" id="lrR" min="0" max="5" step="1" value="0"><b id="lrRv"></b></div>
+          <div class="row"><button class="btn on" id="lrRun" style="min-width:150px">Run 20 steps</button></div>
+        </div>
+        <div class="msg card pad rise" style="--i:4;height:96px" id="lrMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lrCv"></canvas></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-lr">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">learning <span>rate</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">A hyperparameter that controls <b>how much the parameters change</b> on each update. Higher values learn faster but can be unstable; lower values are slower but more stable.</div>
+    </div>
+  </section>
+
+  <!-- life of a neuron -->
+  <section class="slide" data-id="life">
+    <h2 class="rise" style="--i:0"><span class="n">TO WRAP UP</span>Life of a <span class="y">neuron</span></h2>
+    <div class="two-vid rise" style="--i:1">
+      <figure class="vid"><video src="img/life1.mp4" poster="img/life1.png" controls playsinline preload="metadata"></video><figcaption>Part 1</figcaption></figure>
+      <figure class="vid"><video src="img/life2.mp4" poster="img/life2.png" controls playsinline preload="metadata"></video><figcaption>Part 2</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- recap -->
+  <section class="slide" data-id="recap">
+    <canvas class="bg" id="bgRecap"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Recap</div>
+      <h2 class="rise" style="--i:1;font-size:84px">Guess, measure, <span class="y">adjust</span>, repeat.</h2>
+      <div class="rise" style="--i:2;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1300px" id="rcChips"></div>
+    </div>
+  </section>
+
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 1, 10:26 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="progress"></div>
+  <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
+  <div id="toast" role="status"></div>
+</div>
+<script>
+(() => {
+"use strict";
+const Y="#ffc20e", BLUE="#6ab8ff", GREEN="#5fd68a", RED="#ff5a4e", AMBER="#ff8a1f", PURPLE="#b18cff", INK="#f3f1ea", MUTE="#9b988f", LINE="#2e2e35";
+const stage=document.getElementById("stage");
+const slides=[...document.querySelectorAll(".slide")];
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const svgEl=(tag,attrs={},parent)=>{ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; };
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+// seeded random, so demos look the same every class
+function srand(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const gauss=r=>{ let u=0,v=0; while(!u) u=r(); while(!v) v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const fmt=(v,d=2)=>{ const s=(+v).toFixed(d); return s.replace(/\.?0+$/,"")||"0"; };
+let cur=-1;
+
+/* ---------- stage + canvas sizing ---------- */
+function fitStage(){
+  const s=Math.min(innerWidth/1600,innerHeight/900);
+  stage.style.transform=`translate(-50%,-50%) scale(${s})`;
+  document.querySelectorAll("canvas").forEach(fitCanvas);
+}
+function fitCanvas(c){
+  if(!c.offsetWidth) return;
+  const r=c.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  c._k=c.width/c.offsetWidth;
+}
+function ctxOf(c){ const x=c.getContext("2d"); x.setTransform(c._k||1,0,0,c._k||1,0,0); return x; }
+// pointer position in an element's own (unscaled) pixels
+function localXY(e,el){ const r=el.getBoundingClientRect(), k=r.width/el.offsetWidth; return [(e.clientX-r.left)/k,(e.clientY-r.top)/k]; }
+function svgXY(e,svg){ const p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; const q=p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x,q.y]; }
+function tabs(el,cb){ el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ set(b.dataset.k); cb(b.dataset.k); }); function set(k){ el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); } return set; }
+const A={};
+
+/* shared canvas helpers */
+function axes(x,L,T,R,B){ x.strokeStyle=LINE; x.lineWidth=2; x.beginPath(); x.moveTo(L,T); x.lineTo(L,B); x.lineTo(R,B); x.stroke(); }
+function label(x,t,px,py,col=MUTE,size=14,align="left",font="JetBrains Mono"){ x.fillStyle=col; x.font=`${size}px "${font}",monospace`; x.textAlign=align; x.fillText(t,px,py); x.textAlign="left"; }
+function dot(x,px,py,r,fill,stroke){ x.beginPath(); x.arc(px,py,r,0,7); if(fill){ x.fillStyle=fill; x.fill(); } if(stroke){ x.strokeStyle=stroke; x.lineWidth=2; x.stroke(); } }
+
+/* ---------- shared network helpers ---------- */
+// node positions for layers of sizes[] between x0..x1, centered in y0..y1
+function netPos(sizes,x0,x1,y0,y1,maxGap=110){
+  return sizes.map((n,i)=>{ const x=sizes.length>1?x0+(x1-x0)*i/(sizes.length-1):x0;
+    const gap=n>1?Math.min(maxGap,(y1-y0)/(n-1)):0, tot=gap*(n-1);
+    return Array.from({length:n},(_,j)=>[x,(y0+y1)/2-tot/2+j*gap]); });
+}
+const layerCol=(i,L)=>i===0?BLUE:i===L-1?PURPLE:Y;
+const relu=z=>Math.max(0,z), sig=z=>1/(1+Math.exp(-z));
+function hexA(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function plot(cv,xr,yr,pad=[70,30,30,60]){
+  const W=cv.offsetWidth, H=cv.offsetHeight, [L,T,R,B]=[pad[0],pad[1],W-pad[2],H-pad[3]];
+  const px=v=>L+(v-xr[0])/(xr[1]-xr[0])*(R-L), py=v=>B-(v-yr[0])/(yr[1]-yr[0])*(B-T);
+  const ix=p=>xr[0]+(p-L)/(R-L)*(xr[1]-xr[0]), iy=p=>yr[0]+(B-p)/(B-T)*(yr[1]-yr[0]);
+  return {W,H,L,T,R,B,px,py,ix,iy,xr,yr};
+}
+function frame(x,P,xt,yt,xl,yl,xf=v=>v,yf=v=>v){
+  x.lineWidth=1; x.strokeStyle="rgba(255,255,255,.05)";
+  for(const v of xt){ x.beginPath(); x.moveTo(P.px(v),P.T); x.lineTo(P.px(v),P.B); x.stroke(); }
+  for(const v of yt){ x.beginPath(); x.moveTo(P.L,P.py(v)); x.lineTo(P.R,P.py(v)); x.stroke(); }
+  axes(x,P.L,P.T,P.R,P.B);
+  for(const v of xt) label(x,xf(v),P.px(v),P.B+22,MUTE,14,"center");
+  for(const v of yt) label(x,yf(v),P.L-10,P.py(v)+5,MUTE,14,"right");
+  if(xl) label(x,xl,(P.L+P.R)/2,P.H-12,INK,16,"center");
+  if(yl){ x.save(); x.translate(18,(P.T+P.B)/2); x.rotate(-Math.PI/2); label(x,yl,0,0,INK,16,"center"); x.restore(); }
+}
+// zero lines through the origin, for plots that cross it
+function zeroAxes(x,P){ x.strokeStyle="rgba(255,255,255,.18)"; x.lineWidth=1.5; x.beginPath();
+  if(P.yr[0]<0&&P.yr[1]>0){ x.moveTo(P.L,P.py(0)); x.lineTo(P.R,P.py(0)); }
+  if(P.xr[0]<0&&P.xr[1]>0){ x.moveTo(P.px(0),P.T); x.lineTo(P.px(0),P.B); } x.stroke(); }
+function dashed(x,x1,y1,x2,y2,col,w=1.5,d=[5,5]){ x.save(); x.strokeStyle=col; x.lineWidth=w; x.setLineDash(d); x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke(); x.restore(); }
+function curve(x,P,f,col,w=3,n=300){ x.strokeStyle=col; x.lineWidth=w; x.beginPath();
+  for(let i=0;i<=n;i++){ const v=P.xr[0]+(P.xr[1]-P.xr[0])*i/n, y=clamp(P.py(f(v)),P.T-2000,P.B+2000); i?x.lineTo(P.px(v),y):x.moveTo(P.px(v),y); } x.stroke(); }
+function clipTo(x,P){ x.save(); x.beginPath(); x.rect(P.L,P.T,P.R-P.L,P.B-P.T); x.clip(); }
+const ARROW=`<marker id="__ID__" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>`;
+function defs(svg,id){ const d=svgEl("defs",{},svg); d.innerHTML=ARROW.replace("__ID__",id); return d; }
+
+/* ---------- title / network / recap backgrounds: signals flowing through a network ---------- */
+function netBg(id,sizes=[5,7,7,7,4]){
+  const cv=$(id); let P=[], glow=[], pos=[], last=0, r;
+  return {
+    enter(){ r=srand(7); pos=netPos(sizes,140,1460,110,790,120); glow=sizes.map(n=>Array(n).fill(0)); P=[]; last=0; },
+    tick(dt,now){
+      const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900);
+      if(now-last>260){ last=now; P.push({l:0,i:(r()*sizes[0])|0,j:(r()*sizes[1])|0,t:0}); }
+      x.lineWidth=1; x.strokeStyle="rgba(255,255,255,.06)";
+      for(let l=0;l<sizes.length-1;l++) for(const a of pos[l]) for(const b of pos[l+1]){ x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); }
+      const nx=[];
+      for(const p of P){ p.t+=dt/900; const a=pos[p.l][p.i], b=pos[p.l+1][p.j], c=layerCol(p.l+1,sizes.length);
+        if(p.t>=1){ glow[p.l+1][p.j]=1; if(p.l+2<sizes.length){ const k=r()<.6?2:1; for(let q=0;q<k;q++) nx.push({l:p.l+1,i:p.j,j:(r()*sizes[p.l+2])|0,t:0}); } continue; }
+        const e=p.t, px=lerp(a[0],b[0],e), py=lerp(a[1],b[1],e);
+        x.strokeStyle=hexA(c,.35); x.lineWidth=2; x.beginPath(); x.moveTo(lerp(a[0],b[0],Math.max(0,e-.15)),lerp(a[1],b[1],Math.max(0,e-.15))); x.lineTo(px,py); x.stroke();
+        dot(x,px,py,3.5,c); nx.push(p); }
+      P=nx.slice(-140);
+      pos.forEach((L,l)=>L.forEach(([a,b],j)=>{ const g=glow[l][j]; glow[l][j]=Math.max(0,g-dt/700); const c=layerCol(l,sizes.length);
+        x.globalAlpha=.25+g*.6; dot(x,a,b,15+g*5,"#1c1c20",c); x.globalAlpha=1; if(g>0){ x.globalAlpha=g*.5; dot(x,a,b,8,c); x.globalAlpha=1; } }));
+    }
+  };
+}
+A.title=netBg("bgNN"); A.network=netBg("bgNet",[3,6,6,2]); A.recap=netBg("bgRecap");
+$("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling","perceptron","step function","linear vs. non-linear","activation function","ReLU · sigmoid · tanh","neural network","input · hidden · output layers","one-hot encoding","word embedding","fully connected","forward pass","backpropagation","hyperparameters","epoch","batch size","optimizer","gradient descent","learning rate"]
+  .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
+
+/* ---------- ML > NN > DL ---------- */
+(() => {
+  const svg=$("nestSvg"), defsEl=[...$("nestDefs").children]; let k=1;
+  const R=[[380,350,300,BLUE,"MACHINE LEARNING",100],[400,400,205,Y,"NEURAL NETWORKS",240],[410,450,105,GREEN,"DEEP LEARNING",458]];
+  const G=R.map(([cx,cy,r,c,t,ty])=>{ const g=svgEl("g",{style:"transition:opacity .5s"},svg);
+    svgEl("circle",{cx,cy,r,fill:hexA(c,.07),stroke:c,"stroke-width":3},g);
+    const tx=svgEl("text",{x:cx,y:ty,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":20,"font-weight":600,"letter-spacing":"2"},g); tx.textContent=t; return g; });
+  function draw(){ G.forEach((g,i)=>g.style.opacity=i<k?1:0); defsEl.forEach((d,i)=>{ d.classList.toggle("on",i<k); d.classList.toggle("hi",i===k-1); }); }
+  svg.closest(".slide").addEventListener("click",e=>{ if(e.target.closest("button,a")) return; k=k<3?k+1:1; draw(); });
+  A.nest={ enter(){ k=1; draw(); }, step(){ if(k<3){ k++; draw(); return true; } return false; }, back(){ if(k>1){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- a biological neuron: hover parts, send a signal ---------- */
+(() => {
+  const svg=$("brSvg"), list=$("brParts"), cx=330, cy=430;
+  const COL={den:BLUE,body:Y,axon:AMBER,syn:PURPLE};
+  const g={}; for(const k in COL) g[k]=svgEl("g",{class:"part","data-p":k,style:"transition:opacity .3s"},svg);
+  const dpaths=["M330,430 C290,400 250,360 200,330 C180,318 160,300 150,280","M200,330 C190,350 170,360 140,365","M330,430 C280,440 230,450 170,470 C150,477 130,490 115,505","M170,470 C160,450 140,440 120,438","M330,430 C310,480 290,520 270,580 C265,595 255,610 240,620","M270,580 C285,600 300,612 315,630","M330,430 C330,380 320,330 330,280 C333,265 340,250 352,240","M330,280 C310,265 295,258 280,255"];
+  const dens=dpaths.map(d=>svgEl("path",{d,fill:"none",stroke:BLUE,"stroke-width":7,"stroke-linecap":"round"},g.den));
+  svgEl("circle",{cx,cy,r:58,fill:"#2a2410",stroke:Y,"stroke-width":4},g.body);
+  svgEl("circle",{cx:cx-8,cy:cy-4,r:20,fill:Y,opacity:.8},g.body);
+  const soma=svgEl("circle",{cx,cy,r:58,fill:Y,opacity:0},g.body);
+  const axonD="M388,430 C470,425 540,440 620,430 C680,422 720,430 760,430";
+  const axon=svgEl("path",{d:axonD,fill:"none",stroke:AMBER,"stroke-width":9,"stroke-linecap":"round"},g.axon);
+  const AL=axon.getTotalLength();
+  for(let i=0;i<5;i++){ const p=axon.getPointAtLength(AL*(.12+i*.17)); svgEl("rect",{x:p.x-26,y:p.y-12,width:52,height:24,rx:12,fill:"#3a2610",stroke:AMBER,"stroke-width":2},g.axon); }
+  const term=[[760,430,830,360],[760,430,850,430],[760,430,830,500]];
+  const syn=term.map(([a,b,c,d])=>{ svgEl("path",{d:`M${a},${b} Q${(a+c)/2+10},${(b+d)/2} ${c},${d}`,fill:"none",stroke:AMBER,"stroke-width":6,"stroke-linecap":"round"},g.axon);
+    return svgEl("circle",{cx:c,cy:d,r:13,fill:"#2a1f3a",stroke:PURPLE,"stroke-width":3},g.syn); });
+  const lab=(t,x,y,c,a="middle")=>{ const e=svgEl("text",{x,y,"text-anchor":a,fill:c,"font-family":"JetBrains Mono","font-size":18},svg); e.textContent=t; e.style.pointerEvents="none"; };
+  lab("dendrites",150,262,BLUE); lab("cell body",cx+64,cy+84,Y,"start"); lab("axon",570,395,AMBER); lab("synapses",850,565,PURPLE);
+  const pulse=svgEl("circle",{r:9,fill:"#fff",opacity:0},svg), pulse2=svgEl("circle",{r:9,fill:"#fff",opacity:0},svg);
+  let hov=null, t=-1;
+  function hl(k){ hov=k; for(const p in g) g[p].style.opacity=!k||p===k?1:.2; [...list.children].forEach(it=>it.classList.toggle("on",it.dataset.p===k)); list.classList.toggle("dim",!!k); }
+  for(const p in g){ g[p].onmouseenter=()=>hl(p); g[p].onmouseleave=()=>hl(null); }
+  [...list.children].forEach(it=>{ it.onmouseenter=()=>hl(it.dataset.p); it.onmouseleave=()=>hl(null); });
+  $("brFire").onclick=()=>{ t=0; };
+  A.brain={ enter(){ hl(null); t=0; },
+    tick(dt){ if(t<0) return; t+=dt/2600; const d0=dens[0], d2=dens[2];
+      const ph=(a,b)=>clamp((t-a)/(b-a),0,1);
+      if(t<.3){ const k=ph(0,.3); for(const [pp,dd] of [[pulse,d0],[pulse2,d2]]){ const L=dd.getTotalLength(), q=dd.getPointAtLength(L*(1-k)); pp.setAttribute("cx",q.x); pp.setAttribute("cy",q.y); pp.setAttribute("fill",BLUE); pp.setAttribute("opacity",1); } }
+      else { pulse2.setAttribute("opacity",0); }
+      soma.setAttribute("opacity",t>=.28&&t<.5?.55*(1-ph(.28,.5)):0);
+      if(t>=.4&&t<.85){ const q=axon.getPointAtLength(AL*ph(.4,.85)); pulse.setAttribute("cx",q.x); pulse.setAttribute("cy",q.y); pulse.setAttribute("fill","#fff"); pulse.setAttribute("opacity",1); }
+      else if(t>=.3) pulse.setAttribute("opacity",0);
+      const f=t>=.85&&t<1.1?1-ph(.85,1.1):0; syn.forEach(s=>s.setAttribute("fill",f>0?hexA(PURPLE,.3+.7*f):"#2a1f3a"));
+      if(t>1.15) t=-1; }
+  };
+})();
+
+/* ---------- biological → artificial ---------- */
+(() => {
+  const svg=$("b2Svg"), rows=[...$("b2Rows").querySelectorAll(".mapRow")], C=[BLUE,GREEN,Y,RED,PURPLE];
+  defs(svg,"b2Hd");
+  const m=[0,1,2,3,4].map(i=>svgEl("g",{style:"transition:opacity .4s"},svg));
+  const t=(s,x,y,c,sz=18,a="middle",p=svg)=>{ const e=svgEl("text",{x,y,"text-anchor":a,fill:c,"font-family":"JetBrains Mono","font-size":sz},p); e.textContent=s; return e; };
+  // biological (left)
+  const sx=190, sy=290;
+  [[sx,sy,90,200],[sx,sy,70,300],[sx,sy,95,390],[sx,sy,150,150],[sx,sy,150,440]].forEach(([a,b,c,d])=>{
+    svgEl("path",{d:`M${a},${b} Q${(a+c)/2},${(b+d)/2-20} ${c},${d}`,fill:"none",stroke:BLUE,"stroke-width":6,"stroke-linecap":"round"},m[0]);
+    svgEl("circle",{cx:c,cy:d,r:8,fill:GREEN},m[1]); });
+  svgEl("circle",{cx:sx,cy:sy,r:42,fill:hexA(Y,.15),stroke:Y,"stroke-width":4},m[2]);
+  svgEl("path",{d:`M${sx+30},${sy-34} l-8,20 h12 l-8,20`,fill:"none",stroke:RED,"stroke-width":4,"stroke-linejoin":"round"},m[3]);
+  svgEl("circle",{cx:sx+48,cy:sy,r:10,fill:RED},m[3]);
+  svgEl("path",{d:`M${sx+58},${sy} C${sx+120},${sy-10} ${sx+170},${sy+10} ${sx+220},${sy}`,fill:"none",stroke:PURPLE,"stroke-width":7,"stroke-linecap":"round"},m[4]);
+  t("biological neuron",sx+40,520,MUTE,16);
+  svgEl("line",{x1:450,y1:290,x2:510,y2:290,stroke:MUTE,"stroke-width":3,"marker-end":"url(#b2Hd)"},svg);
+  // artificial (right)
+  const ins=[[580,170],[580,290],[580,410]], S=[770,290];
+  ins.forEach(([a,b],i)=>{ svgEl("line",{x1:a+28,y1:b,x2:S[0]-44,y2:S[1]+(b-S[1])*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#b2Hd)"},m[1]);
+    t(`w${"₁₂₃"[i]}`,(a+S[0])/2-10,(b+S[1])/2-12,GREEN,18,"middle",m[1]);
+    svgEl("circle",{cx:a,cy:b,r:28,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},m[0]); t(`x${"₁₂₃"[i]}`,a,b+7,BLUE,22,"middle",m[0]); });
+  svgEl("circle",{cx:S[0],cy:S[1],r:44,fill:hexA(Y,.15),stroke:Y,"stroke-width":3},m[2]); t("Σ",S[0],S[1]+12,Y,36,"middle",m[2]);
+  svgEl("line",{x1:S[0]+44,y1:S[1],x2:845,y2:S[1],stroke:INK,"stroke-width":3},svg);
+  svgEl("rect",{x:845,y:S[1]-26,width:52,height:52,rx:8,fill:hexA(RED,.15),stroke:RED,"stroke-width":3},m[3]); t("f",871,S[1]+9,RED,26,"middle",m[3]);
+  svgEl("line",{x1:897,y1:S[1],x2:950,y2:S[1],stroke:PURPLE,"stroke-width":4,"marker-end":"url(#b2Hd)"},m[4]); t("y",935,S[1]-16,PURPLE,22,"middle",m[4]);
+  t("artificial neuron",760,520,MUTE,16);
+  let k=-1;
+  function draw(){ rows.forEach((r,i)=>{ r.classList.toggle("on",i<=k); r.classList.toggle("cur",i===k); }); m.forEach((g,i)=>g.style.opacity=k<0?.55:i===k?1:i<k?.6:.15); $("b2Hint").style.opacity=k<4?1:0; }
+  A.bio2art={ enter(){ k=-1; draw(); }, step(){ if(k<4){ k++; draw(); return true; } return false; }, back(){ if(k>-1){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- one neuron = y = mx + b ---------- */
+(() => {
+  const svg=$("lnSvg"), cv=$("lnCv"); defs(svg,"lnHd");
+  const t=(x,y,c,sz,a="middle")=>{ const e=svgEl("text",{x,y,"text-anchor":a,fill:c,"font-family":"JetBrains Mono","font-size":sz},svg); return e; };
+  svgEl("circle",{cx:90,cy:140,r:44,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},svg);
+  svgEl("line",{x1:134,y1:140,x2:356,y2:140,stroke:GREEN,"stroke-width":4,"marker-end":"url(#lnHd)"},svg);
+  svgEl("circle",{cx:400,cy:140,r:44,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},svg);
+  svgEl("line",{x1:400,y1:46,x2:400,y2:90,stroke:AMBER,"stroke-width":3,"marker-end":"url(#lnHd)"},svg);
+  svgEl("line",{x1:444,y1:140,x2:600,y2:140,stroke:PURPLE,"stroke-width":4,"marker-end":"url(#lnHd)"},svg);
+  const tx=t(90,150,BLUE,26), tw=t(245,125,GREEN,22), tb=t(400,36,AMBER,20), ts=t(400,150,Y,22), ty=t(680,150,PURPLE,30), tf=t(380,225,MUTE,20);
+  t(90,215,BLUE,15).textContent="input x"; t(245,170,GREEN,15).textContent="× weight m"; t(560,215,PURPLE,15).textContent="output y";
+  const X=$("lnX"), M=$("lnM"), B=$("lnB");
+  function draw(){ const x=+X.value, m=+M.value, b=+B.value, y=m*x+b;
+    $("lnXv").textContent=fmt(x); $("lnMv").textContent=fmt(m); $("lnBv").textContent=fmt(b);
+    tx.textContent=fmt(x); tw.textContent="× "+fmt(m); tb.textContent="+ "+fmt(b); ts.textContent="Σ"; ty.textContent=fmt(y);
+    tf.textContent=`y = ${fmt(m)} × ${fmt(x)} + ${fmt(b)} = ${fmt(y)}`;
+    const c=ctxOf(cv), P=plot(cv,[-5,5],[-16,16],[60,20,20,60]); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[-4,-2,0,2,4],[-15,-10,-5,0,5,10,15],"input x","output y"); zeroAxes(c,P);
+    clipTo(c,P); curve(c,P,v=>m*v+b,GREEN,3); c.restore();
+    if(Math.abs(y)<=16){ dashed(c,P.px(x),P.py(0),P.px(x),P.py(y),BLUE,2); dashed(c,P.px(0),P.py(y),P.px(x),P.py(y),PURPLE,2); dot(c,P.px(x),P.py(y),9,PURPLE,"#fff"); }
+    dot(c,P.px(0),P.py(b),6,AMBER); }
+  [X,M,B].forEach(e=>e.oninput=draw);
+  A.ymxb={ enter(){ X.value=2; M.value=1.5; B.value=1; draw(); } };
+  addEventListener("resize",()=>{ if(cv.offsetWidth) draw(); });
+})();
+
+/* ---------- knobs: fit by hand, then let it train ---------- */
+(() => {
+  const cv=$("kbCv"), W=$("kbW"), Bk=$("kbB"); let D=[], auto=false, e0=1, done=false;
+  { const r=srand(21); for(let i=0;i<14;i++){ const x=.3+i*.55+r()*.2; D.push([x,1.2*x+1+gauss(r)*.8]); } }
+  const err=(w,b)=>D.reduce((s,[x,y])=>s+(w*x+b-y)**2,0)/D.length;
+  function sync(){ $("kbWv").textContent=fmt(+W.value); $("kbBv").textContent=fmt(+Bk.value); }
+  function draw(){ const w=+W.value, b=+Bk.value, e=err(w,b); sync();
+    $("kbErr").textContent=e.toFixed(2); $("kbBar").style.width=clamp(e/e0*100,1,100)+"%"; $("kbBar").style.background=e<1?GREEN:Y;
+    if(e<.9&&!done){ done=true; $("kbMsg").innerHTML=auto?"It found the knobs by itself: <b>guess → measure the error → adjust → repeat</b>. That is training.":"Nice! Now imagine doing that for <b>billions</b> of knobs. Try <b>Let it train itself</b>."; }
+    const c=ctxOf(cv), P=plot(cv,[0,8.5],[-2,14]); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[0,2,4,6,8],[0,4,8,12],"hours studied","quiz score (0–14)");
+    clipTo(c,P); for(const [x,y] of D) dashed(c,P.px(x),P.py(y),P.px(x),P.py(w*x+b),hexA(RED,.6),1.5,[4,4]);
+    curve(c,P,v=>w*v+b,Y,4); c.restore();
+    for(const [x,y] of D) dot(c,P.px(x),P.py(y),7,BLUE,"#0d0d0f");
+    label(c,`y = ${fmt(w)}·x + ${fmt(b)}`,P.R-10,P.T+24,Y,18,"right"); label(c,"red dashes = error",P.R-10,P.T+48,RED,14,"right"); }
+  function reset(){ auto=false; done=false; W.value=-.5; Bk.value=5; e0=err(-.5,5); $("kbAuto").textContent="Let it train itself"; $("kbMsg").innerHTML="Turn the knobs until the yellow line runs through the dots."; draw(); }
+  W.oninput=Bk.oninput=()=>{ auto=false; $("kbAuto").textContent="Let it train itself"; draw(); };
+  $("kbReset").onclick=reset;
+  $("kbAuto").onclick=()=>{ auto=!auto; if(auto){ done=false; $("kbMsg").innerHTML="Training: each frame nudges both knobs a little <b>downhill</b> on the error."; } $("kbAuto").textContent=auto?"Pause":"Let it train itself"; };
+  A.knobs={ enter(){ reset(); },
+    tick(){ if(!auto) return; let w=+W.value, b=+Bk.value, gw=0, gb=0;
+      for(const [x,y] of D){ const d=w*x+b-y; gw+=2*d*x/D.length; gb+=2*d/D.length; }
+      w-=.012*gw; b-=.12*gb; W.value=w; Bk.value=b; draw();
+      if(Math.abs(gw)<.01&&Math.abs(gb)<.01){ auto=false; $("kbAuto").textContent="Let it train itself"; } }
+  };
+})();
+
+/* ---------- scaling ---------- */
+(() => {
+  const bars=[...$("scBars").children]; let k=0;
+  function draw(){ bars.forEach((b,i)=>{ b.classList.toggle("on",i<k); const f=b.querySelector(".fill"); f.style.width=i<k?f.dataset.w+"%":"0"; });
+    $("scIdea").classList.toggle("on",k>3); $("scHint").style.opacity=k>3?0:1; }
+  A.scaling={ enter(){ k=0; draw(); }, step(){ if(k<4){ k++; draw(); return true; } return false; }, back(){ if(k>0){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- perceptron ---------- */
+(() => {
+  const cv=$("pcCv"), w1=$("pcW1"), w2=$("pcW2"), b=$("pcB"); let D=[], run=false, idx=0, tAcc=0, hi=-1;
+  { const r=srand(5); for(let i=0;i<10;i++) D.push([.58+r()*.37,.1+r()*.62,1]); for(let i=0;i<10;i++) D.push([.05+r()*.37,.1+r()*.62,0]); }
+  const out=(p)=>(+w1.value*(p[0]-.5)+ +w2.value*(p[1]-.5)+ +b.value)>=0?1:0;
+  function draw(){ $("pcW1v").textContent=(+w1.value).toFixed(2); $("pcW2v").textContent=(+w2.value).toFixed(2); $("pcBv").textContent=(+b.value).toFixed(2);
+    const ok=D.filter(p=>out(p)===p[2]).length; $("pcScore").innerHTML=`<span style="color:${ok===D.length?GREEN:Y}">${ok} / ${D.length} correct</span>`;
+    const c=ctxOf(cv), P=plot(cv,[0,1],[0,1],[70,30,30,60]); c.clearRect(0,0,P.W,P.H);
+    const s=12; for(let X=P.L;X<P.R;X+=s) for(let Yy=P.T;Yy<P.B;Yy+=s){ const o=out([P.ix(X+s/2),P.iy(Yy+s/2)]); c.fillStyle=o?"rgba(255,194,14,.14)":"rgba(106,184,255,.12)"; c.fillRect(X,Yy,s,s); }
+    frame(c,P,[0,.2,.4,.6,.8,1],[0,.2,.4,.6,.8,1],"sweetness (0–10)","crunchiness (0–10)",v=>v*10,v=>v*10);
+    // boundary line
+    const a=+w1.value, bb=+w2.value, cc=+b.value; clipTo(c,P); c.strokeStyle=INK; c.lineWidth=3; c.beginPath();
+    if(Math.abs(bb)>1e-3){ const f=u=>.5+(-(a*(u-.5))-cc)/bb; c.moveTo(P.px(0),P.py(f(0))); c.lineTo(P.px(1),P.py(f(1))); } else if(Math.abs(a)>1e-3){ const u=.5-cc/a; c.moveTo(P.px(u),P.T); c.lineTo(P.px(u),P.B); } c.stroke(); c.restore();
+    c.font='30px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; c.textAlign="center"; c.textBaseline="middle";
+    D.forEach((p,i)=>{ const X=P.px(p[0]), Yy=P.py(p[1]); if(out(p)!==p[2]){ c.strokeStyle=RED; c.lineWidth=3; c.beginPath(); c.arc(X,Yy,22,0,7); c.stroke(); }
+      if(i===hi){ c.strokeStyle="#fff"; c.lineWidth=3; c.beginPath(); c.arc(X,Yy,27,0,7); c.stroke(); } c.fillText(p[2]?"🍎":"🥕",X,Yy+1); });
+    c.textBaseline="alphabetic"; c.textAlign="left";
+    label(c,"yellow side → output 1 (apple)",P.L+14,P.T+22,Y,15); label(c,"blue side → output 0 (carrot)",P.L+14,P.T+44,BLUE,15); label(c,"red ring = wrong",P.L+14,P.T+66,RED,15); }
+  function reset(){ run=false; hi=-1; idx=0; w1.value=-.4; w2.value=1; b.value=0; $("pcLearn").textContent="Learning rule ▶"; draw(); }
+  [w1,w2,b].forEach(e=>e.oninput=draw);
+  $("pcReset").onclick=reset;
+  $("pcLearn").onclick=()=>{ run=!run; $("pcLearn").textContent=run?"Pause":"Learning rule ▶"; };
+  A.perceptron={ enter(){ reset(); },
+    tick(dt){ if(!run) return; tAcc+=dt; if(tAcc<160) return; tAcc=0;
+      if(D.every(p=>out(p)===p[2])){ run=false; hi=-1; $("pcLearn").textContent="Learning rule ▶"; draw(); return; }
+      const p=D[idx%D.length]; idx++; hi=D.indexOf(p); const e=p[2]-out(p), lr=.25;
+      if(e){ w1.value=clamp(+w1.value+lr*e*(p[0]-.5),-2,2); w2.value=clamp(+w2.value+lr*e*(p[1]-.5),-2,2); b.value=clamp(+b.value+lr*e*.5,-2,2); }
+      draw(); }
+  };
+})();
+
+/* ---------- many inputs ---------- */
+(() => {
+  const svg=$("miSvg"); defs(svg,"miHd"); let k=1;
+  const S=[560,330], ys=[[330],[230,430],[150,330,510],[110,240,370,560]];
+  const g=svgEl("g",{},svg);
+  function draw(){ g.innerHTML=""; const n=Math.min(k,4), Ys=ys[n-1];
+    const t=(s,x,y,c,sz=20)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},g); e.textContent=s; };
+    Ys.forEach((y,i)=>{ const last=n===4&&i===3, sub=last?"ₙ":"₁₂₃"[i];
+      if(n===4&&i===3) t("⋮",150,y-62,MUTE,40);
+      svgEl("line",{x1:190,y1:y,x2:S[0]-54,y2:S[1]+(y-S[1])*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#miHd)"},g);
+      t("w"+sub,(190+S[0])/2-20,(y+S[1])/2-14,GREEN,22);
+      svgEl("circle",{cx:150,cy:y,r:40,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},g); t("x"+sub,150,y+8,BLUE,24); });
+    svgEl("line",{x1:S[0],y1:120,x2:S[0],y2:S[1]-58,stroke:AMBER,"stroke-width":3,"marker-end":"url(#miHd)"},g); t("bias b",S[0],106,AMBER,20);
+    svgEl("circle",{cx:S[0],cy:S[1],r:54,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},g); t("Σ",S[0],S[1]+14,Y,40);
+    svgEl("line",{x1:S[0]+54,y1:S[1],x2:820,y2:S[1],stroke:PURPLE,"stroke-width":4,"marker-end":"url(#miHd)"},g); t("y",780,S[1]-18,PURPLE,26); t("output",780,S[1]+40,PURPLE,15);
+    const terms=Ys.map((_,i)=>{ const s=n===4&&i===3?"ₙ":"₁₂₃"[i]; return `<span class="cW">w${s}</span><span class="cIn">x${s}</span>`; });
+    if(n===4) terms.splice(3,0,"…");
+    $("miEq").innerHTML=`<span class="cOut">y</span> = ${terms.join(" + ")} + <span class="cB">b</span>`;
+    $("miHint").style.opacity=k<4?1:0; }
+  A.multi={ enter(){ k=1; draw(); }, step(){ if(k<4){ k++; draw(); return true; } return false; }, back(){ if(k>1){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- lines + lines = a line ---------- */
+(() => {
+  const cv=$("slCv"), F=[[1,0,BLUE],[-.5,1,GREEN],[2,-1,AMBER]], boxes=[...$("slChecks").querySelectorAll("input")];
+  function draw(){ const on=boxes.map(b=>b.checked), m=F.reduce((s,f,i)=>s+(on[i]?f[0]:0),0), b=F.reduce((s,f,i)=>s+(on[i]?f[1]:0),0), n=on.filter(Boolean).length;
+    $("slEq").textContent=n?`sum: y = ${fmt(m)}x ${b<0?"−":"+"} ${fmt(Math.abs(b))}`:"";
+    $("slIdea").classList.toggle("on",n>=2);
+    const c=ctxOf(cv), P=plot(cv,[-3,3],[-8,8]); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[-3,-2,-1,0,1,2,3],[-8,-4,0,4,8],"x","y"); zeroAxes(c,P); clipTo(c,P);
+    F.forEach((f,i)=>{ if(on[i]){ c.globalAlpha=n>1?.45:1; curve(c,P,v=>f[0]*v+f[1],f[2],3); c.globalAlpha=1; } });
+    if(n>1) curve(c,P,v=>m*v+b,PURPLE,6); c.restore();
+    if(n>1) label(c,"purple = the sum: still a straight line",P.L+14,P.T+22,PURPLE,16); }
+  boxes.forEach(b=>b.onchange=draw);
+  A.stacklin={ enter(){ boxes.forEach((b,i)=>b.checked=i===0); draw(); },
+    step(){ const nx=boxes.find(b=>!b.checked); if(nx){ nx.checked=true; draw(); return true; } return false; },
+    back(){ const on=boxes.filter(b=>b.checked); if(on.length>1){ on[on.length-1].checked=false; draw(); return true; } return false; } };
+})();
+
+/* ---------- linear vs non-linear ---------- */
+(() => {
+  const cv=$("nlCv"); let D=[], on=false, k=0, lin, crv;
+  { const r=srand(3); for(let i=0;i<28;i++){ const x=-3+i*6/27+(r()-.5)*.1; D.push([x,1.4*Math.sin(1.05*x+.35)+gauss(r)*.16]); } }
+  // least squares on a basis, by normal equations
+  function lsq(basis){ const n=basis(0).length, M=Array.from({length:n},()=>Array(n+1).fill(0));
+    for(const [x,y] of D){ const f=basis(x); for(let i=0;i<n;i++){ for(let j=0;j<n;j++) M[i][j]+=f[i]*f[j]; M[i][n]+=f[i]*y; } }
+    for(let i=0;i<n;i++) M[i][i]+=1e-4;
+    for(let i=0;i<n;i++){ let p=i; for(let r=i+1;r<n;r++) if(Math.abs(M[r][i])>Math.abs(M[p][i])) p=r; [M[i],M[p]]=[M[p],M[i]];
+      for(let r=0;r<n;r++) if(r!==i){ const q=M[r][i]/M[i][i]; for(let c=i;c<=n;c++) M[r][c]-=q*M[i][c]; } }
+    const w=M.map((row,i)=>row[n]/row[i]); return x=>basis(x).reduce((s,f,i)=>s+f*w[i],0); }
+  lin=lsq(x=>[1,x]);
+  const knots=[-2.4,-1.7,-1,-.3,.4,1.1,1.8,2.5];
+  crv=lsq(x=>[1,x,...knots.map(c=>relu(x-c))]);
+  const mse=f=>D.reduce((s,[x,y])=>s+(f(x)-y)**2,0)/D.length;
+  function set(v){ on=v; $("nlOff").classList.toggle("on",!v); $("nlOn").classList.toggle("on",v);
+    $("nlMsg").innerHTML=v?`8 neurons with <b>ReLU</b>: each one adds a bend. The network can now follow the curve. Error: <b>${mse(crv).toFixed(2)}</b>`
+      :`Without activation, the best the network can do is a <b>straight line</b>, however many layers it has. Error: <b>${mse(lin).toFixed(2)}</b>`; }
+  $("nlOff").onclick=()=>set(false); $("nlOn").onclick=()=>set(true);
+  A.nonlin={ enter(){ k=0; set(false); },
+    step(){ if(!on){ set(true); return true; } return false; }, back(){ if(on){ set(false); return true; } return false; },
+    tick(dt){ k=clamp(k+(on?1:-1)*dt/600,0,1); const e=ease(k);
+      const c=ctxOf(cv), P=plot(cv,[-3.2,3.2],[-2.5,2.5]); c.clearRect(0,0,P.W,P.H);
+      frame(c,P,[-3,-2,-1,0,1,2,3],[-2,-1,0,1,2],"x","y"); clipTo(c,P);
+      curve(c,P,v=>lerp(lin(v),crv(v),e),RED,4); c.restore();
+      for(const [x,y] of D) dot(c,P.px(x),P.py(y),7,BLUE,"#0d0d0f");
+      label(c,"● data points",P.L+14,P.T+22,BLUE,15); label(c,on?"— network output (with activation)":"— network output (no activation)",P.L+14,P.T+44,RED,15);
+      if(e>.98) knots.forEach(cn=>{ c.strokeStyle="rgba(255,194,14,.35)"; c.setLineDash([3,5]); c.beginPath(); c.moveTo(P.px(cn),P.B); c.lineTo(P.px(cn),P.B-18); c.stroke(); c.setLineDash([]); }); }
+  };
+})();
+
+/* ---------- activation functions ---------- */
+(() => {
+  const cv=$("acCv"), Z=$("acZ"); let f="relu";
+  const FN={
+    relu:{f:relu,yr:[-1,5],yt:[-1,0,1,2,3,4,5],eq:"max(0, z)",info:"<b>ReLU</b> · max(0, z)<br>Negative sums become <b>0</b>; positive sums pass straight through. Simple and fast, the most popular choice for <b>hidden layers</b>."},
+    sig:{f:sig,yr:[-1.2,1.2],yt:[-1,-.5,0,.5,1],eq:"1 / (1 + e⁻ᶻ)",info:"<b>Sigmoid</b> · 1 / (1 + e⁻ᶻ)<br>Squashes any number into <b>0 to 1</b>. Good for a <b>probability</b>, like “how sure is it this is spam?”"},
+    tanh:{f:Math.tanh,yr:[-1.2,1.2],yt:[-1,-.5,0,.5,1],eq:"tanh(z)",info:"<b>Tanh</b> · tanh(z)<br>Like sigmoid, but squashes into <b>−1 to 1</b>, centered on zero."},
+    lin:{f:z=>z,yr:[-5,5],yt:[-4,-2,0,2,4],eq:"z",info:"<b>Linear</b> · f(z) = z<br>Changes nothing: <b>no bend</b>. Using it everywhere is the “without activation” case from the last slide."}
+  };
+  const btns=[...$("acBtns").children];
+  btns.forEach(b=>b.onclick=()=>{ f=b.dataset.f; btns.forEach(o=>o.classList.toggle("on",o===b)); draw(); });
+  function draw(){ const F=FN[f], z=+Z.value, y=F.f(z); $("acZv").textContent=z.toFixed(1); $("acInfo").innerHTML=`<p style="font-size:21px">${F.info}</p>`;
+    const c=ctxOf(cv), P=plot(cv,[-5,5],F.yr); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[-4,-2,0,2,4],F.yt,"weighted sum z (input to the activation)","output f(z)"); zeroAxes(c,P);
+    clipTo(c,P); curve(c,P,F.f,Y,4); c.restore();
+    dashed(c,P.px(z),P.B,P.px(z),P.py(y),BLUE,2); dashed(c,P.L,P.py(y),P.px(z),P.py(y),PURPLE,2); dot(c,P.px(z),P.py(y),10,PURPLE,"#fff");
+    label(c,`f(${z.toFixed(1)}) = ${y.toFixed(2)}`,P.L+16,P.T+28,INK,22); label(c,`f(z) = ${F.eq}`,P.L+16,P.T+54,Y,17); }
+  Z.oninput=draw;
+  A.activation={ enter(){ f="relu"; btns.forEach(o=>o.classList.toggle("on",o.dataset.f==="relu")); Z.value=1.5; draw(); } };
+})();
+
+/* ---------- worked example ---------- */
+(() => {
+  const svg=$("wkSvg"), cards=[...$("wkSteps").children]; defs(svg,"wkHd"); let k=0;
+  const X=[3,-2,1], Wt=[.6,-1.2,2.0], ys=[110,250,390], S=[480,250];
+  const t=(s,x,y,c,sz=20,p=svg)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},p); e.textContent=s; return e; };
+  const lines=ys.map((y,i)=>{ const g=svgEl("g",{style:"transition:opacity .4s"},svg);
+    svgEl("line",{x1:110,y1:y,x2:S[0]-50,y2:S[1]+(y-S[1])*.2,stroke:GREEN,"stroke-width":4,"marker-end":"url(#wkHd)"},g);
+    const ly=y+(S[1]+(y-S[1])*.2-y)*(140/320); t("× "+Wt[i].toFixed(1),250,ly-16,GREEN,20,g); svgEl("circle",{cx:70,cy:y,r:40,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},g); t(fmt(X[i]),70,y+8,BLUE,26,g);
+    return [g,t("",250,ly+30,Y,18,g)]; });
+  const bg=svgEl("g",{style:"transition:opacity .4s"},svg); svgEl("line",{x1:S[0],y1:60,x2:S[0],y2:S[1]-54,stroke:AMBER,"stroke-width":3,"marker-end":"url(#wkHd)"},bg); t("bias −0.5",S[0],46,AMBER,20,bg);
+  svgEl("circle",{cx:S[0],cy:S[1],r:50,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},svg); const tS=t("Σ",S[0],S[1]+12,Y,34);
+  const ag=svgEl("g",{style:"transition:opacity .4s"},svg);
+  svgEl("line",{x1:S[0]+50,y1:S[1],x2:620,y2:S[1],stroke:INK,"stroke-width":3},ag);
+  svgEl("rect",{x:620,y:S[1]-32,width:100,height:64,rx:10,fill:hexA(RED,.15),stroke:RED,"stroke-width":3},ag); t("ReLU",670,S[1]+8,RED,22,ag);
+  svgEl("line",{x1:720,y1:S[1],x2:790,y2:S[1],stroke:PURPLE,"stroke-width":4,"marker-end":"url(#wkHd)"},ag);
+  const tY=t("y = ?",755,S[1]+52,PURPLE,26);
+  const prod=["= 1.8","= 2.4","= 2.0"];
+  function draw(){ cards.forEach((c,i)=>{ c.classList.toggle("on",i<k); c.classList.toggle("cur",i===k-1); });
+    lines.forEach(([g,tp],i)=>{ g.style.opacity=k===0||k-1===i||k>3?1:.35; tp.textContent=i<k?prod[i]:""; });
+    bg.style.opacity=k===0||k===4?1:.35; ag.style.opacity=k===0||k===5?1:.35;
+    tS.textContent=k>=4?"5.7":"Σ"; tS.setAttribute("font-size",k>=4?26:34); tY.textContent=k>=5?"y = 5.7":"y = ?"; }
+  A.worked={ enter(){ k=0; draw(); }, step(){ if(k<5){ k++; draw(); return true; } return false; }, back(){ if(k>0){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- draw a full network into an svg; returns handles ---------- */
+function drawNet(svg,sizes,box,opts={}){
+  const pos=netPos(sizes,box[0],box[1],box[2],box[3],opts.gap||110), L=sizes.length, r=opts.r||24;
+  const eg=svgEl("g",{},svg), ng=svgEl("g",{},svg), edges=[], nodes=[];
+  for(let l=0;l<L-1;l++) pos[l].forEach((a,i)=>pos[l+1].forEach((b,j)=>{ edges.push({l,i,j,el:svgEl("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"rgba(255,255,255,.16)","stroke-width":1.5,style:"transition:stroke .25s,stroke-width .25s,opacity .25s"},eg)}); }));
+  pos.forEach((Lr,l)=>Lr.forEach(([x,y],j)=>{ const c=layerCol(l,L), g=svgEl("g",{},ng);
+    svgEl("circle",{cx:x,cy:y,r,fill:"#0d0d0f"},g); const circ=svgEl("circle",{cx:x,cy:y,r,fill:"#16161a",stroke:c,"stroke-width":3,style:"transition:fill .3s,opacity .3s"},g);
+    const tx=svgEl("text",{x,y:y+6,"text-anchor":"middle",fill:INK,"font-family":"JetBrains Mono","font-size":opts.fs||15},g);
+    nodes.push({l,j,x,y,g,c:circ,t:tx,col:c}); }));
+  return {pos,edges,nodes,eg,ng};
+}
+
+/* ---------- layers ---------- */
+(() => {
+  const svg=$("lySvg"), list=$("lyParts"), N=drawNet(svg,[4,5,5,2],[120,780,150,600]);
+  const heads=[["INPUT LAYER",120,BLUE],["HIDDEN LAYERS",450,Y],["OUTPUT LAYER",780,PURPLE]];
+  heads.forEach(([t,x,c])=>{ const e=svgEl("text",{x,y:70,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":18,"font-weight":600,"letter-spacing":"2"},svg); e.textContent=t; });
+  const grp=l=>l===0?0:l===3?2:1;
+  const zones=[[40,200],[260,640],[700,860]].map(([a,b],i)=>{ const z=svgEl("rect",{x:a,y:40,width:b-a,height:600,fill:"transparent",style:"cursor:pointer"},svg); z.onmouseenter=()=>hl(i); z.onmouseleave=()=>hl(-1); return z; });
+  function hl(i){ N.nodes.forEach(n=>n.g.style.opacity=i<0||grp(n.l)===i?1:.2); N.edges.forEach(e=>e.el.style.opacity=i<0||grp(e.l)===i||grp(e.l+1)===i?1:.15);
+    [...list.children].forEach((it,k)=>it.classList.toggle("on",k===i)); list.classList.toggle("dim",i>=0); }
+  [...list.children].forEach((it,k)=>{ it.onmouseenter=()=>hl(k); it.onmouseleave=()=>hl(-1); });
+  A.layers={ enter(){ hl(-1); } };
+})();
+
+/* ---------- input layer: pixels become numbers ---------- */
+(() => {
+  const grid=$("pxGrid"), vec=$("pxVec"); let V=[], down=false, paint=255;
+  const SEVEN=["..........",".########.",".......##.","......##..",".....##...","....##....","...##.....","...##.....","...##.....",".........."];
+  const cells=Array.from({length:100},(_,i)=>{ const d=document.createElement("div"); grid.appendChild(d);
+    d.onpointerdown=e=>{ e.preventDefault(); down=true; paint=V[i]>128?0:255; set(i); }; d.onpointerenter=()=>{ if(down) set(i); }; return d; });
+  const bars=Array.from({length:100},()=>{ const b=document.createElement("i"); vec.appendChild(b); return b; });
+  addEventListener("pointerup",()=>down=false);
+  function set(i){ V[i]=paint; draw(); }
+  function draw(){ V.forEach((v,i)=>{ const g=Math.round(v); cells[i].style.background=`rgb(${g},${g},${g})`; cells[i].style.color=v>128?"#121214":"#55534d"; cells[i].textContent=g;
+      bars[i].style.background=v>0?`rgba(106,184,255,${.25+.75*v/255})`:"#24242a"; });
+    $("pxNums").textContent="["+V.slice(0,40).join(", ")+", …]"; }
+  $("pxClear").onclick=()=>{ V=Array(100).fill(0); draw(); };
+  A.input={ enter(){ V=SEVEN.join("").split("").map(ch=>ch==="#"?255:0); draw(); } };
+})();
+
+/* ---------- one-hot ---------- */
+(() => {
+  const tbl=$("ohTbl"), names=["car","boat","airplane","motorcycle"], em=["🚗","⛵","✈️","🏍️"], btns=[...$("ohBtns").children]; let shown=new Set(), sel=-1;
+  function draw(){ tbl.innerHTML=`<tr><th></th>${names.map(n=>`<th>${n}</th>`).join("")}</tr>`+names.map((n,i)=>`<tr class="${i===sel?"sel":""}"><td class="nm">${em[i]} ${n}</td>${names.map((_,j)=>shown.has(i)?`<td class="${i===j?"one":""}">${i===j?1:0}</td>`:`<td>?</td>`).join("")}</tr>`).join("");
+    btns.forEach((b,i)=>b.classList.toggle("on",i===sel)); }
+  btns.forEach((b,i)=>b.onclick=()=>{ sel=i; shown.add(i); draw(); });
+  A.onehot={ enter(){ shown=new Set(); sel=-1; draw(); },
+    step(){ for(let i=0;i<4;i++) if(!shown.has(i)){ sel=i; shown.add(i); draw(); return true; } return false; },
+    back(){ if(shown.size){ const a=[...shown]; shown.delete(a[a.length-1]); sel=shown.size?[...shown].pop():-1; draw(); return true; } return false; } };
+})();
+
+/* ---------- word embeddings ---------- */
+(() => {
+  const cv=$("emCv"); let hov=-1;
+  const G=[[BLUE,"animals",[["dog",.18,.22],["puppy",.12,.3],["cat",.27,.17],["kitten",.31,.26],["horse",.2,.1],["cow",.28,.07]]],
+    [Y,"royalty",[["king",.72,.16],["queen",.83,.2],["prince",.7,.28],["princess",.82,.31],["man",.62,.22],["woman",.74,.08]]],
+    [GREEN,"food",[["pizza",.16,.72],["burger",.24,.8],["taco",.1,.84],["apple",.3,.64],["banana",.36,.72]]],
+    [AMBER,"vehicles",[["car",.7,.7],["truck",.78,.76],["bus",.86,.68],["bike",.66,.82],["boat",.8,.88]]],
+    [PURPLE,"feelings",[["happy",.48,.46],["joyful",.53,.52],["sad",.44,.56],["angry",.56,.42]]]];
+  const Wd=G.flatMap(([c,g,ws])=>ws.map(([w,x,y])=>({w,x,y,c,g})));
+  const geo=()=>{ const W=cv.offsetWidth, H=cv.offsetHeight; return {X:v=>40+v*(W-80),Y:v=>40+v*(H-80)}; };
+  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); let b=-1, bd=40; Wd.forEach((p,i)=>{ const d=Math.hypot(g.X(p.x)-mx,g.Y(p.y)-my); if(d<bd){ bd=d; b=i; } }); if(b!==hov){ hov=b; draw(); } };
+  cv.onmouseleave=()=>{ hov=-1; draw(); };
+  function near(i){ const p=Wd[i]; return Wd.map((q,j)=>[j,Math.hypot(q.x-p.x,q.y-p.y)]).filter(a=>a[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,3).map(a=>a[0]); }
+  function draw(){ const c=ctxOf(cv), g=geo(), W=cv.offsetWidth, H=cv.offsetHeight; c.clearRect(0,0,W,H);
+    c.strokeStyle="rgba(255,255,255,.04)"; for(let i=1;i<10;i++){ c.beginPath(); c.moveTo(i*W/10,0); c.lineTo(i*W/10,H); c.moveTo(0,i*H/10); c.lineTo(W,i*H/10); c.stroke(); }
+    const nb=hov>=0?near(hov):[];
+    if(hov>=0) nb.forEach(j=>{ c.strokeStyle=hexA(Wd[hov].c,.7); c.lineWidth=2; c.beginPath(); c.moveTo(g.X(Wd[hov].x),g.Y(Wd[hov].y)); c.lineTo(g.X(Wd[j].x),g.Y(Wd[j].y)); c.stroke(); });
+    Wd.forEach((p,i)=>{ const a=hov<0||i===hov||nb.includes(i)?1:.3; c.globalAlpha=a; dot(c,g.X(p.x),g.Y(p.y),i===hov?9:6,p.c);
+      label(c,p.w,g.X(p.x)+12,g.Y(p.y)+6,i===hov?"#fff":p.c,i===hov?22:18,"left","Space Grotesk"); c.globalAlpha=1; });
+    if(hov>=0){ const p=Wd[hov]; $("emMsg").innerHTML=`<b>${p.w}</b> = [${(p.x*2-1).toFixed(2)}, ${(1-p.y*2).toFixed(2)}]<br>nearest: ${nb.map(j=>Wd[j].w).join(", ")}`; }
+    else $("emMsg").innerHTML="Hover a word to see its nearest neighbors."; }
+  A.embed={ enter(){ hov=-1; draw(); } };
+})();
+
+/* ---------- fully connected ---------- */
+(() => {
+  const svg=$("fcSvg"), I=$("fcI"), Lh=$("fcL"), H=$("fcH"), O=$("fcO"); let N;
+  function build(){ svg.innerHTML=""; const s=[+I.value,...Array(+Lh.value).fill(+H.value),+O.value];
+    ["fcIv","fcLv","fcHv","fcOv"].forEach((id,i)=>$(id).textContent=[I,Lh,H,O][i].value);
+    N=drawNet(svg,s,[110,790,60,620],{gap:80,r:20});
+    let w=0,b=0; for(let i=0;i<s.length-1;i++){ w+=s[i]*s[i+1]; b+=s[i+1]; }
+    $("fcW").textContent=w; $("fcB").textContent=b; $("fcP").textContent=w+b;
+    N.nodes.forEach(n=>{ n.g.style.cursor="pointer"; n.g.onmouseenter=()=>hl(n); n.g.onmouseleave=()=>hl(null); }); }
+  function hl(n){ N.edges.forEach(e=>{ const on=n&&((e.l===n.l&&e.i===n.j)||(e.l+1===n.l&&e.j===n.j));
+      e.el.setAttribute("stroke",on?Y:"rgba(255,255,255,.16)"); e.el.setAttribute("stroke-width",on?3:1.5); e.el.style.opacity=!n||on?1:.25; });
+    N.nodes.forEach(m=>m.c.setAttribute("fill",n&&m===n?hexA(m.col,.5):"#16161a")); }
+  [I,Lh,H,O].forEach(e=>e.oninput=build);
+  A.fcn={ enter(){ I.value=3; Lh.value=1; H.value=4; O.value=2; build(); } };
+})();
+
+/* ---------- neuron in code ---------- */
+(() => {
+  const svg=$("cdSvg"); defs(svg,"cdHd"); const P={};
+  ["in","w","b","sum","act","out"].forEach(k=>P[k]=svgEl("g",{style:"transition:opacity .25s"},svg));
+  const t=(s,x,y,c,sz,p)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},p); e.textContent=s; };
+  [170,320,470].forEach((y,i)=>{ svgEl("line",{x1:110,y1:y,x2:300,y2:320+(y-320)*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#cdHd)"},P.w); t(`w[${i}]`,200,(y+320+(y-320)*.25)/2-24,GREEN,17,P.w);
+    svgEl("circle",{cx:80,cy:y,r:32,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},P.in); t(`in[${i}]`,80,y+6,BLUE,15,P.in); });
+  svgEl("line",{x1:345,y1:170,x2:345,y2:272,stroke:AMBER,"stroke-width":3,"marker-end":"url(#cdHd)"},P.b); t("bias",345,155,AMBER,18,P.b);
+  svgEl("circle",{cx:345,cy:320,r:44,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},P.sum); t("Σ",345,332,Y,34,P.sum); t("activate()",345,400,Y,15,P.sum);
+  svgEl("line",{x1:389,y1:320,x2:440,y2:320,stroke:INK,"stroke-width":3},P.act);
+  svgEl("rect",{x:440,y:290,width:70,height:60,rx:10,fill:hexA(RED,.15),stroke:RED,"stroke-width":3},P.act); t("f",475,330,RED,26,P.act); t("applyActivation",475,380,RED,13,P.act); t("Function()",475,396,RED,13,P.act);
+  svgEl("line",{x1:510,y1:320,x2:640,y2:320,stroke:PURPLE,"stroke-width":4,"marker-end":"url(#cdHd)"},P.out); t("output",580,305,PURPLE,18,P.out);
+  const map={data:["w","b","out"],w:["w"],b:["b"],out:["out"],in:["in"],sum:["sum","w","b"],act:["act"]};
+  const lines=[...$("cdSrc").querySelectorAll(".ln")];
+  function hl(p){ const on=p?map[p]:null; for(const k in P) P[k].style.opacity=!on||on.includes(k)?1:.15; lines.forEach(l=>l.classList.toggle("on",!!p&&l.dataset.p===p)); }
+  lines.forEach(l=>{ if(!l.dataset.p) return; l.onmouseenter=()=>hl(l.dataset.p); l.onmouseleave=()=>hl(null); });
+  for(const k in P){ P[k].style.cursor="pointer"; P[k].onmouseenter=()=>hl(k); P[k].onmouseleave=()=>hl(null); }
+  A.code={ enter(){ hl(null); } };
+})();
+
+/* ---------- output layer ---------- */
+(() => {
+  const svg=$("otSvg"); let mode="num";
+  const M={
+    num:{ins:["sq ft","bedrooms","age"],outs:[["price","$312,000"]],msg:"<b>One output node</b> gives one number, like a house price. No squashing: a plain (linear) output."},
+    yn:{ins:["“FREE!!”","links","known sender"],outs:[["spam?","0.92 → yes"]],msg:"<b>One output node</b> with <b>sigmoid</b> gives a probability from 0 to 1. Above 0.5 means yes."},
+    cat:{ins:["pixel 1","pixel 2","pixel 3"],outs:[["cat","0.81"],["dog","0.15"],["bird","0.04"]],msg:"<b>One output node per category.</b> Each gives a probability, and they add up to 1. The biggest one wins: <b>cat</b>."}
+  };
+  const set=tabs($("otTabs"),k=>{ mode=k; draw(); });
+  function draw(){ svg.innerHTML=""; const m=M[mode], N=drawNet(svg,[3,4,4,m.outs.length],[150,640,120,560],{gap:120,r:26});
+    N.nodes.filter(n=>n.l===0).forEach((n,i)=>{ const e=svgEl("text",{x:n.x-38,y:n.y+6,"text-anchor":"end",fill:BLUE,"font-family":"JetBrains Mono","font-size":16},svg); e.textContent=m.ins[i]; });
+    N.nodes.filter(n=>n.l===3).forEach((n,i)=>{ const [a,v]=m.outs[i], win=i===0;
+      n.c.setAttribute("fill",hexA(PURPLE,win?.45:.15));
+      const e=svgEl("text",{x:n.x+42,y:n.y-4,fill:PURPLE,"font-family":"JetBrains Mono","font-size":18,"font-weight":600},svg); e.textContent=a;
+      const f=svgEl("text",{x:n.x+42,y:n.y+20,fill:win?INK:MUTE,"font-family":"JetBrains Mono","font-size":18},svg); f.textContent=v; });
+    $("otMsg").innerHTML=m.msg; }
+  A.output={ enter(){ mode="num"; set("num"); draw(); } };
+})();
+
+/* ---------- a small network with real numbers, for forward / backprop ---------- */
+function makeNet(sizes,seed){ const r=srand(seed); const W=[],B=[];
+  for(let l=0;l<sizes.length-1;l++){ W.push(Array.from({length:sizes[l+1]},()=>Array.from({length:sizes[l]},()=>(r()*2-1)*1.4))); B.push(Array.from({length:sizes[l+1]},()=>(r()*2-1)*.5)); }
+  return {sizes,W,B}; }
+function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.el.setAttribute("stroke-width",(.8+Math.min(6,Math.abs(w)*2.4))*scale); }
+
+/* ---------- forward pass ---------- */
+(() => {
+  const svg=$("fwSvg"), S=[3,4,3,2], net=makeNet(S,41), names=["pointy ears","whiskers","barks"], outs=["cat","dog"];
+  const INS=[[.9,.8,.1],[.2,.3,.95],[.7,.2,.6],[.4,.9,.3]];
+  let N, k=0, inp=0, act=[], anim=0, pulses=[];
+  function compute(){ act=[INS[inp]]; for(let l=0;l<S.length-1;l++){ const a=act[l];
+      const z=net.W[l].map((row,j)=>row.reduce((s,w,i)=>s+w*a[i],0)+net.B[l][j]);
+      act.push(l===S.length-2?(()=>{ const m=Math.max(...z), e=z.map(v=>Math.exp(v-m)), s=e.reduce((p,q)=>p+q,0); return e.map(v=>v/s); })():z.map(relu)); } }
+  function build(){ svg.innerHTML=""; N=drawNet(svg,S,[200,800,110,600],{gap:130,r:30,fs:16});
+    N.edges.forEach(e=>edgeStyle(e,net.W[e.l][e.j][e.i],.8));
+    N.nodes.filter(n=>n.l===0).forEach((n,i)=>{ const e=svgEl("text",{x:n.x-44,y:n.y+6,"text-anchor":"end",fill:BLUE,"font-family":"JetBrains Mono","font-size":16},svg); e.textContent=names[i]; });
+    N.nodes.filter(n=>n.l===3).forEach((n,i)=>{ const e=svgEl("text",{x:n.x+44,y:n.y+7,fill:PURPLE,"font-family":"JetBrains Mono","font-size":20,"font-weight":600},svg); e.textContent=outs[i]; });
+    const pg=svgEl("g",{},svg); pulses=N.edges.map(e=>({e,c:svgEl("circle",{r:5,fill:"#fff",opacity:0},pg)}));
+    ["INPUT","HIDDEN","HIDDEN","OUTPUT"].forEach((t,l)=>{ const x=N.pos[l][0][0], e=svgEl("text",{x,y:50,"text-anchor":"middle",fill:layerCol(l,4),"font-family":"JetBrains Mono","font-size":15,"letter-spacing":"2"},svg); e.textContent=t; }); }
+  function paint(){ N.nodes.forEach(n=>{ const on=n.l<=k, v=act[n.l][n.j], mx=n.l===3?1:Math.max(1,...act[n.l]);
+      n.c.setAttribute("fill",on?hexA(n.col,.12+.6*clamp(v/mx,0,1)):"#16161a"); n.t.textContent=on?(n.l===3?Math.round(v*100)+"%":v.toFixed(2)):""; });
+    N.edges.forEach(e=>e.el.style.opacity=e.l<k?.9:.25);
+    const best=act[3][0]>act[3][1]?0:1;
+    $("fwMsg").innerHTML=k===0?`Input: ${names.map((nm,i)=>`${nm} <b>${INS[inp][i]}</b>`).join(", ")}. Press <b>Next layer</b>.`
+      :k<3?`Hidden layer ${k}: each neuron = ReLU(weighted sum + bias).`
+      :`Prediction: <b>${outs[best]}</b> (${Math.round(act[3][best]*100)}%). This network is untrained (random weights), so it may well be <b>wrong</b>. Fixing that is next.`;
+    $("fwStep").textContent=k<3?"Next layer ▶":"Done ✓"; $("fwStep").classList.toggle("on",k<3); }
+  function go1(){ if(k>=3) return false; k++; anim=0; paint(); return true; }
+  $("fwStep").onclick=go1;
+  $("fwNew").onclick=()=>{ inp=(inp+1)%INS.length; compute(); k=0; paint(); };
+  A.forward={ enter(){ inp=0; build(); compute(); k=0; anim=1; paint(); }, step:go1, back(){ if(k>0){ k--; anim=1; paint(); return true; } return false; },
+    tick(dt){ anim=Math.min(1,anim+dt/700); pulses.forEach(p=>{ const e=p.e; if(e.l===k-1&&anim<1){ const a=N.pos[e.l][e.i], b=N.pos[e.l+1][e.j];
+        p.c.setAttribute("cx",lerp(a[0],b[0],anim)); p.c.setAttribute("cy",lerp(a[1],b[1],anim)); p.c.setAttribute("opacity",1); } else p.c.setAttribute("opacity",0); }); }
+  };
+})();
+
+/* ---------- backpropagation: a real 2-3-1 network learning one example ---------- */
+(() => {
+  const svg=$("bpSvg"), lossCv=$("bpLoss"), S=[2,3,1], X=[.9,.2], T=1, LR=1.2;
+  const items=[...$("bpList").children]; let net, N, ph=0, hist=[], act, z, grads, anim=1, pulses=[], tx={};
+  const labels=["pointy ears","barks"];
+  function fwd(){ const h=net.W[0].map((row,j)=>sig(row[0]*X[0]+row[1]*X[1]+net.B[0][j])); const o=sig(net.W[1][0].reduce((s,w,i)=>s+w*h[i],0)+net.B[1][0]); act=[X,h,[o]]; return o; }
+  function backward(){ const [x,h,[o]]=act, dO=(o-T)*o*(1-o), dH=h.map((v,i)=>dO*net.W[1][0][i]*v*(1-v));
+    grads={W:[net.W[0].map((row,j)=>row.map((_,i)=>dH[j]*x[i])),[h.map(v=>dO*v)]],B:[dH,[dO]],dO,dH}; }
+  function update(){ for(let l=0;l<2;l++){ net.W[l].forEach((row,j)=>row.forEach((_,i)=>row[i]-=LR*grads.W[l][j][i])); net.B[l].forEach((_,j)=>net.B[l][j]-=LR*grads.B[l][j]); } }
+  const loss=()=>(act[2][0]-T)**2;
+  function build(){ svg.innerHTML=""; N=drawNet(svg,S,[190,680,180,520],{gap:150,r:34,fs:16});
+    N.nodes.filter(n=>n.l===0).forEach((n,i)=>{ const e=svgEl("text",{x:n.x-48,y:n.y+6,"text-anchor":"end",fill:BLUE,"font-family":"JetBrains Mono","font-size":16},svg); e.textContent=labels[i]; });
+    const on=N.nodes.find(n=>n.l===2), mk=(y,c,sz)=>svgEl("text",{x:on.x+52,y:on.y+y,fill:c,"font-family":"JetBrains Mono","font-size":sz},svg);
+    tx.p=mk(-28,PURPLE,18); tx.t=mk(2,INK,18); tx.e=mk(32,RED,18);
+    tx.top=svgEl("text",{x:490,y:70,"text-anchor":"middle",fill:INK,"font-family":"Space Grotesk","font-size":24},svg);
+    const pg=svgEl("g",{},svg); pulses=N.edges.map(e=>({e,c:svgEl("circle",{r:6,fill:RED,opacity:0},pg)})); }
+  function paint(){ N.edges.forEach(e=>edgeStyle(e,net.W[e.l][e.j][e.i]));
+    const showF=ph>=1;
+    N.nodes.forEach(n=>{ const v=act[n.l][n.j]; n.c.setAttribute("fill",showF||n.l===0?hexA(n.col,.12+.55*v):"#16161a"); n.t.textContent=showF||n.l===0?v.toFixed(2):"";
+      n.c.setAttribute("stroke",ph===3&&n.l>0?RED:n.col); });
+    const o=act[2][0];
+    tx.p.textContent=showF?`prediction: ${o.toFixed(2)}`:""; tx.t.textContent=ph>=2?`right answer: ${T} (cat)`:""; tx.e.textContent=ph>=2?`error: ${(o-T).toFixed(2)}`:"";
+    tx.top.textContent=["Press Forward to make a prediction.","Forward: the network guesses.","Error: how far off was it?","Backward: who is to blame? (red = blame flowing back)","Adjust: every weight nudged. Thicker/thinner lines changed."][ph];
+    items.forEach((it,i)=>it.style.opacity=ph===0||ph===i+1?1:.35);
+    $("bpStep").textContent=["Forward ▶","Error ▶","Backward ◀","Adjust ▶","Forward ▶"][ph]; drawLoss(); }
+  function drawLoss(){ const c=ctxOf(lossCv), W=lossCv.offsetWidth, H=lossCv.offsetHeight; c.clearRect(0,0,W,H);
+    label(c,"error after each round",4,14,MUTE,13); const mx=Math.max(.3,...hist);
+    axes(c,4,22,W-4,H-4); if(hist.length){ c.strokeStyle=Y; c.lineWidth=2.5; c.beginPath(); hist.forEach((v,i)=>{ const px=4+(W-12)*(hist.length>1?i/(Math.max(hist.length-1,10)):0), py=H-4-(H-30)*v/mx; i?c.lineTo(px,py):c.moveTo(px,py); }); c.stroke();
+      label(c,`round ${hist.length}: ${hist[hist.length-1].toFixed(3)}`,W-6,14,Y,13,"right"); } }
+  function next(){ if(ph===0||ph===4){ fwd(); ph=1; } else if(ph===1){ ph=2; } else if(ph===2){ backward(); ph=3; anim=0; } else if(ph===3){ update(); fwd(); hist.push(loss()); ph=4; } paint(); }
+  function reset(){ net=makeNet(S,9); net.W[1][0]=net.W[1][0].map(w=>-Math.abs(w)); fwd(); ph=0; hist=[]; anim=1; paint(); }
+  $("bpStep").onclick=next; $("bpReset").onclick=reset;
+  $("bpRun").onclick=()=>{ for(let i=0;i<50;i++){ fwd(); backward(); update(); fwd(); hist.push(loss()); } ph=4; paint(); };
+  A.backprop={ enter(){ build(); reset(); },
+    tick(dt){ anim=Math.min(1,anim+dt/1100); pulses.forEach(p=>{ const e=p.e; if(ph===3&&anim<1){ const L=1-anim; // output side first, then hidden
+          const seg=e.l===1?clamp(anim*2,0,1):clamp(anim*2-1,0,1); if((e.l===1&&anim<.5)||(e.l===0&&anim>=.5)){ const a=N.pos[e.l][e.i], b=N.pos[e.l+1][e.j];
+            p.c.setAttribute("cx",lerp(b[0],a[0],seg)); p.c.setAttribute("cy",lerp(b[1],a[1],seg)); p.c.setAttribute("opacity",1); return; } }
+        p.c.setAttribute("opacity",0); }); }
+  };
+})();
+
+/* ---------- hyperparameter cards: click to highlight ---------- */
+(() => { const cs=[...$("hpCards").children]; cs.forEach(c=>c.onclick=()=>cs.forEach(o=>o.classList.toggle("on",o===c&&!c.classList.contains("on")))); A.hyper={ enter(){ cs.forEach(o=>o.classList.remove("on")); } }; })();
+
+/* ---------- epochs and batches ---------- */
+(() => {
+  const cv=$("epCv"), BS=[1,4,8,32], NTR=32, NTE=8; let bs=4, ep=0, bn=0, up=0, run=false, t=0, phase=0, used=new Set();
+  const geo=()=>{ const W=cv.offsetWidth, H=cv.offsetHeight; return {W,H}; };
+  const dpos=i=>{ const c=i%8, r=(i/8)|0; return [70+c*44,120+r*44]; };
+  const tpos=i=>[70+(i%8)*44,470+((i/8)|0)*44];
+  function sync(){ $("epBv").textContent=bs; $("epE").textContent=ep; $("epN").textContent=`${bn} / ${NTR/bs}`; $("epU").textContent=up; $("epRun").textContent=run?"Pause":"Play ▶"; }
+  function reset(){ run=false; ep=0; bn=0; up=0; t=0; phase=0; used=new Set(); sync(); }
+  $("epB").oninput=()=>{ bs=BS[+$("epB").value]; reset(); };
+  $("epRun").onclick=()=>{ run=!run; sync(); }; $("epReset").onclick=reset;
+  A.epochs={ enter(){ $("epB").value=1; bs=4; reset(); },
+    tick(dt){ const per=bs===1?260:700; if(run){ t+=dt; if(t>per){ t=0; // one batch finished
+          for(let i=bn*bs;i<(bn+1)*bs;i++) used.add(i); bn++; up++; phase=1;
+          if(bn>=NTR/bs){ bn=0; ep++; used=new Set(); } sync(); } }
+      const c=ctxOf(cv), {W,H}=geo(); c.clearRect(0,0,W,H);
+      label(c,`TRAINING DATA (${NTR})`,70,92,BLUE,15); label(c,`TESTING DATA (${NTE}) · held back`,70,450,MUTE,15);
+      const cur=new Set(); if(run||bn>0) for(let i=bn*bs;i<(bn+1)*bs;i++) cur.add(i);
+      const k=run?ease(t/per):0, nx=W-180, ny=280;
+      for(let i=0;i<NTR;i++){ const [x,y]=dpos(i); const isCur=cur.has(i)&&run; const px=isCur?lerp(x,nx,k):x, py=isCur?lerp(y,ny,k):y;
+        // batch outline
+        c.globalAlpha=used.has(i)?.25:1; dot(c,px,py,14,isCur?Y:BLUE); c.globalAlpha=1; }
+      for(let b=0;b<NTR/bs&&bs>1;b++){ const a=dpos(b*bs), z=dpos((b+1)*bs-1); if(bs<8){ c.strokeStyle=b===bn?hexA(Y,.6):"rgba(255,255,255,.12)"; c.lineWidth=1.5; c.strokeRect(a[0]-20,a[1]-20,z[0]-a[0]+40,40); }
+        else { c.strokeStyle=b===bn?hexA(Y,.6):"rgba(255,255,255,.12)"; c.lineWidth=1.5; c.strokeRect(a[0]-20,a[1]-20,z[0]-a[0]+40,z[1]-a[1]+40); } }
+      for(let i=0;i<NTE;i++){ const [x,y]=tpos(i); dot(c,x,y,14,"#3a3a42"); }
+      // network box
+      phase=Math.max(0,phase-dt/500); c.fillStyle="#1c1c20"; c.strokeStyle=phase>0?AMBER:LINE; c.lineWidth=3; c.beginPath(); c.roundRect(nx-110,ny-110,220,220,20); c.fill(); c.stroke();
+      const P=netPos([3,4,2],nx-70,nx+70,ny-70,ny+70,45); for(let l=0;l<2;l++) P[l].forEach(a=>P[l+1].forEach(b=>{ c.strokeStyle=phase>0?hexA(AMBER,.6):"rgba(255,255,255,.2)"; c.lineWidth=1.2; c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); }));
+      P.forEach((L,l)=>L.forEach(([a,b])=>dot(c,a,b,8,"#16161a",layerCol(l,3))));
+      label(c,"NETWORK",nx,ny-128,INK,15,"center"); label(c,phase>0?"backprop: adjust weights":"",nx,ny+142,AMBER,15,"center");
+      label(c,"one batch → predict → error → backprop → update",W/2,H-30,MUTE,15,"center"); }
+  };
+})();
+
+/* ---------- gradient descent ---------- */
+(() => {
+  const cv=$("gdCv"), f=w=>.05*w**4-.5*w*w+.3*w+2, df=w=>.2*w**3-w+.3, LR=.35; let w=-.6, n=0, trail=[], P;
+  function msg(){ const g=df(w); let s=`step ${n} · weight <b>${w.toFixed(2)}</b> · error <b>${f(w).toFixed(2)}</b> · slope ${g.toFixed(2)}`;
+    if(Math.abs(g)<.03) s+=w>0?"<br>Flat ground, but <b>not the lowest point</b>: a <b>local minimum</b>. Better optimizers (like Adam) help escape these.":"<br>Flat ground: the <b>lowest error</b>. Training is done.";
+    $("gdMsg").innerHTML=s; }
+  function draw(){ const c=ctxOf(cv); P=plot(cv,[-3.6,3.6],[-.5,4.5]); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[-3,-2,-1,0,1,2,3],[0,1,2,3,4],"weight w","error"); clipTo(c,P); curve(c,P,f,INK,4);
+    trail.forEach((v,i)=>{ if(i) { c.strokeStyle=hexA(Y,.5); c.lineWidth=2; c.beginPath(); c.moveTo(P.px(trail[i-1]),P.py(f(trail[i-1]))); c.lineTo(P.px(v),P.py(f(v))); c.stroke(); } dot(c,P.px(v),P.py(f(v)),4,hexA(Y,.6)); });
+    const g=df(w), d=.9; c.strokeStyle=BLUE; c.lineWidth=2.5; c.beginPath(); c.moveTo(P.px(w-d),P.py(f(w)-g*d)); c.lineTo(P.px(w+d),P.py(f(w)+g*d)); c.stroke(); c.restore();
+    dot(c,P.px(w),P.py(f(w)),13,Y,"#0d0d0f");
+    if(Math.abs(g)>.03){ const dir=g>0?-1:1, x0=P.px(w), y0=P.py(f(w))-34; c.strokeStyle=GREEN; c.fillStyle=GREEN; c.lineWidth=3; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x0+dir*50,y0); c.stroke(); c.beginPath(); c.moveTo(x0+dir*58,y0); c.lineTo(x0+dir*46,y0-7); c.lineTo(x0+dir*46,y0+7); c.fill(); }
+    label(c,"— slope (gradient) here",P.L+14,P.T+22,BLUE,15); label(c,"→ step downhill",P.L+14,P.T+44,GREEN,15); msg(); }
+  function step(){ if(Math.abs(df(w))<.03) return false; w=clamp(w-LR*df(w),-3.5,3.5); n++; trail.push(w); draw(); return true; }
+  cv.onclick=e=>{ const [mx]=localXY(e,cv); w=clamp(P.ix(mx),-3.4,3.4); n=0; trail=[w]; draw(); };
+  $("gdStep").onclick=step; $("gdReset").onclick=()=>{ w=-.6; n=0; trail=[w]; draw(); };
+  A.gd={ enter(){ w=-.6; n=0; trail=[w]; draw(); }, step };
+})();
+
+/* ---------- learning rate ---------- */
+(() => {
+  const cv=$("lrCv"), R=[[.02,"0.02 · too small"],[.1,"0.1 · slow"],[.3,"0.3 · good"],[.75,"0.75 · bouncy"],[.95,"0.95 · overshooting"],[1.05,"1.05 · too large"]];
+  const f=w=>w*w, df=w=>2*w; let path=[], shown=0, run=false, t=0;
+  const MSG=["Tiny steps. After 20 steps it’s still far from the bottom: it needs <b>many more epochs</b>.","Getting there, slowly.","Big enough to move fast, small enough to settle: it <b>converges</b>.","It jumps past the bottom each time, but still settles.","It keeps <b>overshooting</b> the bottom, bouncing side to side.","Each step lands higher than the last. It <b>never converges</b>: the error explodes."];
+  function make(){ const lr=R[+$("lrR").value][0]; path=[-3.5]; for(let i=0;i<20;i++) path.push(path[path.length-1]-lr*df(path[path.length-1])); }
+  function draw(){ const i=+$("lrR").value; $("lrRv").textContent=R[i][0]; const c=ctxOf(cv), P=plot(cv,[-4.5,4.5],[-1,20]); c.clearRect(0,0,P.W,P.H);
+    frame(c,P,[-4,-2,0,2,4],[0,5,10,15,20],"weight w","error"); clipTo(c,P); curve(c,P,f,INK,4);
+    const p=path.slice(0,shown+1); c.strokeStyle=RED; c.lineWidth=2.5; c.beginPath(); p.forEach((v,j)=>{ const x=P.px(v), y=P.py(f(v)); j?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+    p.forEach((v,j)=>dot(c,P.px(v),P.py(f(v)),j===p.length-1?10:6,j===p.length-1?Y:RED)); c.restore();
+    label(c,`learning rate ${R[i][1]}`,P.R-14,P.B-40,Y,18,"right"); label(c,`step ${shown} / 20`,P.R-14,P.B-16,MUTE,15,"right");
+    $("lrMsg").innerHTML=shown>=20?MSG[i]:"Press <b>Run 20 steps</b>, then try another learning rate."; }
+  $("lrR").oninput=()=>{ run=false; shown=0; make(); draw(); };
+  $("lrRun").onclick=()=>{ make(); shown=0; t=0; run=true; draw(); };
+  A.lr={ enter(){ $("lrR").value=0; run=false; shown=0; make(); draw(); },
+    tick(dt){ if(!run) return; t+=dt; if(t>140){ t=0; shown++; if(shown>=20){ shown=20; run=false; } draw(); } } };
+})();
+
+
+/* ---------- navigation ---------- */
+const countEl=$("count"), prog=$("progress");
+/* ---------- live class sync: instructor drives, students follow ---------- */
+// a backend "adapter" plugs in here: claude artifacts (below) or firebase (live.js on the web site)
+// adapter = { role:"presenter"|"student", get(), set(state), subscribe(cb) -> unsub, followers?(cb) -> unsub }
+const Live={role:"solo",ad:null,state:null,locked:false,writing:false,want:null,written:null,room:false,followers:0,unsub:[]};
+const liveBar=document.getElementById("livebar"), toastEl=document.getElementById("toast");
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>toastEl.classList.remove("on"),2200); }
+function liveCap(){ return Live.role==="student"&&Live.state&&Live.state.locked ? Live.state.slide : Infinity; }
+function clampSlide(v){ v=Math.floor(+v); return Number.isFinite(v)?Math.max(0,Math.min(slides.length-1,v)):0; }
+function renderLive(){
+  if(Live.role==="presenter"){
+    liveBar.innerHTML=`<button class="lv ${Live.locked?"on":""}" id="lvBtn" title="Lock students to your slide"><span class="dot"></span>${Live.locked?"Class follows you":"Class can roam"}</button>`+(Live.room?`<span class="lvc">${Live.followers} student${Live.followers===1?"":"s"} watching</span>`:"");
+    document.getElementById("lvBtn").onclick=toggleLock;
+  } else if(Live.role==="student"&&Live.state&&Live.state.locked){
+    liveBar.innerHTML=`<span class="lv on"><span class="dot"></span>Following your instructor</span>`;
+  } else liveBar.innerHTML="";
+  document.getElementById("next").disabled = cur>=liveCap();
+}
+async function pushLive(){
+  if(Live.role!=="presenter"||!Live.ad) return;
+  Live.want={slide:cur,locked:Live.locked};
+  if(Live.writing) return; Live.writing=true;
+  try{ while(Live.want && JSON.stringify(Live.want)!==JSON.stringify(Live.written)){ const w=Live.want; await Live.ad.set(w); Live.written=w; } }
+  catch(e){ console.warn("live sync write failed",e); toast("Couldn’t sync the class. Check your connection."); }
+  Live.writing=false;
+}
+function toggleLock(){ Live.locked=!Live.locked; renderLive(); pushLive(); toast(Live.locked?"Students now follow your slides":"Students can move freely"); }
+function onLiveState(d){
+  const prev=Live.state;
+  Live.state=d?{slide:clampSlide(d.slide),locked:d.locked===true}:null;
+  const s=Live.state;
+  if(s&&s.locked&&(!prev||!prev.locked||prev.slide!==s.slide||cur>s.slide)) go(s.slide);
+  renderLive();
+}
+async function attachLive(ad){
+  Live.unsub.forEach(u=>{ try{ u&&u(); }catch(e){} }); Live.unsub=[];
+  Live.ad=ad; Live.role=ad?ad.role:"solo"; Live.state=null; Live.written=null; Live.room=false;
+  if(!ad){ renderLive(); return; }
+  if(ad.role==="presenter"){
+    try{ const d=await ad.get(); if(d){ Live.locked=d.locked===true; Live.written={slide:clampSlide(d.slide),locked:Live.locked}; if(Live.locked) go(clampSlide(d.slide)); } else Live.locked=false; }catch(e){}
+  } else Live.unsub.push(ad.subscribe(onLiveState));
+  if(ad.followers){ try{ Live.unsub.push(ad.followers(n=>{ Live.room=true; Live.followers=n; renderLive(); })); }catch(e){} }
+  renderLive();
+}
+// backend 1: claude artifact capabilities (db + room + user)
+async function claudeAdapter(){
+  const C=window.claude; if(!C||typeof C.use!=="function") return;
+  let user=null, db=null, room=null;
+  try{ [user,db,room]=await Promise.all([C.use("user"),C.use("db"),C.use("room")]); }catch(e){ return; }
+  if(!db) return;
+  let pres=false; try{ pres=!!user&&(!!(await user.isOwner())||!!(await user.canEdit())); }catch(e){}
+  const ref=db.doc("live/state");
+  attachLive({
+    role:pres?"presenter":"student",
+    get:async()=>{ const s=await ref.get(); return s.exists?s.data():null; },
+    set:w=>ref.set(w),
+    subscribe:cb=>ref.onSnapshot(s=>cb(s.exists?s.data():null),e=>console.warn("live sync stopped",e)),
+    followers:room?cb=>{ if(!pres) room.presence({following:true}).catch(()=>{}); return room.onPeers(ch=>cb(ch.peers.filter(p=>!p.isMe&&p.presence&&p.presence.following).length)); }:null,
+  });
+}
+// backend 2 (web site): live.js calls window.Deck.attachLive(...)
+window.Deck={attachLive,toast,current:()=>cur,count:slides.length};
+
+
+function go(i,fromHash){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  const capS=liveCap(); if(i>capS){ if(cur>=capS) toast("Waiting for your instructor…"); i=capS; }
+  if(i===cur) return;
+  const dir=i>cur?1:-1;
+  if(cur>=0){ slides[cur].classList.remove("active"); slides[cur].querySelectorAll("video").forEach(v=>{ try{ v.pause(); }catch(e){} }); }
+  cur=i; const s=slides[cur]; s.classList.add("active");
+  s.querySelectorAll("canvas").forEach(fitCanvas);
+  const a=A[s.dataset.id]; if(a&&a.enter) a.enter(dir);
+  countEl.textContent=`${cur+1} / ${slides.length}`; prog.style.width=((cur+1)/slides.length*100)+"%";
+  if(!fromHash){ try{ history.replaceState(null,"","#s"+(cur+1)); }catch(e){} }
+  if(Live.role==="presenter"&&Live.locked) pushLive();
+  if(Live.role!=="solo") renderLive();
+}
+function fromHash(){ const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]-1:0,true); }
+addEventListener("hashchange",fromHash);
+function advance(){ const a=A[slides[cur].dataset.id]; if(a&&a.step&&a.step()) return; go(cur+1); }
+function retreat(){ const a=A[slides[cur].dataset.id]; if(a&&a.back&&a.back()) return; go(cur-1); }
+$("prev").onclick=retreat; $("next").onclick=advance;
+function toggleFS(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} }
+$("fs").onclick=toggleFS;
+addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  const k=e.key;
+  if(["ArrowRight","PageDown"].includes(k)||(k===" "&&e.target.tagName!=="BUTTON")){ advance(); e.preventDefault(); }
+  else if(["ArrowLeft","PageUp"].includes(k)){ retreat(); e.preventDefault(); }
+  else if(k==="Home") go(0); else if(k==="End") go(slides.length-1);
+  else if(k==="f"||k==="F") toggleFS();
+});
+let sx=null; stage.addEventListener("touchstart",e=>{ if(e.target.closest("input,button,.switch,.chipx,.bin,.tchip,.swRow,svg,canvas,table,.qz,.abc,.mc")) return; sx=e.touches[0].clientX; },{passive:true});
+stage.addEventListener("touchend",e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>60) (dx<0?advance:retreat)(); sx=null; });
+addEventListener("resize",fitStage);
+fitStage(); fromHash(); claudeAdapter();
+let last=performance.now();
+function loop(now){ const dt=Math.min(100,now-last); last=now; const s=slides[cur], a=s&&A[s.dataset.id]; if(a&&a.tick){ try{ a.tick(dt,now); }catch(err){ console.error(err); } } requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+})();
+
+</script>
+<script type="module" src="../live.js"></script>
+</body>
+</html>
