@@ -957,7 +957,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 11:48 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 11:55 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1264,8 +1264,12 @@ $("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling",
     const t=(s,x,y,c,sz=20)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},g); e.textContent=s; };
     Ys.forEach((y,i)=>{ const last=n===4&&i===3, sub=last?"ₙ":"₁₂₃"[i];
       if(n===4&&i===3) t("⋮",150,y-62,MUTE,40);
-      svgEl("line",{x1:190,y1:y,x2:S[0]-54,y2:S[1]+(y-S[1])*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#miHd)"},g);
-      t("w"+sub,(190+S[0])/2-20,(y+S[1])/2-14,GREEN,22);
+      const x1=190, x2=S[0]-54, y2=S[1]+(y-S[1])*.25;
+      svgEl("line",{x1,y1:y,x2,y2,stroke:GREEN,"stroke-width":4,"marker-end":"url(#miHd)"},g);
+      // label sits at the line's midpoint, lifted along the line's upward normal and tilted to match it
+      const dx=x2-x1, dy=y2-y, len=Math.hypot(dx,dy), ang=Math.atan2(dy,dx)*180/Math.PI;
+      const lx=(x1+x2)/2+14*dy/len, ly=(y+y2)/2-14*dx/len;
+      t("w"+sub,lx,ly,GREEN,22); g.lastChild.setAttribute("transform",`rotate(${ang.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`);
       svgEl("circle",{cx:150,cy:y,r:40,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},g); t("x"+sub,150,y+8,BLUE,24); });
     svgEl("line",{x1:S[0],y1:120,x2:S[0],y2:S[1]-58,stroke:AMBER,"stroke-width":3,"marker-end":"url(#miHd)"},g); t("bias b",S[0],106,AMBER,20);
     svgEl("circle",{cx:S[0],cy:S[1],r:54,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},g); t("Σ",S[0],S[1]+14,Y,40);
