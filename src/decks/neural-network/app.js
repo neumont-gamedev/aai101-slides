@@ -116,6 +116,18 @@ $("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling",
   A.nest={ enter(){ k=1; draw(); }, step(){ if(k<3){ k++; draw(); return true; } return false; }, back(){ if(k>1){ k--; draw(); return true; } return false; } };
 })();
 
+/* ---------- three kinds of ai: reveal left to right ---------- */
+(() => {
+  const row=$("aiRow"), cols=[...row.children], svg=$("aiNet");
+  const L=[[3,60],[4,150],[2,240]].map(([n,x])=>Array.from({length:n},(_,i)=>[x,48+(i-(n-1)/2)*22]));
+  for(let l=0;l<2;l++) for(const a of L[l]) for(const b of L[l+1]) svgEl("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:Y,"stroke-opacity":.35,"stroke-width":1.5},svg);
+  L.flat().forEach(([x,y])=>svgEl("circle",{cx:x,cy:y,r:7,fill:"#2a2410",stroke:Y,"stroke-width":2},svg));
+  let k=1;
+  const show=()=>cols.forEach((c,i)=>c.classList.toggle("off",i>2*(k-1)));
+  A.aitypes={ enter(dir){ k=dir<0?3:1; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+  row.closest(".slide").addEventListener("click",()=>{ if(k<3){ k++; show(); } });
+})();
+
 /* ---------- a biological neuron: hover parts, send a signal ---------- */
 (() => {
   const svg=$("brSvg"), list=$("brParts"), cx=330, cy=430;

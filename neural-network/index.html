@@ -139,6 +139,26 @@
   .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
   .prompt::before{content:"› ";color:var(--y)}
   .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* three kinds of ai */
+  .aiRow{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr);align-items:stretch;margin-top:30px}
+  .aiCol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;transition:opacity .5s,transform .5s}
+  .aiCol .k{color:var(--c)}
+  .aiCol h3{font-size:30px;font-weight:700;letter-spacing:-.01em}
+  .aiVis{height:104px;display:flex;align-items:center;justify-content:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:12px}
+  .aiCode{font-family:var(--mono);font-size:17px;line-height:1.5;color:#d6d3cb}
+  .aiCode .kw{color:var(--amber)} .aiCode .n{color:var(--y)}
+  .aiFeat{display:flex;flex-direction:column;gap:5px}
+  .aiFeat span{font-family:var(--mono);font-size:14px;color:var(--blue);border:1px solid rgba(106,184,255,.4);border-radius:6px;padding:2px 8px;text-align:center}
+  .aiTo{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  .aiOut{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--ink)}
+  .aiCol ul{list-style:none;display:flex;flex-direction:column;gap:9px;flex:1}
+  .aiCol li{font-size:21px;line-height:1.25;color:#e5e2da;padding-left:20px;position:relative}
+  .aiCol li::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .aiCol li small{display:block;font-size:15px;color:var(--mute);font-family:var(--mono)}
+  .aiNeed{font-family:var(--mono);font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+  .aiArrow{display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--mute);transition:opacity .5s}
+  .aiRow .off{opacity:.08;transform:translateY(10px)}
+  .aiRow .aiArrow.off{transform:none}
   .sp3{padding:22px;display:flex;flex-direction:column;gap:10px}
   .sp3 h3{font-size:28px}
   .sp3 .pct{font-family:var(--mono);font-size:44px;font-weight:600}
@@ -284,6 +304,60 @@
         <p class="hint rise" style="--i:3">press → or click to step in</p>
       </div>
     </div>
+  </section>
+
+  <!-- three kinds of ai -->
+  <section class="slide" data-id="aitypes" style="cursor:pointer">
+    <h2 class="rise" style="--i:0"><span class="n">THREE KINDS OF AI</span>Who writes the <span class="y">rules</span>?</h2>
+    <div class="aiRow rise" style="--i:1" id="aiRow">
+      <div class="aiCol" style="--c:var(--amber)">
+        <div class="k">01 · rules-based AI</div>
+        <h3>Humans write the rules</h3>
+        <div class="aiVis"><pre class="aiCode"><span class="kw">if</span> temp &gt; <span class="n">30</span>: fan.on()
+<span class="kw">if</span> sees_player: chase()
+<span class="kw">else</span>: patrol()</pre></div>
+        <ul>
+          <li>Video game enemies <small>patrol, chase, flee</small></li>
+          <li>Expert systems <small>diagnosing infections (MYCIN)</small></li>
+          <li>Tax and loan calculators</li>
+          <li>Keyword spam filters</li>
+          <li>Phone menus and simple chatbots</li>
+          <li>Thermostats and traffic lights</li>
+        </ul>
+        <div class="aiNeed">needs: an expert to write every rule</div>
+      </div>
+      <div class="aiArrow">→</div>
+      <div class="aiCol" style="--c:var(--blue)">
+        <div class="k">02 · traditional machine learning</div>
+        <h3>Learns rules from data</h3>
+        <div class="aiVis"><div class="aiFeat"><span>sq ft</span><span>bedrooms</span><span>zip code</span></div><div class="aiTo">→ model →</div><div class="aiOut">$412k</div></div>
+        <ul>
+          <li>House price prediction</li>
+          <li>Spam detection <small>learned from labeled email</small></li>
+          <li>Credit scores and fraud alerts</li>
+          <li>Product recommendations</li>
+          <li>Customer churn prediction</li>
+          <li>Sales and demand forecasting</li>
+        </ul>
+        <div class="aiNeed">needs: labeled data + features a human picks</div>
+      </div>
+      <div class="aiArrow">→</div>
+      <div class="aiCol" style="--c:var(--y)">
+        <div class="k">03 · neural networks</div>
+        <h3>Learns its own features</h3>
+        <div class="aiVis"><svg id="aiNet" viewBox="0 0 300 96" width="300" height="96"></svg></div>
+        <ul>
+          <li>Face unlock and photo tagging</li>
+          <li>Speech recognition <small>Siri, Alexa</small></li>
+          <li>Language translation</li>
+          <li>Chatbots like ChatGPT</li>
+          <li>Self-driving car vision</li>
+          <li>Image and music generation</li>
+        </ul>
+        <div class="aiNeed">needs: lots of raw data + computing power</div>
+      </div>
+    </div>
+    <p class="hint rise" style="--i:2;margin-top:18px">press → to add the next kind</p>
   </section>
 
   <!-- brain neurons -->
@@ -883,7 +957,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 10:30 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 11:35 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1005,6 +1079,18 @@ $("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling",
   function draw(){ G.forEach((g,i)=>g.style.opacity=i<k?1:0); defsEl.forEach((d,i)=>{ d.classList.toggle("on",i<k); d.classList.toggle("hi",i===k-1); }); }
   svg.closest(".slide").addEventListener("click",e=>{ if(e.target.closest("button,a")) return; k=k<3?k+1:1; draw(); });
   A.nest={ enter(){ k=1; draw(); }, step(){ if(k<3){ k++; draw(); return true; } return false; }, back(){ if(k>1){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- three kinds of ai: reveal left to right ---------- */
+(() => {
+  const row=$("aiRow"), cols=[...row.children], svg=$("aiNet");
+  const L=[[3,60],[4,150],[2,240]].map(([n,x])=>Array.from({length:n},(_,i)=>[x,48+(i-(n-1)/2)*22]));
+  for(let l=0;l<2;l++) for(const a of L[l]) for(const b of L[l+1]) svgEl("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:Y,"stroke-opacity":.35,"stroke-width":1.5},svg);
+  L.flat().forEach(([x,y])=>svgEl("circle",{cx:x,cy:y,r:7,fill:"#2a2410",stroke:Y,"stroke-width":2},svg));
+  let k=1;
+  const show=()=>cols.forEach((c,i)=>c.classList.toggle("off",i>2*(k-1)));
+  A.aitypes={ enter(dir){ k=dir<0?3:1; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+  row.closest(".slide").addEventListener("click",()=>{ if(k<3){ k++; show(); } });
 })();
 
 /* ---------- a biological neuron: hover parts, send a signal ---------- */
