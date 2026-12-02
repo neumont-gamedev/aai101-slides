@@ -156,6 +156,17 @@
   .wdBr{font-size:18px;color:var(--mute);line-height:1}
   .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wdNote b{color:var(--y);font-weight:600}
+  /* word clustering activity */
+  #clBox{background:radial-gradient(circle at 50% 50%,#15151a 0%,#0d0d0f 70%);touch-action:none}
+  #clSvg{pointer-events:none}
+  .clW{position:absolute;transform:translate(-50%,-50%);font:500 23px var(--sans);color:var(--ink);background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:9px 20px;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;transition:border-color .3s,background .3s,box-shadow .2s;z-index:1}
+  .clW:hover{border-color:var(--mute)}
+  .clW.drag{cursor:grabbing;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.5);border-color:var(--y)}
+  .clW.ok{border-color:var(--green)} .clW.bad{border-color:var(--red)}
+  .clW.g0{background:linear-gradient(rgba(106,184,255,.16),rgba(106,184,255,.16)),#1c1c20;border-color:var(--blue)}
+  .clW.g1{background:linear-gradient(rgba(95,214,138,.16),rgba(95,214,138,.16)),#1c1c20;border-color:var(--green)}
+  .clW.g2{background:linear-gradient(rgba(255,138,31,.16),rgba(255,138,31,.16)),#1c1c20;border-color:var(--amber)}
+  .clW.g01{background:linear-gradient(90deg,rgba(106,184,255,.22),rgba(95,214,138,.22)),#1c1c20;border-color:var(--y)}
   /* data patterns */
   .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
   .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
@@ -745,6 +756,20 @@
         <div class="wdStep" data-s="2"><div class="k"><b>2</b> look up each word’s ID in the vocabulary</div><div class="wdRow" id="wdId"></div><div class="wdNote" id="wdVocab"></div></div>
         <div class="wdStep" data-s="3"><div class="k"><b>3</b> swap each ID for a vector of numbers</div><div class="wdRow" id="wdVec"></div><div class="wdNote">numbers made up for this demo · a real network <b>learns</b> them (next slide)</div></div>
       </div>
+    </div>
+  </section>
+
+  <!-- activity: be the training, move related words together -->
+  <section class="slide" data-id="cluster">
+    <div class="two" style="grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ACTIVITY</span>You are the <span class="y">training</span></h2>
+        <p class="rise" style="--i:1">These words start in <b>random</b> places, like the made-up numbers on the last slide. Drag them so <b class="y">related words sit close together</b>.</p>
+        <p class="rise" style="--i:2">When you check, each word looks at its <b>2 closest words</b>. They should be related.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="clCheck">Check</button><button class="btn" id="clShuffle">Shuffle</button></div>
+        <div class="msg card pad rise" style="--i:4;height:214px;font-size:18px" id="clMsg">Drag the words around the space.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px" id="clBox"><svg id="clSvg"></svg></div>
     </div>
   </section>
 

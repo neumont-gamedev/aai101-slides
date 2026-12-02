@@ -538,6 +538,47 @@ function drawNet(svg,sizes,box,opts={}){
   inp.value=DEF;
 })();
 
+/* ---------- activity: drag related words together (students do the "training") ---------- */
+(() => {
+  const box=$("clBox"), svg=$("clSvg"), msg=$("clMsg");
+  // group ids: 0 pets, 1 aquarium, 2 fantasy game; "fish" is a bridge word that belongs to pets and aquarium
+  const W=[["cat",[0]],["kitten",[0]],["tail",[0]],["whiskers",[0]],["fish",[0,1]],["water",[1]],["tank",[1]],["bubbles",[1]],["sword",[2]],["shield",[2]],["knight",[2]],["dragon",[2]]];
+  const NAMES=["pets","aquarium","fantasy game"];
+  const els=W.map(([w])=>{ const e=document.createElement("div"); e.className="clW"; e.textContent=w; box.appendChild(e); return e; });
+  let pos=[], checked=false, solved=false;
+  const size=()=>[box.offsetWidth,box.offsetHeight];
+  const related=(i,j)=>W[i][1].some(g=>W[j][1].includes(g));
+  function place(){ els.forEach((e,i)=>{ e.style.left=pos[i][0]+"px"; e.style.top=pos[i][1]+"px"; }); }
+  // scatter on a jittered 4×3 grid in random order, so words never start on top of each other
+  function shuffle(r=Math.random){ const [bw,bh]=size(), cells=[];
+    for(let a=0;a<4;a++) for(let b=0;b<3;b++) cells.push([(a+.5)/4,(b+.5)/3]);
+    for(let i=cells.length-1;i>0;i--){ const j=(r()*(i+1))|0; [cells[i],cells[j]]=[cells[j],cells[i]]; }
+    pos=cells.map(([u,v])=>[clamp(u*bw+(r()-.5)*bw*.1,80,bw-80),clamp(v*bh+(r()-.5)*bh*.12,40,bh-40)]);
+    clear(); solved=false; els.forEach(e=>e.classList.remove("g0","g1","g2","g01")); place();
+    msg.innerHTML="Drag the words around the space."; }
+  function clear(){ checked=false; svg.innerHTML=""; els.forEach(e=>e.classList.remove("ok","bad")); }
+  function nearest(i){ return pos.map((p,j)=>[j,Math.hypot(p[0]-pos[i][0],p[1]-pos[i][1])]).filter(([j])=>j!==i).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([j])=>j); }
+  function check(){ clear(); checked=true; const [bw,bh]=size(); svg.setAttribute("viewBox",`0 0 ${bw} ${bh}`);
+    const seen=new Set(); let good=0;
+    W.forEach((_,i)=>{ const nn=nearest(i), ok=nn.every(j=>related(i,j)); if(ok) good++; els[i].classList.add(ok?"ok":"bad");
+      nn.forEach(j=>{ const key=i<j?i+"-"+j:j+"-"+i; if(seen.has(key)) return; seen.add(key); const r=related(i,j);
+        svgEl("line",{x1:pos[i][0],y1:pos[i][1],x2:pos[j][0],y2:pos[j][1],stroke:r?GREEN:RED,"stroke-width":r?3:2.5,"stroke-dasharray":r?"":"7 6","stroke-opacity":.85},svg); }); });
+    if(good===W.length){ solved=true; els.forEach((e,i)=>{ e.classList.remove("ok"); const g=W[i][1]; e.classList.add(g.length>1?"g01":"g"+g[0]); });
+      const fishNN=nearest(4).map(j=>W[j][1][0]), fishWith=fishNN.every(g=>g===0)?"the pets":fishNN.every(g=>g===1)?"the aquarium":"both groups";
+      msg.innerHTML=`<b>All 12 words sit next to related words!</b> That is what training does: it nudges related words <b>closer together</b>.<br>You put <b>fish</b> with ${fishWith}. Either counts: real embeddings have hundreds of dimensions, so a word can be near several groups at once.`; }
+    else msg.innerHTML=`<b>${good} of ${W.length}</b> words have only related words as their 2 closest neighbors. <span style="color:var(--red)">Red</span> lines join words that aren't related. Move those words and check again.`; }
+  els.forEach((e,i)=>{ e.onpointerdown=ev=>{ ev.preventDefault(); try{ e.setPointerCapture(ev.pointerId); }catch(_){} e.classList.add("drag");
+      const [mx,my]=localXY(ev,box), off=[pos[i][0]-mx,pos[i][1]-my];
+      if(checked||solved){ clear(); if(solved){ solved=false; els.forEach(x=>x.classList.remove("g0","g1","g2","g01")); } msg.innerHTML="Moved a word. Check again when you’re ready."; }
+      e.onpointermove=m=>{ const [bw,bh]=size(), [x,y]=localXY(m,box); pos[i]=[clamp(x+off[0],60,bw-60),clamp(y+off[1],24,bh-24)]; place(); };
+      e.onpointerup=e.onpointercancel=()=>{ e.classList.remove("drag"); e.onpointermove=null; }; }; });
+  $("clCheck").onclick=check;
+  $("clShuffle").onclick=()=>shuffle();
+  // keep a class's work if someone pages away and back; first visit gets the same scatter every class
+  let started=false;
+  A.cluster={ enter(){ if(!started){ started=true; shuffle(srand(12)); } } };
+})();
+
 /* ---------- word embeddings ---------- */
 (() => {
   const cv=$("emCv"); let hov=-1;

@@ -157,6 +157,17 @@
   .wdBr{font-size:18px;color:var(--mute);line-height:1}
   .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wdNote b{color:var(--y);font-weight:600}
+  /* word clustering activity */
+  #clBox{background:radial-gradient(circle at 50% 50%,#15151a 0%,#0d0d0f 70%);touch-action:none}
+  #clSvg{pointer-events:none}
+  .clW{position:absolute;transform:translate(-50%,-50%);font:500 23px var(--sans);color:var(--ink);background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:9px 20px;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;transition:border-color .3s,background .3s,box-shadow .2s;z-index:1}
+  .clW:hover{border-color:var(--mute)}
+  .clW.drag{cursor:grabbing;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.5);border-color:var(--y)}
+  .clW.ok{border-color:var(--green)} .clW.bad{border-color:var(--red)}
+  .clW.g0{background:linear-gradient(rgba(106,184,255,.16),rgba(106,184,255,.16)),#1c1c20;border-color:var(--blue)}
+  .clW.g1{background:linear-gradient(rgba(95,214,138,.16),rgba(95,214,138,.16)),#1c1c20;border-color:var(--green)}
+  .clW.g2{background:linear-gradient(rgba(255,138,31,.16),rgba(255,138,31,.16)),#1c1c20;border-color:var(--amber)}
+  .clW.g01{background:linear-gradient(90deg,rgba(106,184,255,.22),rgba(95,214,138,.22)),#1c1c20;border-color:var(--y)}
   /* data patterns */
   .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
   .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
@@ -749,6 +760,20 @@
     </div>
   </section>
 
+  <!-- activity: be the training, move related words together -->
+  <section class="slide" data-id="cluster">
+    <div class="two" style="grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">ACTIVITY</span>You are the <span class="y">training</span></h2>
+        <p class="rise" style="--i:1">These words start in <b>random</b> places, like the made-up numbers on the last slide. Drag them so <b class="y">related words sit close together</b>.</p>
+        <p class="rise" style="--i:2">When you check, each word looks at its <b>2 closest words</b>. They should be related.</p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="clCheck">Check</button><button class="btn" id="clShuffle">Shuffle</button></div>
+        <div class="msg card pad rise" style="--i:4;height:214px;font-size:18px" id="clMsg">Drag the words around the space.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px" id="clBox"><svg id="clSvg"></svg></div>
+    </div>
+  </section>
+
   <section class="slide" data-id="embed">
     <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
       <div class="stack" style="gap:16px">
@@ -1016,7 +1041,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 1:02 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 1:15 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1560,6 +1585,47 @@ function drawNet(svg,sizes,box,opts={}){
   A.words={ enter(dir){ k=dir<0?3:1; build(); },
     step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
   inp.value=DEF;
+})();
+
+/* ---------- activity: drag related words together (students do the "training") ---------- */
+(() => {
+  const box=$("clBox"), svg=$("clSvg"), msg=$("clMsg");
+  // group ids: 0 pets, 1 aquarium, 2 fantasy game; "fish" is a bridge word that belongs to pets and aquarium
+  const W=[["cat",[0]],["kitten",[0]],["tail",[0]],["whiskers",[0]],["fish",[0,1]],["water",[1]],["tank",[1]],["bubbles",[1]],["sword",[2]],["shield",[2]],["knight",[2]],["dragon",[2]]];
+  const NAMES=["pets","aquarium","fantasy game"];
+  const els=W.map(([w])=>{ const e=document.createElement("div"); e.className="clW"; e.textContent=w; box.appendChild(e); return e; });
+  let pos=[], checked=false, solved=false;
+  const size=()=>[box.offsetWidth,box.offsetHeight];
+  const related=(i,j)=>W[i][1].some(g=>W[j][1].includes(g));
+  function place(){ els.forEach((e,i)=>{ e.style.left=pos[i][0]+"px"; e.style.top=pos[i][1]+"px"; }); }
+  // scatter on a jittered 4×3 grid in random order, so words never start on top of each other
+  function shuffle(r=Math.random){ const [bw,bh]=size(), cells=[];
+    for(let a=0;a<4;a++) for(let b=0;b<3;b++) cells.push([(a+.5)/4,(b+.5)/3]);
+    for(let i=cells.length-1;i>0;i--){ const j=(r()*(i+1))|0; [cells[i],cells[j]]=[cells[j],cells[i]]; }
+    pos=cells.map(([u,v])=>[clamp(u*bw+(r()-.5)*bw*.1,80,bw-80),clamp(v*bh+(r()-.5)*bh*.12,40,bh-40)]);
+    clear(); solved=false; els.forEach(e=>e.classList.remove("g0","g1","g2","g01")); place();
+    msg.innerHTML="Drag the words around the space."; }
+  function clear(){ checked=false; svg.innerHTML=""; els.forEach(e=>e.classList.remove("ok","bad")); }
+  function nearest(i){ return pos.map((p,j)=>[j,Math.hypot(p[0]-pos[i][0],p[1]-pos[i][1])]).filter(([j])=>j!==i).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([j])=>j); }
+  function check(){ clear(); checked=true; const [bw,bh]=size(); svg.setAttribute("viewBox",`0 0 ${bw} ${bh}`);
+    const seen=new Set(); let good=0;
+    W.forEach((_,i)=>{ const nn=nearest(i), ok=nn.every(j=>related(i,j)); if(ok) good++; els[i].classList.add(ok?"ok":"bad");
+      nn.forEach(j=>{ const key=i<j?i+"-"+j:j+"-"+i; if(seen.has(key)) return; seen.add(key); const r=related(i,j);
+        svgEl("line",{x1:pos[i][0],y1:pos[i][1],x2:pos[j][0],y2:pos[j][1],stroke:r?GREEN:RED,"stroke-width":r?3:2.5,"stroke-dasharray":r?"":"7 6","stroke-opacity":.85},svg); }); });
+    if(good===W.length){ solved=true; els.forEach((e,i)=>{ e.classList.remove("ok"); const g=W[i][1]; e.classList.add(g.length>1?"g01":"g"+g[0]); });
+      const fishNN=nearest(4).map(j=>W[j][1][0]), fishWith=fishNN.every(g=>g===0)?"the pets":fishNN.every(g=>g===1)?"the aquarium":"both groups";
+      msg.innerHTML=`<b>All 12 words sit next to related words!</b> That is what training does: it nudges related words <b>closer together</b>.<br>You put <b>fish</b> with ${fishWith}. Either counts: real embeddings have hundreds of dimensions, so a word can be near several groups at once.`; }
+    else msg.innerHTML=`<b>${good} of ${W.length}</b> words have only related words as their 2 closest neighbors. <span style="color:var(--red)">Red</span> lines join words that aren't related. Move those words and check again.`; }
+  els.forEach((e,i)=>{ e.onpointerdown=ev=>{ ev.preventDefault(); try{ e.setPointerCapture(ev.pointerId); }catch(_){} e.classList.add("drag");
+      const [mx,my]=localXY(ev,box), off=[pos[i][0]-mx,pos[i][1]-my];
+      if(checked||solved){ clear(); if(solved){ solved=false; els.forEach(x=>x.classList.remove("g0","g1","g2","g01")); } msg.innerHTML="Moved a word. Check again when you’re ready."; }
+      e.onpointermove=m=>{ const [bw,bh]=size(), [x,y]=localXY(m,box); pos[i]=[clamp(x+off[0],60,bw-60),clamp(y+off[1],24,bh-24)]; place(); };
+      e.onpointerup=e.onpointercancel=()=>{ e.classList.remove("drag"); e.onpointermove=null; }; }; });
+  $("clCheck").onclick=check;
+  $("clShuffle").onclick=()=>shuffle();
+  // keep a class's work if someone pages away and back; first visit gets the same scatter every class
+  let started=false;
+  A.cluster={ enter(){ if(!started){ started=true; shuffle(srand(12)); } } };
 })();
 
 /* ---------- word embeddings ---------- */
