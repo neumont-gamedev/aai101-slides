@@ -452,7 +452,8 @@ $("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling",
     lines.forEach(([g,tp],i)=>{ g.style.opacity=k===0||k-1===i||k>3?1:.35; tp.textContent=i<k?prod[i]:""; });
     bg.style.opacity=k===0||k===4?1:.35; ag.style.opacity=k===0||k===5?1:.35;
     tS.textContent=k>=4?"5.7":"Σ"; tS.setAttribute("font-size",k>=4?26:34); tY.textContent=k>=5?"y = 5.7":"y = ?"; }
-  A.worked={ enter(){ k=0; draw(); }, step(){ if(k<5){ k++; draw(); return true; } return false; }, back(){ if(k>0){ k--; draw(); return true; } return false; } };
+  // a student following a locked class can't reveal the steps; only the instructor's screen does
+  A.worked={ enter(){ k=0; draw(); }, step(){ if(k<5){ if(liveCap()!==Infinity){ toast("Your instructor will reveal each step"); return true; } k++; draw(); return true; } return false; }, back(){ if(k>0){ k--; draw(); return true; } return false; } };
 })();
 
 /* ---------- draw a full network into an svg; returns handles ---------- */
