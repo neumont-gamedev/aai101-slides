@@ -579,6 +579,50 @@ function drawNet(svg,sizes,box,opts={}){
   A.cluster={ enter(){ if(!started){ started=true; shuffle(srand(12)); } } };
 })();
 
+/* ---------- brain map: related words cluster by location, but one word is spread out ---------- */
+(() => {
+  const svg=$("bmSvg"), idea=$("bmIdea"), hint=$("bmHint"); let k=0;
+  const g0=svgEl("g",{},svg);
+  // side view, front of the head on the left
+  const OUT="M175,360 C150,250 230,150 360,118 C470,92 610,98 700,150 C785,200 825,290 805,372 C795,420 765,452 722,462 C700,500 640,520 580,512 C520,540 430,546 378,520 C330,500 300,472 290,442 C250,452 198,430 175,360 Z";
+  svgEl("ellipse",{cx:690,cy:500,rx:92,ry:52,fill:"#1a1a1f",stroke:"#55535c","stroke-width":3},g0);
+  for(let i=0;i<4;i++) svgEl("path",{d:`M${612+i*6},${478+i*12} Q690,${470+i*14} ${770-i*8},${486+i*10}`,fill:"none",stroke:"rgba(255,255,255,.10)","stroke-width":2},g0);
+  svgEl("path",{d:"M585,505 C595,545 600,580 612,630 L650,630 C640,585 640,545 640,505 Z",fill:"#1a1a1f",stroke:"#55535c","stroke-width":3},g0);
+  svgEl("path",{d:OUT,fill:"#1d1c22",stroke:"#6b6873","stroke-width":4},g0);
+  // gyri: soft folds, plus the two big landmark grooves
+  ["M230,300 C260,260 250,220 300,200","M260,380 C300,350 280,300 330,280","M330,170 C350,210 400,190 420,150","M560,130 C560,170 600,180 610,140","M640,170 C620,220 680,230 700,200","M720,240 C690,270 740,300 760,280","M700,330 C730,350 760,330 780,360","M560,250 C600,270 620,240 660,270","M380,300 C420,320 400,350 440,360","M470,470 C500,450 540,480 580,460","M360,480 C390,470 420,500 450,490","M620,420 C650,400 680,430 720,410","M300,250 C340,240 360,270 400,250","M480,260 C500,300 540,290 540,330","M200,330 C220,300 210,270 240,250","M250,210 C280,190 300,160 340,150","M420,120 C430,150 470,150 480,120","M430,230 C460,250 450,280 480,300","M600,120 C640,130 650,110 680,140","M750,190 C760,230 790,240 800,280","M770,410 C750,380 780,360 760,330","M640,330 C670,350 650,380 690,370","M520,410 C550,430 590,400 620,430","M400,440 C430,420 460,450 490,430","M330,470 C350,500 390,490 410,510","M520,490 C550,500 580,480 610,495","M600,350 C620,320 590,300 620,280"]
+    .forEach(d=>svgEl("path",{d,fill:"none",stroke:"rgba(255,255,255,.09)","stroke-width":3,"stroke-linecap":"round"},g0));
+  g0.querySelectorAll("path").forEach(p=>{ if(p.getAttribute("stroke")==="rgba(255,255,255,.09)") p.setAttribute("stroke","rgba(255,255,255,.14)"); });
+  svgEl("path",{d:"M300,432 C360,418 400,425 450,405 C500,388 530,395 565,370",fill:"none",stroke:"rgba(255,255,255,.22)","stroke-width":4,"stroke-linecap":"round"},g0);
+  svgEl("path",{d:"M505,104 C485,170 500,230 470,300 C455,340 450,370 445,392",fill:"none",stroke:"rgba(255,255,255,.22)","stroke-width":4,"stroke-linecap":"round"},g0);
+  const dfs=svgEl("defs",{},svg);
+  const text=(s,x,y,c,sz,p,w=500)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"Space Grotesk","font-size":sz,"font-weight":w},p); e.textContent=s; return e; };
+  // illustrative word groups (placement is a sketch, not real anatomy)
+  const GR=[["animals",BLUE,660,292,["cat","dog","horse","fish"]],["numbers",GREEN,560,170,["three","half","dozen","hundred"]],["people",Y,385,205,["mother","friend","teacher","brother"]],
+    ["feelings",RED,300,340,["happy","angry","scared","calm"]],["places",PURPLE,690,396,["house","school","city","park"]]];
+  const groups=GR.map(([name,c,cx,cy,ws],gi)=>{ const g=svgEl("g",{style:"transition:opacity .45s;cursor:pointer"},svg);
+    const gr=svgEl("radialGradient",{id:"bmG"+gi},dfs); svgEl("stop",{offset:"0%","stop-color":c,"stop-opacity":.42},gr); svgEl("stop",{offset:"100%","stop-color":c,"stop-opacity":0},gr);
+    svgEl("ellipse",{cx,cy,rx:112,ry:78,fill:`url(#bmG${gi})`},g);
+    const off=[[-44,-22],[46,-18],[-40,26],[48,30]];
+    ws.forEach((w,i)=>text(w,cx+off[i][0],cy+off[i][1],INK,19,g));
+    text(name.toUpperCase(),cx,cy+56,c,13,g,700).setAttribute("letter-spacing","2");
+    g.onmouseenter=()=>{ if(k) return; groups.forEach(o=>o.style.opacity=o===g?1:.25); }; g.onmouseleave=()=>{ if(!k) groups.forEach(o=>o.style.opacity=1); };
+    return g; });
+  // step 2: one word, many areas (real, well-known areas: vision at the back, hearing in the temporal lobe, touch strip, speech in the left frontal lobe)
+  const sp=svgEl("g",{style:"transition:opacity .5s",opacity:0},svg);
+  const SP=[[750,320,"what it looks like","seeing"],[470,445,"its bark","hearing"],[530,180,"petting its fur","touch"],[300,395,"saying “dog”","speech"]], DOG=[150,600];
+  const pulses=SP.map(([x,y,what,area])=>{
+    svgEl("line",{x1:DOG[0]+40,y1:DOG[1]-20,x2:x,y2:y,stroke:Y,"stroke-width":2,"stroke-dasharray":"6 6","stroke-opacity":.6},sp);
+    const c=svgEl("circle",{cx:x,cy:y,r:30,fill:hexA(Y,.25),stroke:Y,"stroke-width":3},sp); svgEl("circle",{cx:x,cy:y,r:8,fill:Y},sp);
+    const lx=x>600?x-10:x+0, ly=y<300?y-44:y+56;
+    text(what,lx,ly,INK,18,sp,600); text(area,lx,ly+20,MUTE,13,sp).setAttribute("font-family","JetBrains Mono"); return c; });
+  svgEl("rect",{x:DOG[0]-62,y:DOG[1]-40,width:124,height:54,rx:27,fill:Y},sp); text("dog",DOG[0],DOG[1]-4,"#121214",28,sp,700);
+  function draw(){ groups.forEach(g=>g.style.opacity=k?.12:1); sp.setAttribute("opacity",k?1:0); idea.classList.toggle("on",!!k); hint.style.opacity=k?0:1; }
+  svg.closest(".slide").addEventListener("click",()=>{ k=k?0:1; draw(); });
+  A.brainmap={ enter(dir){ k=dir<0?1:0; draw(); }, step(){ if(!k){ k=1; draw(); return true; } return false; }, back(){ if(k){ k=0; draw(); return true; } return false; },
+    tick(dt,now){ if(!k) return; pulses.forEach((c,i)=>c.setAttribute("r",28+6*Math.sin(now/260+i*1.6))); } };
+})();
+
 /* ---------- word embeddings ---------- */
 (() => {
   const cv=$("emCv"); let hov=-1;
