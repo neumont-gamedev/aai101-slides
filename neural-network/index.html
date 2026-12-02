@@ -244,6 +244,13 @@
   table.oh td.one{background:var(--y);color:var(--bg);border-color:var(--y);font-weight:700}
   table.oh td.nm{width:auto;text-align:left;padding:0 16px;font-family:var(--sans);font-size:22px;color:var(--ink);background:transparent;border:none}
   table.oh tr.sel td.nm{color:var(--y)}
+  .ohVec{display:flex;align-items:center;gap:18px;justify-content:center;font-family:var(--mono);font-size:38px;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:22px 26px;height:100px}
+  .ohName{width:330px;text-align:right;font-family:var(--sans);font-size:32px;color:var(--y);white-space:nowrap}
+  .ohEq{color:var(--mute)}
+  .ohArr{color:var(--mute);white-space:nowrap;width:330px}
+  .ohArr b{display:inline-block;width:1ch;text-align:center;color:var(--mute);font-weight:400;transition:color .3s}
+  .ohArr b.one{color:var(--y);font-weight:700}
+  .ohArr b.pop{animation:cellpop .6s ease}
 
   /* pixel input */
   .px{display:grid;grid-template-columns:repeat(10,44px);gap:3px;cursor:pointer;user-select:none}
@@ -687,8 +694,11 @@
         <div class="ohBtns rise" style="--i:3" id="ohBtns"><button class="btn" data-k="0">🚗 car</button><button class="btn" data-k="1">⛵ boat</button><button class="btn" data-k="2">✈️ airplane</button><button class="btn" data-k="3">🏍️ motorcycle</button></div>
         <p class="hint rise" style="--i:4">click a vehicle</p>
       </div>
-      <div class="card pad rise" style="--i:2;display:grid;place-items:center;height:560px">
-        <table class="oh" id="ohTbl"></table>
+      <div class="stack" style="gap:18px">
+        <div class="card pad rise" style="--i:2;display:grid;place-items:center;height:480px">
+          <table class="oh" id="ohTbl"></table>
+        </div>
+        <div class="ohVec rise" style="--i:3"><span class="ohName" id="ohName">nothing yet</span><span class="ohEq">=</span><span class="ohArr" id="ohArr"></span></div>
       </div>
     </div>
   </section>
@@ -981,7 +991,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 11:58 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 12:04 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1489,9 +1499,15 @@ function drawNet(svg,sizes,box,opts={}){
 (() => {
   const tbl=$("ohTbl"), names=["car","boat","airplane","motorcycle"], em=["🚗","⛵","✈️","🏍️"], btns=[...$("ohBtns").children]; let shown=new Set(), sel=-1;
   function draw(){ tbl.innerHTML=`<tr><th></th>${names.map(n=>`<th>${n}</th>`).join("")}</tr>`+names.map((n,i)=>`<tr class="${i===sel?"sel":""}"><td class="nm">${em[i]} ${n}</td>${names.map((_,j)=>shown.has(i)?`<td class="${i===j?"one":""}">${i===j?1:0}</td>`:`<td>?</td>`).join("")}</tr>`).join("");
-    btns.forEach((b,i)=>b.classList.toggle("on",i===sel)); }
+    btns.forEach((b,i)=>b.classList.toggle("on",i===sel));
+    // the selected vehicle's vector, e.g. [0, 0, 0, 0] → [1, 0, 0, 0]; digits that flip get a pop
+    const v=names.map((_,j)=>j===sel?1:0);
+    $("ohName").textContent=sel<0?"nothing yet":`${em[sel]} ${names[sel]}`;
+    $("ohArr").innerHTML="["+v.map((d,j)=>`<b class="${d?"one":""}${d!==prevV[j]?" pop":""}">${d}</b>`).join(", ")+"]";
+    prevV=v; }
+  let prevV=[0,0,0,0];
   btns.forEach((b,i)=>b.onclick=()=>{ sel=i; shown.add(i); draw(); });
-  A.onehot={ enter(){ shown=new Set(); sel=-1; draw(); },
+  A.onehot={ enter(){ shown=new Set(); sel=-1; prevV=[0,0,0,0]; draw(); },
     step(){ for(let i=0;i<4;i++) if(!shown.has(i)){ sel=i; shown.add(i); draw(); return true; } return false; },
     back(){ if(shown.size){ const a=[...shown]; shown.delete(a[a.length-1]); sel=shown.size?[...shown].pop():-1; draw(); return true; } return false; } };
 })();

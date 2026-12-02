@@ -500,9 +500,15 @@ function drawNet(svg,sizes,box,opts={}){
 (() => {
   const tbl=$("ohTbl"), names=["car","boat","airplane","motorcycle"], em=["🚗","⛵","✈️","🏍️"], btns=[...$("ohBtns").children]; let shown=new Set(), sel=-1;
   function draw(){ tbl.innerHTML=`<tr><th></th>${names.map(n=>`<th>${n}</th>`).join("")}</tr>`+names.map((n,i)=>`<tr class="${i===sel?"sel":""}"><td class="nm">${em[i]} ${n}</td>${names.map((_,j)=>shown.has(i)?`<td class="${i===j?"one":""}">${i===j?1:0}</td>`:`<td>?</td>`).join("")}</tr>`).join("");
-    btns.forEach((b,i)=>b.classList.toggle("on",i===sel)); }
+    btns.forEach((b,i)=>b.classList.toggle("on",i===sel));
+    // the selected vehicle's vector, e.g. [0, 0, 0, 0] → [1, 0, 0, 0]; digits that flip get a pop
+    const v=names.map((_,j)=>j===sel?1:0);
+    $("ohName").textContent=sel<0?"nothing yet":`${em[sel]} ${names[sel]}`;
+    $("ohArr").innerHTML="["+v.map((d,j)=>`<b class="${d?"one":""}${d!==prevV[j]?" pop":""}">${d}</b>`).join(", ")+"]";
+    prevV=v; }
+  let prevV=[0,0,0,0];
   btns.forEach((b,i)=>b.onclick=()=>{ sel=i; shown.add(i); draw(); });
-  A.onehot={ enter(){ shown=new Set(); sel=-1; draw(); },
+  A.onehot={ enter(){ shown=new Set(); sel=-1; prevV=[0,0,0,0]; draw(); },
     step(){ for(let i=0;i<4;i++) if(!shown.has(i)){ sel=i; shown.add(i); draw(); return true; } return false; },
     back(){ if(shown.size){ const a=[...shown]; shown.delete(a[a.length-1]); sel=shown.size?[...shown].pop():-1; draw(); return true; } return false; } };
 })();
