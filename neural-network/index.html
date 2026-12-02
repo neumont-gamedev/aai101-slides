@@ -264,12 +264,6 @@
   .vec{display:flex;flex-wrap:wrap;gap:2px;width:100%}
   .vec i{width:10px;height:22px;border-radius:2px;display:block}
 
-  /* code */
-  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px 10px;white-space:pre;overflow:hidden}
-  pre.src span.ln{display:block;padding:0 12px;border-radius:6px;transition:background .2s}
-  pre.src span.ln[data-p]{cursor:pointer}
-  pre.src span.ln.on{background:rgba(255,194,14,.13)}
-  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
 
   /* hyperparameter cards */
   .hp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
@@ -760,17 +754,6 @@
     </div>
   </section>
 
-  <!-- neuron in code -->
-  <section class="slide" data-id="code">
-    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px">
-      <div class="stack" style="gap:14px">
-        <h2 class="rise" style="--i:0"><span class="n">IN CODE</span>A neuron is a <span class="y">class</span></h2>
-        <pre class="src rise" style="--i:1" id="cdSrc"><span class="ln"><span class="kw">class</span> Neuron {</span><span class="ln" data-p="data"><span class="c">  // data</span></span><span class="ln" data-p="w">  <span class="kw">double</span>[] weights;</span><span class="ln" data-p="b">  <span class="kw">double</span> bias;</span><span class="ln" data-p="out">  <span class="kw">double</span> output;</span><span class="ln"> </span><span class="ln"><span class="c">  // methods</span></span><span class="ln" data-p="in">  <span class="kw">void</span> <span class="fn">setInputs</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="in"><span class="c">    /* store or process inputs */</span></span><span class="ln" data-p="in">  }</span><span class="ln" data-p="sum">  <span class="kw">double</span> <span class="fn">activate</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="sum">    <span class="kw">return</span> <span class="n">weighted sum + bias</span>;</span><span class="ln" data-p="sum">  }</span><span class="ln" data-p="act">  <span class="kw">double</span> <span class="fn">applyActivationFunction</span>(<span class="kw">double</span> value) {</span><span class="ln" data-p="act">    <span class="kw">return</span> <span class="n">ReLU, sigmoid, etc. of value</span>;</span><span class="ln" data-p="act">  }</span><span class="ln" data-p="out">  <span class="kw">double</span> <span class="fn">getOutput</span>() { <span class="kw">return</span> output; }</span><span class="ln">}</span></pre>
-        <p class="hint rise" style="--i:2">pseudocode · hover a line</p>
-      </div>
-      <div class="stage-box rise" style="--i:2;height:640px"><svg id="cdSvg" viewBox="0 0 700 640"></svg></div>
-    </div>
-  </section>
 
   <!-- output layer -->
   <section class="slide" data-id="output">
@@ -997,7 +980,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 12:17 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 12:30 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1557,26 +1540,6 @@ function drawNet(svg,sizes,box,opts={}){
     N.nodes.forEach(m=>m.c.setAttribute("fill",n&&m===n?hexA(m.col,.5):"#16161a")); }
   [I,Lh,H,O].forEach(e=>e.oninput=build);
   A.fcn={ enter(){ I.value=3; Lh.value=1; H.value=4; O.value=2; build(); } };
-})();
-
-/* ---------- neuron in code ---------- */
-(() => {
-  const svg=$("cdSvg"); defs(svg,"cdHd"); const P={};
-  ["in","w","b","sum","act","out"].forEach(k=>P[k]=svgEl("g",{style:"transition:opacity .25s"},svg));
-  const t=(s,x,y,c,sz,p)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},p); e.textContent=s; };
-  [170,320,470].forEach((y,i)=>{ svgEl("line",{x1:110,y1:y,x2:300,y2:320+(y-320)*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#cdHd)"},P.w); t(`w[${i}]`,200,(y+320+(y-320)*.25)/2-24,GREEN,17,P.w);
-    svgEl("circle",{cx:80,cy:y,r:32,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},P.in); t(`in[${i}]`,80,y+6,BLUE,15,P.in); });
-  svgEl("line",{x1:345,y1:170,x2:345,y2:272,stroke:AMBER,"stroke-width":3,"marker-end":"url(#cdHd)"},P.b); t("bias",345,155,AMBER,18,P.b);
-  svgEl("circle",{cx:345,cy:320,r:44,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},P.sum); t("Σ",345,332,Y,34,P.sum); t("activate()",345,400,Y,15,P.sum);
-  svgEl("line",{x1:389,y1:320,x2:440,y2:320,stroke:INK,"stroke-width":3},P.act);
-  svgEl("rect",{x:440,y:290,width:70,height:60,rx:10,fill:hexA(RED,.15),stroke:RED,"stroke-width":3},P.act); t("f",475,330,RED,26,P.act); t("applyActivation",475,380,RED,13,P.act); t("Function()",475,396,RED,13,P.act);
-  svgEl("line",{x1:510,y1:320,x2:640,y2:320,stroke:PURPLE,"stroke-width":4,"marker-end":"url(#cdHd)"},P.out); t("output",580,305,PURPLE,18,P.out);
-  const map={data:["w","b","out"],w:["w"],b:["b"],out:["out"],in:["in"],sum:["sum","w","b"],act:["act"]};
-  const lines=[...$("cdSrc").querySelectorAll(".ln")];
-  function hl(p){ const on=p?map[p]:null; for(const k in P) P[k].style.opacity=!on||on.includes(k)?1:.15; lines.forEach(l=>l.classList.toggle("on",!!p&&l.dataset.p===p)); }
-  lines.forEach(l=>{ if(!l.dataset.p) return; l.onmouseenter=()=>hl(l.dataset.p); l.onmouseleave=()=>hl(null); });
-  for(const k in P){ P[k].style.cursor="pointer"; P[k].onmouseenter=()=>hl(k); P[k].onmouseleave=()=>hl(null); }
-  A.code={ enter(){ hl(null); } };
 })();
 
 /* ---------- output layer ---------- */

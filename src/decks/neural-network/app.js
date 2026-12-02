@@ -554,26 +554,6 @@ function drawNet(svg,sizes,box,opts={}){
   A.fcn={ enter(){ I.value=3; Lh.value=1; H.value=4; O.value=2; build(); } };
 })();
 
-/* ---------- neuron in code ---------- */
-(() => {
-  const svg=$("cdSvg"); defs(svg,"cdHd"); const P={};
-  ["in","w","b","sum","act","out"].forEach(k=>P[k]=svgEl("g",{style:"transition:opacity .25s"},svg));
-  const t=(s,x,y,c,sz,p)=>{ const e=svgEl("text",{x,y,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":sz},p); e.textContent=s; };
-  [170,320,470].forEach((y,i)=>{ svgEl("line",{x1:110,y1:y,x2:300,y2:320+(y-320)*.25,stroke:GREEN,"stroke-width":4,"marker-end":"url(#cdHd)"},P.w); t(`w[${i}]`,200,(y+320+(y-320)*.25)/2-24,GREEN,17,P.w);
-    svgEl("circle",{cx:80,cy:y,r:32,fill:hexA(BLUE,.15),stroke:BLUE,"stroke-width":3},P.in); t(`in[${i}]`,80,y+6,BLUE,15,P.in); });
-  svgEl("line",{x1:345,y1:170,x2:345,y2:272,stroke:AMBER,"stroke-width":3,"marker-end":"url(#cdHd)"},P.b); t("bias",345,155,AMBER,18,P.b);
-  svgEl("circle",{cx:345,cy:320,r:44,fill:hexA(Y,.12),stroke:Y,"stroke-width":3},P.sum); t("Σ",345,332,Y,34,P.sum); t("activate()",345,400,Y,15,P.sum);
-  svgEl("line",{x1:389,y1:320,x2:440,y2:320,stroke:INK,"stroke-width":3},P.act);
-  svgEl("rect",{x:440,y:290,width:70,height:60,rx:10,fill:hexA(RED,.15),stroke:RED,"stroke-width":3},P.act); t("f",475,330,RED,26,P.act); t("applyActivation",475,380,RED,13,P.act); t("Function()",475,396,RED,13,P.act);
-  svgEl("line",{x1:510,y1:320,x2:640,y2:320,stroke:PURPLE,"stroke-width":4,"marker-end":"url(#cdHd)"},P.out); t("output",580,305,PURPLE,18,P.out);
-  const map={data:["w","b","out"],w:["w"],b:["b"],out:["out"],in:["in"],sum:["sum","w","b"],act:["act"]};
-  const lines=[...$("cdSrc").querySelectorAll(".ln")];
-  function hl(p){ const on=p?map[p]:null; for(const k in P) P[k].style.opacity=!on||on.includes(k)?1:.15; lines.forEach(l=>l.classList.toggle("on",!!p&&l.dataset.p===p)); }
-  lines.forEach(l=>{ if(!l.dataset.p) return; l.onmouseenter=()=>hl(l.dataset.p); l.onmouseleave=()=>hl(null); });
-  for(const k in P){ P[k].style.cursor="pointer"; P[k].onmouseenter=()=>hl(k); P[k].onmouseleave=()=>hl(null); }
-  A.code={ enter(){ hl(null); } };
-})();
-
 /* ---------- output layer ---------- */
 (() => {
   const svg=$("otSvg"); let mode="num";

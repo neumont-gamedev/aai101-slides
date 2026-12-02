@@ -263,12 +263,6 @@
   .vec{display:flex;flex-wrap:wrap;gap:2px;width:100%}
   .vec i{width:10px;height:22px;border-radius:2px;display:block}
 
-  /* code */
-  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px 10px;white-space:pre;overflow:hidden}
-  pre.src span.ln{display:block;padding:0 12px;border-radius:6px;transition:background .2s}
-  pre.src span.ln[data-p]{cursor:pointer}
-  pre.src span.ln.on{background:rgba(255,194,14,.13)}
-  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
 
   /* hyperparameter cards */
   .hp{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
@@ -759,17 +753,6 @@
     </div>
   </section>
 
-  <!-- neuron in code -->
-  <section class="slide" data-id="code">
-    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:40px">
-      <div class="stack" style="gap:14px">
-        <h2 class="rise" style="--i:0"><span class="n">IN CODE</span>A neuron is a <span class="y">class</span></h2>
-        <pre class="src rise" style="--i:1" id="cdSrc"><span class="ln"><span class="kw">class</span> Neuron {</span><span class="ln" data-p="data"><span class="c">  // data</span></span><span class="ln" data-p="w">  <span class="kw">double</span>[] weights;</span><span class="ln" data-p="b">  <span class="kw">double</span> bias;</span><span class="ln" data-p="out">  <span class="kw">double</span> output;</span><span class="ln"> </span><span class="ln"><span class="c">  // methods</span></span><span class="ln" data-p="in">  <span class="kw">void</span> <span class="fn">setInputs</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="in"><span class="c">    /* store or process inputs */</span></span><span class="ln" data-p="in">  }</span><span class="ln" data-p="sum">  <span class="kw">double</span> <span class="fn">activate</span>(<span class="kw">double</span>[] inputs) {</span><span class="ln" data-p="sum">    <span class="kw">return</span> <span class="n">weighted sum + bias</span>;</span><span class="ln" data-p="sum">  }</span><span class="ln" data-p="act">  <span class="kw">double</span> <span class="fn">applyActivationFunction</span>(<span class="kw">double</span> value) {</span><span class="ln" data-p="act">    <span class="kw">return</span> <span class="n">ReLU, sigmoid, etc. of value</span>;</span><span class="ln" data-p="act">  }</span><span class="ln" data-p="out">  <span class="kw">double</span> <span class="fn">getOutput</span>() { <span class="kw">return</span> output; }</span><span class="ln">}</span></pre>
-        <p class="hint rise" style="--i:2">pseudocode · hover a line</p>
-      </div>
-      <div class="stage-box rise" style="--i:2;height:640px"><svg id="cdSvg" viewBox="0 0 700 640"></svg></div>
-    </div>
-  </section>
 
   <!-- output layer -->
   <section class="slide" data-id="output">
