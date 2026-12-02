@@ -138,6 +138,15 @@
   .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
   .prompt::before{content:"› ";color:var(--y)}
   .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* data patterns */
+  .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+  .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
+  .dsCard canvas{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#0d0d0f}
+  .dsCap{font-family:var(--mono);font-size:16px;height:22px;color:var(--mute);transition:opacity .4s}
+  .dsCap b{font-weight:600}
+  .dsKey{font-family:var(--mono);font-size:15px;color:var(--mute);display:inline-flex;align-items:center;gap:8px}
+  .dsKey i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  #dsBtn{min-width:300px}
   /* three kinds of ai */
   .aiRow{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr);align-items:stretch;margin-top:30px}
   .aiCol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;transition:opacity .5s,transform .5s}
@@ -531,6 +540,21 @@
       </div>
       <div class="stage-box rise" style="--i:2;height:680px"><canvas id="slCv"></canvas></div>
     </div>
+  </section>
+
+  <!-- real data patterns: can one straight line split them? -->
+  <section class="slide" data-id="patterns" style="cursor:pointer">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <h2 class="rise" style="--i:0"><span class="n">REAL DATA</span>Data isn't always <span class="y">linear</span></h2>
+      <div class="row rise" style="--i:1;gap:18px"><span class="dsKey"><i style="background:var(--blue)"></i>class A</span><span class="dsKey"><i style="background:var(--amber)"></i>class B</span><button class="btn" id="dsBtn">Try the best straight line</button></div>
+    </div>
+    <div class="dsRow rise" style="--i:2">
+      <div class="dsCard"><div class="k">circle</div><canvas data-ds="circle"></canvas><div class="dsCap"></div></div>
+      <div class="dsCard"><div class="k">spiral</div><canvas data-ds="spiral"></canvas><div class="dsCap"></div></div>
+      <div class="dsCard"><div class="k">gaussian</div><canvas data-ds="gauss"></canvas><div class="dsCap"></div></div>
+      <div class="dsCard"><div class="k">xor</div><canvas data-ds="xor"></canvas><div class="dsCap"></div></div>
+    </div>
+    <div class="callout keyIdea" id="dsIdea" style="margin-top:22px">Only the <b>Gaussian</b> clusters can be split by one straight line. The other three need a <b class="y">curved</b> boundary, and a stack of linear neurons can only ever draw a line.</div>
   </section>
 
   <!-- linear vs nonlinear -->

@@ -290,6 +290,52 @@ $("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling",
   };
 })();
 
+/* ---------- data patterns: the best single straight line on four datasets ---------- */
+(() => {
+  const cvs=[...document.querySelectorAll("[data-ds]")], btn=$("dsBtn"), idea=$("dsIdea");
+  const N=200, MAKE={
+    circle(r){ const D=[]; for(let i=0;i<N;i++){ const inner=i<N/2, a=r()*Math.PI*2, d=inner?Math.sqrt(r())*.38:.62+r()*.3; D.push([d*Math.cos(a),d*Math.sin(a),inner?1:0]); } return D; },
+    spiral(r){ const D=[]; for(let i=0;i<N;i++){ const c=i%2, t=(i>>1)/(N/2), a=t*3.2*Math.PI+c*Math.PI, d=.06+t*.86; D.push([d*Math.cos(a)+(r()-.5)*.05,d*Math.sin(a)+(r()-.5)*.05,c]); } return D; },
+    gauss(r){ const D=[]; for(let i=0;i<N;i++){ const c=i%2, m=c?.42:-.42; D.push([clamp(m+gauss(r)*.17,-.95,.95),clamp(m+gauss(r)*.17,-.95,.95),c]); } return D; },
+    xor(r){ const D=[]; while(D.length<N){ const x=r()*1.9-.95, y=r()*1.9-.95; if(Math.abs(x)<.06||Math.abs(y)<.06) continue; D.push([x,y,x*y>0?1:0]); } return D; },
+  };
+  // best straight line: try every direction, then the best cut along it (exact for that direction)
+  function bestLine(D){ let best={acc:0};
+    for(let deg=0;deg<180;deg++){ const a=deg*Math.PI/180, nx=Math.cos(a), ny=Math.sin(a);
+      const s=D.map(p=>[p[0]*nx+p[1]*ny,p[2]]).sort((p,q)=>p[0]-q[0]);
+      let ones=s.reduce((t,p)=>t+p[1],0), lo1=0;   // class-1 count below the cut
+      for(let i=0;i<=s.length;i++){ const below=i, above=s.length-i, hi1=ones-lo1;
+        const accA=(below-lo1+hi1)/s.length, accB=(lo1+above-hi1)/s.length;   // A: below=0/above=1, B: the other way round
+        const c=i===0?s[0][0]-.01:i===s.length?s[i-1][0]+.01:(s[i-1][0]+s[i][0])/2;
+        if(accA>best.acc) best={acc:accA,nx,ny,c,up:1}; if(accB>best.acc) best={acc:accB,nx,ny,c,up:0};
+        if(i<s.length) lo1+=s[i][1]; } }
+    return best; }
+  const sets=cvs.map((cv,i)=>{ const D=MAKE[cv.dataset.ds](srand(40+i)); return {cv,D,L:bestLine(D),cap:cv.nextElementSibling}; });
+  let on=false, t=1;
+  const side=(L,x,y)=>((x*L.nx+y*L.ny>L.c)?L.up:1-L.up);
+  function draw(){ for(const S of sets){ const {cv,D,L}=S; fitCanvas(cv); const x=ctxOf(cv), W=cv.offsetWidth, m=16;
+      const px=v=>m+(v+1)/2*(W-2*m), py=v=>W-m-(v+1)/2*(W-2*m); x.clearRect(0,0,W,W);
+      const k=on?ease(t):0;
+      if(k>0){ const g=8; for(let a=0;a<W;a+=g) for(let b=0;b<W;b+=g){ const vx=(a+g/2-m)/(W-2*m)*2-1, vy=(W-m-(b+g/2))/(W-2*m)*2-1;
+          x.fillStyle=hexA(side(L,vx,vy)?AMBER:BLUE,.13*k); x.fillRect(a,b,g,g); } }
+      x.strokeStyle="rgba(255,255,255,.07)"; x.lineWidth=1; x.beginPath(); x.moveTo(px(0),m); x.lineTo(px(0),W-m); x.moveTo(m,py(0)); x.lineTo(W-m,py(0)); x.stroke();
+      for(const p of D){ const wrong=k>0&&side(L,p[0],p[1])!==p[2]; dot(x,px(p[0]),py(p[1]),4.2,p[2]?AMBER:BLUE);
+        if(wrong){ x.globalAlpha=k; dot(x,px(p[0]),py(p[1]),7.5,null,RED); x.globalAlpha=1; } }
+      if(k>0){ // line through the closest point to the origin, grown out from the middle
+        const cx=L.nx*L.c, cy=L.ny*L.c, dx=-L.ny, dy=L.nx, len=3*k;
+        x.save(); x.beginPath(); x.rect(m-6,m-6,W-2*m+12,W-2*m+12); x.clip();
+        x.strokeStyle=INK; x.lineWidth=3; x.beginPath(); x.moveTo(px(cx-dx*len),py(cy-dy*len)); x.lineTo(px(cx+dx*len),py(cy+dy*len)); x.stroke(); x.restore(); }
+      const pct=Math.round(L.acc*100), ok=pct>=95;
+      S.cap.innerHTML=on?`best line: <b style="color:${ok?GREEN:RED}">${pct}% right</b>${ok?" ✓":""}`:"&nbsp;"; }
+    btn.classList.toggle("on",on); btn.textContent=on?"Hide the line":"Try the best straight line"; idea.classList.toggle("on",on); }
+  function set(v){ on=v; t=0; draw(); }
+  btn.onclick=e=>{ e.stopPropagation(); set(!on); };
+  btn.closest(".slide").addEventListener("click",e=>{ if(!e.target.closest("button")&&!on) set(true); });
+  A.patterns={ enter(dir){ on=dir<0; t=1; draw(); }, step(){ if(!on){ set(true); return true; } return false; }, back(){ if(on){ on=false; draw(); return true; } return false; },
+    tick(dt){ if(on&&t<1){ t=Math.min(1,t+dt/700); draw(); } } };
+  addEventListener("resize",()=>{ if(slides[cur]&&slides[cur].dataset.id==="patterns") draw(); });
+})();
+
 /* ---------- many inputs ---------- */
 (() => {
   const svg=$("miSvg"); defs(svg,"miHd"); let k=1;
