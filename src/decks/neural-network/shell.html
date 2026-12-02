@@ -138,6 +138,24 @@
   .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
   .prompt::before{content:"› ";color:var(--y)}
   .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* words → numbers */
+  .wdIn{width:100%;font:500 24px var(--mono);color:var(--ink);background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:12px 16px;outline:none}
+  .wdIn:focus{border-color:var(--y)}
+  .wdBox{display:flex;flex-direction:column;gap:18px;height:680px;justify-content:center}
+  .wdStep{display:flex;flex-direction:column;gap:10px;transition:opacity .45s}
+  .wdStep .k b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--y);color:var(--bg);margin-right:8px;font-size:13px}
+  .wdStep.off{opacity:.12}
+  .wdStep.off .wdRow,.wdStep.off .wdNote{visibility:hidden}
+  .wdRow{display:grid;gap:10px}
+  .wdRow>div{min-width:0;text-align:center;border-radius:10px;border:1px solid var(--line);background:#0d0d0f;font-family:var(--mono);padding:10px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #wdTok>div{font-size:22px;color:var(--y);font-family:var(--sans);font-weight:500}
+  #wdId>div{font-size:26px;color:var(--ink)}
+  #wdId>div small{display:block;font-size:12px;color:var(--mute)}
+  #wdVec>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px}
+  .wdV{font-size:19px;line-height:1.35}
+  .wdBr{font-size:18px;color:var(--mute);line-height:1}
+  .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wdNote b{color:var(--y);font-weight:600}
   /* data patterns */
   .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
   .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
@@ -712,6 +730,24 @@
   </section>
 
   <!-- embeddings -->
+  <!-- text has to become numbers first -->
+  <section class="slide" data-id="words">
+    <div class="two" style="grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">TEXT INPUT</span>Networks can’t read <span class="y">words</span></h2>
+        <p class="rise" style="--i:1">A neuron multiplies each input by a weight. So what is <span class="mono"><b class="y">“cat”</b> × <span class="cW">0.6</span></span>? There is no answer.</p>
+        <p class="rise" style="--i:2">Before text goes into a network, every word has to be turned into <b class="cIn">numbers</b>: first an ID, then a <b class="y">vector</b> (a list of numbers).</p>
+        <div class="rise" style="--i:3"><div class="k" style="margin-bottom:8px">type a sentence (up to 7 words)</div><input class="wdIn" id="wdIn" type="text" maxlength="60" value="the cat sat on the mat" spellcheck="false" autocomplete="off"></div>
+        <p class="hint rise" style="--i:4" id="wdHint">press → for each step</p>
+      </div>
+      <div class="card pad rise wdBox" style="--i:2" id="wdBox">
+        <div class="wdStep" data-s="1"><div class="k"><b>1</b> split the text into words</div><div class="wdRow" id="wdTok"></div></div>
+        <div class="wdStep" data-s="2"><div class="k"><b>2</b> look up each word’s ID in the vocabulary</div><div class="wdRow" id="wdId"></div><div class="wdNote" id="wdVocab"></div></div>
+        <div class="wdStep" data-s="3"><div class="k"><b>3</b> swap each ID for a vector of numbers</div><div class="wdRow" id="wdVec"></div><div class="wdNote">numbers made up for this demo · a real network <b>learns</b> them (next slide)</div></div>
+      </div>
+    </div>
+  </section>
+
   <section class="slide" data-id="embed">
     <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
       <div class="stack" style="gap:16px">

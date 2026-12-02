@@ -139,6 +139,24 @@
   .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
   .prompt::before{content:"› ";color:var(--y)}
   .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* words → numbers */
+  .wdIn{width:100%;font:500 24px var(--mono);color:var(--ink);background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:12px 16px;outline:none}
+  .wdIn:focus{border-color:var(--y)}
+  .wdBox{display:flex;flex-direction:column;gap:18px;height:680px;justify-content:center}
+  .wdStep{display:flex;flex-direction:column;gap:10px;transition:opacity .45s}
+  .wdStep .k b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--y);color:var(--bg);margin-right:8px;font-size:13px}
+  .wdStep.off{opacity:.12}
+  .wdStep.off .wdRow,.wdStep.off .wdNote{visibility:hidden}
+  .wdRow{display:grid;gap:10px}
+  .wdRow>div{min-width:0;text-align:center;border-radius:10px;border:1px solid var(--line);background:#0d0d0f;font-family:var(--mono);padding:10px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #wdTok>div{font-size:22px;color:var(--y);font-family:var(--sans);font-weight:500}
+  #wdId>div{font-size:26px;color:var(--ink)}
+  #wdId>div small{display:block;font-size:12px;color:var(--mute)}
+  #wdVec>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px}
+  .wdV{font-size:19px;line-height:1.35}
+  .wdBr{font-size:18px;color:var(--mute);line-height:1}
+  .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wdNote b{color:var(--y);font-weight:600}
   /* data patterns */
   .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
   .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
@@ -713,6 +731,24 @@
   </section>
 
   <!-- embeddings -->
+  <!-- text has to become numbers first -->
+  <section class="slide" data-id="words">
+    <div class="two" style="grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">TEXT INPUT</span>Networks can’t read <span class="y">words</span></h2>
+        <p class="rise" style="--i:1">A neuron multiplies each input by a weight. So what is <span class="mono"><b class="y">“cat”</b> × <span class="cW">0.6</span></span>? There is no answer.</p>
+        <p class="rise" style="--i:2">Before text goes into a network, every word has to be turned into <b class="cIn">numbers</b>: first an ID, then a <b class="y">vector</b> (a list of numbers).</p>
+        <div class="rise" style="--i:3"><div class="k" style="margin-bottom:8px">type a sentence (up to 7 words)</div><input class="wdIn" id="wdIn" type="text" maxlength="60" value="the cat sat on the mat" spellcheck="false" autocomplete="off"></div>
+        <p class="hint rise" style="--i:4" id="wdHint">press → for each step</p>
+      </div>
+      <div class="card pad rise wdBox" style="--i:2" id="wdBox">
+        <div class="wdStep" data-s="1"><div class="k"><b>1</b> split the text into words</div><div class="wdRow" id="wdTok"></div></div>
+        <div class="wdStep" data-s="2"><div class="k"><b>2</b> look up each word’s ID in the vocabulary</div><div class="wdRow" id="wdId"></div><div class="wdNote" id="wdVocab"></div></div>
+        <div class="wdStep" data-s="3"><div class="k"><b>3</b> swap each ID for a vector of numbers</div><div class="wdRow" id="wdVec"></div><div class="wdNote">numbers made up for this demo · a real network <b>learns</b> them (next slide)</div></div>
+      </div>
+    </div>
+  </section>
+
   <section class="slide" data-id="embed">
     <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
       <div class="stack" style="gap:16px">
@@ -980,7 +1016,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 12:30 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 2, 1:02 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1500,6 +1536,30 @@ function drawNet(svg,sizes,box,opts={}){
   A.onehot={ enter(){ shown=new Set(); sel=-1; prevV=[0,0,0,0]; draw(); },
     step(){ for(let i=0;i<4;i++) if(!shown.has(i)){ sel=i; shown.add(i); draw(); return true; } return false; },
     back(){ if(shown.size){ const a=[...shown]; shown.delete(a[a.length-1]); sel=shown.size?[...shown].pop():-1; draw(); return true; } return false; } };
+})();
+
+/* ---------- words → ids → vectors ---------- */
+(() => {
+  const inp=$("wdIn"), steps=[...$("wdBox").children], DEF="the cat sat on the mat", MAXW=7; let k=1;
+  // same word → same vector every time: a small hash seeds the made-up numbers
+  const hash=s=>{ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
+  const vecOf=w=>{ const r=srand(hash(w)); return [0,0,0,0].map(()=>Math.round((r()*2-1)*100)/100); };
+  function build(){
+    const words=(inp.value.toLowerCase().match(/[a-z0-9']+/g)||[]).slice(0,MAXW);
+    const vocab=new Map(); words.forEach(w=>{ if(!vocab.has(w)) vocab.set(w,vocab.size+1); });
+    const cols=`repeat(${Math.max(words.length,1)},minmax(0,1fr))`;
+    for(const id of ["wdTok","wdId","wdVec"]) $(id).style.gridTemplateColumns=cols;
+    $("wdTok").innerHTML=words.map(w=>`<div>${w}</div>`).join("")||`<div style="color:var(--mute)">type something</div>`;
+    $("wdId").innerHTML=words.map(w=>`<div>${vocab.get(w)}<small>${w}</small></div>`).join("");
+    $("wdVocab").innerHTML=words.length?"vocabulary: "+[...vocab].map(([w,i])=>`${w}=${i}`).join(" · "):"";
+    $("wdVec").innerHTML=words.map(w=>`<div><span class="wdBr">[</span>${vecOf(w).map(v=>`<span class="wdV" style="color:${v<0?BLUE:Y}">${v<0?"−":""}${Math.abs(v).toFixed(2)}</span>`).join("")}<span class="wdBr">]</span></div>`).join("");
+    show(); }
+  function show(){ steps.forEach((s,i)=>s.classList.toggle("off",i>=k)); $("wdHint").style.opacity=k<3?1:0; }
+  inp.addEventListener("input",build);
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key==="Escape") inp.blur(); });
+  A.words={ enter(dir){ k=dir<0?3:1; build(); },
+    step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+  inp.value=DEF;
 })();
 
 /* ---------- word embeddings ---------- */

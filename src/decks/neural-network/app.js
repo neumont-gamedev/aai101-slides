@@ -514,6 +514,30 @@ function drawNet(svg,sizes,box,opts={}){
     back(){ if(shown.size){ const a=[...shown]; shown.delete(a[a.length-1]); sel=shown.size?[...shown].pop():-1; draw(); return true; } return false; } };
 })();
 
+/* ---------- words → ids → vectors ---------- */
+(() => {
+  const inp=$("wdIn"), steps=[...$("wdBox").children], DEF="the cat sat on the mat", MAXW=7; let k=1;
+  // same word → same vector every time: a small hash seeds the made-up numbers
+  const hash=s=>{ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
+  const vecOf=w=>{ const r=srand(hash(w)); return [0,0,0,0].map(()=>Math.round((r()*2-1)*100)/100); };
+  function build(){
+    const words=(inp.value.toLowerCase().match(/[a-z0-9']+/g)||[]).slice(0,MAXW);
+    const vocab=new Map(); words.forEach(w=>{ if(!vocab.has(w)) vocab.set(w,vocab.size+1); });
+    const cols=`repeat(${Math.max(words.length,1)},minmax(0,1fr))`;
+    for(const id of ["wdTok","wdId","wdVec"]) $(id).style.gridTemplateColumns=cols;
+    $("wdTok").innerHTML=words.map(w=>`<div>${w}</div>`).join("")||`<div style="color:var(--mute)">type something</div>`;
+    $("wdId").innerHTML=words.map(w=>`<div>${vocab.get(w)}<small>${w}</small></div>`).join("");
+    $("wdVocab").innerHTML=words.length?"vocabulary: "+[...vocab].map(([w,i])=>`${w}=${i}`).join(" · "):"";
+    $("wdVec").innerHTML=words.map(w=>`<div><span class="wdBr">[</span>${vecOf(w).map(v=>`<span class="wdV" style="color:${v<0?BLUE:Y}">${v<0?"−":""}${Math.abs(v).toFixed(2)}</span>`).join("")}<span class="wdBr">]</span></div>`).join("");
+    show(); }
+  function show(){ steps.forEach((s,i)=>s.classList.toggle("off",i>=k)); $("wdHint").style.opacity=k<3?1:0; }
+  inp.addEventListener("input",build);
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key==="Escape") inp.blur(); });
+  A.words={ enter(dir){ k=dir<0?3:1; build(); },
+    step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+  inp.value=DEF;
+})();
+
 /* ---------- word embeddings ---------- */
 (() => {
   const cv=$("emCv"); let hov=-1;
