@@ -957,13 +957,15 @@
   <!-- optimizer: hot / cold game -->
   <section class="slide" data-id="optimizer">
     <div class="two" style="grid-template-columns:1.1fr .9fr;gap:44px">
-      <div class="stage-box rise" style="--i:1;height:660px"><canvas id="hcCv"></canvas><div class="cap" id="hcCap">clues heard: 0</div></div>
+      <div class="stack" style="gap:14px">
+        <div class="stage-box rise" style="--i:1;height:580px"><canvas id="hcCv"></canvas><div class="cap" id="hcCap">clues heard: 0</div></div>
+        <div class="msg card pad rise" style="--i:2;height:84px" id="hcMsg"></div>
+      </div>
       <div class="stack" style="gap:16px">
         <h2 class="rise" style="--i:0"><span class="n">WHICH WAY, HOW FAR?</span><span class="y">Optimizers</span></h2>
         <p class="rise" style="--i:1">Optimizers are the algorithms that adjust the weights during training so the error goes down.</p>
         <p class="rise" style="--i:2">They decide the <b class="y">direction</b> and <b class="y">size</b> of each update, and deal with problems like noisy feedback, slow progress, or getting stuck.</p>
         <div class="row rise" style="--i:3"><span class="hint">W A S D to move · R for a clue</span><button class="btn" id="hcNew" style="margin-left:auto">New spot</button></div>
-        <div class="msg card pad rise" style="--i:3;height:84px" id="hcMsg"></div>
         <div class="callout keyIdea" id="hcIdea">Like you just now: the network can’t see the answer. It only hears <b>“warmer”</b> or <b>“colder”</b> (the error) and steps accordingly.</div>
       </div>
     </div>
