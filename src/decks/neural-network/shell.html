@@ -995,15 +995,19 @@
     </div>
   </section>
 
-  <!-- gradient descent video -->
-  <section class="slide" data-id="hiker">
-    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:44px">
-      <div class="stack" style="gap:18px">
+  <!-- gradient descent: lost in the fog (students are the optimizer) -->
+  <section class="slide" data-id="fog">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
         <h2 class="rise" style="--i:0"><span class="n">THE MOST COMMON OPTIMIZER</span>Gradient <span class="y">descent</span></h2>
-        <p class="rise" style="--i:1">Think of the error as a landscape. Gradient descent measures how each weight affects the error, then takes a step <b class="y">downhill</b>.</p>
-        <p class="rise" style="--i:2">Repeat many times and the network walks down to the set of weights with the <b>lowest error</b>.</p>
+        <p class="rise" style="--i:1">Gradient descent feels the <b class="y">slope</b> of the error where it stands, then steps <b>downhill</b>. It can’t see the whole landscape.</p>
+        <p class="rise" style="--i:2">You’re in the fog too. Get the error as low as you can in <b>15 steps</b>.</p>
+        <p class="hint rise" style="--i:3">A / D step left or right · W / S bigger or smaller steps</p>
+        <div class="row rise" style="--i:3"><button class="btn" id="fgNew">New start</button><button class="btn on" id="fgGd" style="opacity:0;pointer-events:none;transition:opacity .4s">Let gradient descent try</button></div>
+        <div class="msg card pad rise" style="--i:4;height:118px" id="fgMsg"></div>
+        <div class="callout keyIdea" id="fgIdea">That’s gradient descent: feel the <b>slope</b>, step <b>downhill</b>, repeat. It can’t see past the fog either, so it can stop in a valley that <b class="y">isn’t the lowest</b>.</div>
       </div>
-      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="{{IMG:hiker.mp4}}" poster="{{IMG:hiker.png}}" controls playsinline preload="metadata"></video><figcaption>Finding your way on a hill</figcaption></figure>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="fgCv"></canvas><div class="cap">height = error · a simplified illustration</div></div>
     </div>
   </section>
 

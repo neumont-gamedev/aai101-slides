@@ -927,6 +927,77 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
       draw(now); } };
 })();
 
+/* ---------- gradient descent game: lost in the fog, you only feel the slope under the ball ---------- */
+(() => {
+  const cv=$("fgCv"), g=(x,a,s)=>Math.exp(-((x-a)**2)/(2*s*s));
+  // a shallow valley at 2.95 (error 3.22), a hill at 4.74, the lowest point at 7.18 (error 0.46)
+  const f=x=>4.8+.09*(x-5.5)**2-2.2*g(x,2.9,.55)+2.4*g(x,4.75,.6)-4.6*g(x,7.2,.5), df=x=>(f(x+1e-4)-f(x-1e-4))/2e-4;
+  const GMIN=7.18, LMIN=2.95, SIZES=[.1,.25,.5,1,2,3], STEPS=15, LR=.15, CLEAR=90, FADE=150;
+  let start=1, x, path, size, left, best, anim=null, fog=0, revealed=false, gd=null, gdRun=false, gdT=0, lastMsg="";
+  const active=()=>slides[cur]&&slides[cur].dataset.id==="fog";
+  function geo(){ const W=cv.offsetWidth, H=cv.offsetHeight, L=40, R=W-40, T=110, B=H-70;
+    return {W,H,L,R,T,B,px:v=>L+v/10*(R-L),py:v=>B-v/8*(B-T)}; }
+  function msg(m){ if(m!==lastMsg){ $("fgMsg").innerHTML=m; lastMsg=m; } }
+  function status(extra){ const e=f(x); msg(`error here <b>${e.toFixed(2)}</b> · lowest so far <b>${best.toFixed(2)}</b><br>${extra}`); }
+  function reset(){ x=start; path=[x]; size=2; left=STEPS; best=f(x); anim=null; fog=0; revealed=false; gd=null; gdRun=false; lastMsg="";
+    $("fgGd").style.opacity=0; $("fgGd").style.pointerEvents="none"; $("fgIdea").classList.remove("on");
+    status("You’re lost in the fog. Press <b>A</b> or <b>D</b> to take a step."); }
+  function stepBall(dir){ if(anim||revealed||left<=0) return; const to=clamp(x+dir*SIZES[size],.15,9.85); if(to===x) return; anim={from:x,to,t:0}; }
+  function landed(){ const before=f(path[path.length-1]); x=anim.to; anim=null; path.push(x); left--; best=Math.min(best,f(x));
+    if(left<=0){ status("Out of steps. Lifting the fog…"); setTimeout(()=>{ if(active()&&!revealed&&left<=0) reveal(); },700); return; }
+    status(f(x)>before+.01?"That step went <b>uphill</b>.":Math.abs(df(x))<.25?"It feels <b>flat</b> here. Is this the bottom?":"Downhill. Keep going?"); }
+  function reveal(){ if(revealed) return; revealed=true; $("fgIdea").classList.add("on"); $("fgGd").style.opacity=1; $("fgGd").style.pointerEvents="auto";
+    const e=f(x).toFixed(2);
+    status(Math.abs(x-GMIN)<.4?`You found the <b>lowest point</b>! Now press <b>Let gradient descent try</b>.`
+      :Math.abs(x-LMIN)<.6?`You ended in a valley, but the lowest point was <b>over the hill</b>. Now let gradient descent try.`
+      :`You ended at error ${e}. The lowest is <b>0.46</b>. Now let gradient descent try.`); }
+  function runGd(){ if(!revealed) return; gd=[start]; gdRun=true; gdT=0; let v=start; for(let i=0;i<STEPS;i++){ v=clamp(v-LR*df(v),.15,9.85); gd.push(v); } gd.shown=1; }
+  $("fgNew").onclick=e=>{ do start=rnd(.4,9.6); while(Math.abs(start-GMIN)<1.2); reset(); e.currentTarget.blur(); };
+  $("fgGd").onclick=e=>{ runGd(); e.currentTarget.blur(); };
+  addEventListener("keydown",e=>{ if(!active()||e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key.toLowerCase();
+    if(!"wasd".includes(k)||k.length!==1) return; e.preventDefault(); if(e.repeat&&(k==="a"||k==="d")) return;
+    if(k==="a") stepBall(-1); else if(k==="d") stepBall(1);
+    else if(!revealed){ size=clamp(size+(k==="w"?1:-1),0,SIZES.length-1); } });
+  function draw(now){ const c=ctxOf(cv), G=geo(); c.clearRect(0,0,G.W,G.H);
+    // the ground
+    c.beginPath(); for(let i=0;i<=400;i++){ const v=i/40; i?c.lineTo(G.px(v),G.py(f(v))):c.moveTo(G.px(v),G.py(f(v))); }
+    c.lineTo(G.R,G.H); c.lineTo(G.L,G.H); c.closePath(); const gr=c.createLinearGradient(0,G.T,0,G.H); gr.addColorStop(0,"#2a3a2e"); gr.addColorStop(1,"#15191a"); c.fillStyle=gr; c.fill();
+    c.strokeStyle=GREEN; c.lineWidth=4; c.beginPath(); for(let i=0;i<=400;i++){ const v=i/40; i?c.lineTo(G.px(v),G.py(f(v))):c.moveTo(G.px(v),G.py(f(v))); } c.stroke();
+    if(revealed){ const fx=G.px(GMIN), fy=G.py(f(GMIN)); c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.moveTo(fx,fy); c.lineTo(fx,fy-60); c.stroke();
+      c.fillStyle=Y; c.beginPath(); c.moveTo(fx,fy-60); c.lineTo(fx+32,fy-50); c.lineTo(fx,fy-40); c.fill(); label(c,"lowest point",fx,fy+32,Y,15,"center"); }
+    // where the ball is drawn (hop between steps)
+    let bx=x, hop=0; if(anim){ const k=ease(anim.t); bx=lerp(anim.from,anim.to,k); hop=Math.sin(Math.PI*Math.min(1,anim.t))*(18+14*Math.abs(anim.to-anim.from)); }
+    const BX=G.px(bx), BY=G.py(f(bx))-14-hop;
+    // the fog: a clear circle around the ball, lifting when revealed
+    const r0=CLEAR+fog*1600, r1=FADE+fog*1700, fg=c.createRadialGradient(BX,BY+14,r0,BX,BY+14,r1);
+    fg.addColorStop(0,"rgba(13,13,15,0)"); fg.addColorStop(1,"rgba(13,13,15,1)"); c.fillStyle=fg; c.fillRect(0,0,G.W,G.H);
+    // your path (only once the fog is gone)
+    if(revealed){ c.strokeStyle=hexA(Y,.6); c.lineWidth=2; c.setLineDash([4,5]); c.beginPath(); path.forEach((v,i)=>{ const p=[G.px(v),G.py(f(v))-14]; i?c.lineTo(...p):c.moveTo(...p); }); c.stroke(); c.setLineDash([]);
+      path.forEach((v,i)=>{ if(i) dot(c,G.px(v),G.py(f(v))-14,5,Y); });
+      if(gd){ const n=gd.shown; c.strokeStyle=hexA(BLUE,.8); c.lineWidth=2; c.beginPath(); gd.slice(0,n).forEach((v,i)=>{ const p=[G.px(v),G.py(f(v))-14]; i?c.lineTo(...p):c.moveTo(...p); }); c.stroke();
+        gd.slice(0,n).forEach((v,i)=>dot(c,G.px(v),G.py(f(v))-14,i===n-1?12:5,i===n-1?BLUE:hexA(BLUE,.8),i===n-1?"#0d0d0f":null));
+        label(c,"gradient descent",G.px(gd[n-1]),G.py(f(gd[n-1]))+32,BLUE,15,"center"); } }
+    // slope under the ball (blue) and the downhill direction (green)
+    if(!anim&&!revealed){ const s=df(x), d=.55;
+      c.strokeStyle=BLUE; c.lineWidth=3; c.beginPath(); c.moveTo(G.px(x-d),G.py(f(x)-s*d)); c.lineTo(G.px(x+d),G.py(f(x)+s*d)); c.stroke();
+      if(Math.abs(s)>.05){ const dir=s>0?-1:1, y0=BY-34; c.strokeStyle=GREEN; c.fillStyle=GREEN; c.lineWidth=3; c.beginPath(); c.moveTo(BX,y0); c.lineTo(BX+dir*44,y0); c.stroke(); c.beginPath(); c.moveTo(BX+dir*54,y0); c.lineTo(BX+dir*42,y0-7); c.lineTo(BX+dir*42,y0+7); c.fill(); } }
+    dot(c,BX,BY,14,INK,"#0d0d0f");
+    if(gd){ const v=gd[gd.shown-1]; dot(c,G.px(v),G.py(f(v))-14,12,BLUE,"#0d0d0f"); } // gradient descent's ball on top of yours
+    // HUD
+    label(c,`steps left ${left} / ${STEPS}`,24,36,INK,17);
+    label(c,"step size",24,66,MUTE,15); SIZES.forEach((v,i)=>{ c.fillStyle=i<=size?Y:"#2e2e35"; c.beginPath(); c.roundRect(118+i*22,52,16,18,3); c.fill(); });
+    label(c,SIZES[size]+"",118+SIZES.length*22+8,66,Y,15);
+    if(!revealed){ const s=df(x); label(c,Math.abs(s)<.05?"slope: flat":`slope: downhill is to the ${s>0?"left":"right"}`,G.W-24,36,BLUE,16,"right"); } }
+  A.fog={ enter(){ start=1; reset(); },
+    step(){ if(!revealed){ anim=null; reveal(); return true; } return false; },
+    tick(dt,now){ if(anim){ anim.t+=dt/320; if(anim.t>=1) landed(); }
+      if(revealed&&fog<1) fog=Math.min(1,fog+dt/1400);
+      if(gdRun){ gdT+=dt; if(gdT>380){ gdT=0; gd.shown++; if(gd.shown>=gd.length){ gd.shown=gd.length; gdRun=false; const e=gd[gd.length-1];
+        status(Math.abs(e-GMIN)<.4?"Gradient descent found the lowest point from this start. Where you <b>start</b> matters."
+          :"Gradient descent got stuck in a valley too. It only feels the <b>slope</b>, just like you."); } } }
+      draw(now); } };
+})();
+
 /* ---------- gradient descent ---------- */
 (() => {
   const cv=$("gdCv"), f=w=>.05*w**4-.5*w*w+.3*w+2, df=w=>.2*w**3-w+.3, LR=.35; let w=-.6, n=0, trail=[], P;
