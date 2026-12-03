@@ -954,15 +954,17 @@
     </div>
   </section>
 
-  <!-- optimizer -->
+  <!-- optimizer: hot / cold game -->
   <section class="slide" data-id="optimizer">
-    <div class="two" style="grid-template-columns:1.15fr .85fr;gap:44px">
-      <figure class="vid rise" style="--i:1;aspect-ratio:16/9"><video src="{{IMG:hotcold.mp4}}" poster="{{IMG:hotcold.png}}" controls playsinline preload="metadata"></video><figcaption>Hot or cold?</figcaption></figure>
-      <div class="stack" style="gap:18px">
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:44px">
+      <div class="stage-box rise" style="--i:1;height:660px;cursor:pointer;touch-action:none"><canvas id="hcCv"></canvas><div class="cap" id="hcCap">clues heard: 0</div></div>
+      <div class="stack" style="gap:16px">
         <h2 class="rise" style="--i:0"><span class="n">WHICH WAY, HOW FAR?</span><span class="y">Optimizers</span></h2>
-        <p class="rise" style="--i:1">Optimizers are the algorithms that adjust the weights during training so the error goes down.</p>
-        <p class="rise" style="--i:2">They decide the <b class="y">direction</b> and <b class="y">size</b> of each update, and deal with problems like noisy feedback, slow progress, or getting stuck.</p>
-        <div class="callout rise" style="--i:3">Like the blindfolded player: the network can’t see the answer. It only hears <b>“warmer”</b> or <b>“colder”</b> (the error) and steps accordingly.</div>
+        <p class="rise" style="--i:1">A spot is hidden in the box. You can’t see it. You only hear <b>hot</b>, <b>warm</b>, <b>cold</b> or <b>freezing</b>. Find it!</p>
+        <p class="hint rise" style="--i:2">drag the circle (or hold W A S D) to move it</p>
+        <div class="row rise" style="--i:2"><button class="btn" id="hcNew">New spot</button><button class="btn" id="hcShow">Show the spot</button></div>
+        <div class="msg card pad rise" style="--i:3;height:84px" id="hcMsg"></div>
+        <div class="callout keyIdea" id="hcIdea">That’s training. The network can’t see the answer, only the <b>error</b> (hot or cold). <b class="y">Optimizers</b> are the algorithms that use it to pick the <b>direction</b> and <b>size</b> of each weight update.</div>
       </div>
     </div>
   </section>
