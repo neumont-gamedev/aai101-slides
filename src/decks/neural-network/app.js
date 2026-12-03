@@ -892,7 +892,9 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     else do goal=[rnd(40,W-40),rnd(40,H-40)]; while(hits(goal[0],goal[1],10)||Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.45);
     pop=null; clues=0; found=false; shown=false; sync(); }
   // walking over the spot does nothing: you only find it by calling (R) while standing on it
-  function say(now){ clues++; if(Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+8){ found=true; pop={t:now,z:-1}; } else pop={t:now,z:zone()}; sync(); }
+  // the word stays where it was called, so students can see where each clue came from
+  function say(now){ clues++; const z=Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+8?-1:zone(); if(z<0) found=true;
+    const [W]=size(), above=me[1]-R-22>40; pop={t:now,z,x:clamp(me[0],90,W-90),y:above?me[1]-R-22:me[1]+R+40,dir:above?-1:1}; sync(); }
   function move(dx,dy,now){ if(found) return; const [W,H]=size();
     // one axis at a time, so the circle slides along a box instead of sticking to it
     const nx=clamp(me[0]+dx,R+4,W-R-4); if(!hits(nx,me[1])) me[0]=nx;
@@ -915,8 +917,8 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     // one popup at a time, riding above the circle; a new clue replaces it with a little pop
     if(pop){ const life=pop.z<0?1e9:1800, k=(now-pop.t)/life; if(k>=1) pop=null; else {
       const [w,col]=pop.z<0?["Found it!",Y]:Z[pop.z], sc=1+.35*Math.max(0,1-(now-pop.t)/160), a=k<.6?1:1-(k-.6)/.4;
-      const up=12*ease(Math.min(1,(now-pop.t)/300)), ty=me[1]-R-22>40?me[1]-R-22-up:me[1]+R+40+up;
-      c.save(); c.globalAlpha=a; c.translate(clamp(me[0],90,W-90),ty); c.scale(sc,sc); c.font=`700 ${pop.z<0?36:30}px "Space Grotesk",sans-serif`; c.textAlign="center";
+      const ty=pop.y+pop.dir*12*ease(Math.min(1,(now-pop.t)/300));
+      c.save(); c.globalAlpha=a; c.translate(pop.x,ty); c.scale(sc,sc); c.font=`700 ${pop.z<0?36:30}px "Space Grotesk",sans-serif`; c.textAlign="center";
       c.lineWidth=7; c.strokeStyle="#0d0d0f"; c.strokeText(w,0,0); c.fillStyle=col; c.fillText(w,0,0); c.restore(); } } }
   A.optimizer={ enter(){ keys.clear(); fitCanvas(cv); reset(true); },
     step(){ if(!found&&!shown){ shown=true; sync(); return true; } return false; },
