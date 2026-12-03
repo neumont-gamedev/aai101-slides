@@ -895,18 +895,17 @@
     </div>
   </section>
 
-  <!-- error landscape: walk the ball to the lowest point -->
-  <section class="slide" data-id="landscape">
-    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+  <!-- train → validate → adjust → train again -->
+  <section class="slide" data-id="loop">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
       <div class="stack" style="gap:16px">
-        <h2 class="rise" style="--i:0"><span class="n">NOT A STRAIGHT SHOT</span>The error <span class="y">landscape</span></h2>
-        <p class="rise" style="--i:1">Every spot on this ground is one choice of <b>two weights</b>. The <b>height</b> is the error for those weights.</p>
-        <p class="rise" style="--i:2">Training wants the <b class="y">lowest point</b>, but hills and valleys are in the way, so the model has to <b>search</b>.</p>
-        <p class="hint rise" style="--i:3">W A S D to move the ball</p>
-        <div class="msg card pad rise" style="--i:3;height:118px" id="lsMsg"></div>
-        <div class="callout keyIdea" id="lsIdea">A real network has <b>millions</b> of weights, so its landscape has millions of directions. It can’t see the map, only the <b class="y">slope</b> under its feet, so it searches one step at a time.</div>
+        <h2 class="rise" style="--i:0"><span class="n">AFTER TRAINING</span>Train, check, <span class="y">adjust</span></h2>
+        <p class="rise" style="--i:1">Training finds the weights, but how well it works also depends on <b>settings we choose</b>. So we check it on <b class="y">validation data</b>, adjust, and train again.</p>
+        <div class="row rise" style="--i:2"><button class="btn on" id="lpBtn" style="min-width:200px">Train ▶</button><button class="btn" id="lpReset">Reset</button></div>
+        <div class="msg card pad rise" style="--i:3;height:118px" id="lpMsg"></div>
+        <div class="callout keyIdea" id="lpIdea">Training learns the <b>parameters</b> (weights and biases). <b class="y">You</b> choose the settings, check, and repeat. Those settings are <b class="y">hyperparameters</b>.</div>
       </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lsCv"></canvas><canvas id="lsMap" style="inset:16px 16px auto auto;width:170px;height:170px"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lpCv"></canvas><div class="cap" style="left:auto;right:18px;bottom:10px">a simplified illustration</div></div>
     </div>
   </section>
 
@@ -1040,6 +1039,21 @@
     </div>
   </section>
 
+  <!-- error landscape: walk the ball to the lowest point -->
+  <section class="slide" data-id="landscape">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">NOT A STRAIGHT SHOT</span>The error <span class="y">landscape</span></h2>
+        <p class="rise" style="--i:1">Every spot on this ground is one choice of <b>two weights</b>. The <b>height</b> is the error for those weights.</p>
+        <p class="rise" style="--i:2">Training wants the <b class="y">lowest point</b>, but hills and valleys are in the way, so the model has to <b>search</b>.</p>
+        <p class="hint rise" style="--i:3">W A S D to move the ball</p>
+        <div class="msg card pad rise" style="--i:3;height:118px" id="lsMsg"></div>
+        <div class="callout keyIdea" id="lsIdea">A real network has <b>millions</b> of weights, so its landscape has millions of directions. It can’t see the map, only the <b class="y">slope</b> under its feet, so it searches one step at a time.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lsCv"></canvas><canvas id="lsMap" style="inset:16px 16px auto auto;width:170px;height:170px"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+    </div>
+  </section>
+
   <!-- learning rate -->
   <section class="slide" data-id="lr">
     <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
@@ -1080,7 +1094,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 3, 12:59 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 3, 1:28 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -1189,7 +1203,7 @@ function netBg(id,sizes=[5,7,7,7,4]){
   };
 }
 A.title=netBg("bgNN"); A.network=netBg("bgNet",[3,6,6,2]); A.recap=netBg("bgRecap");
-$("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling","perceptron","step function","linear vs. non-linear","activation function","ReLU · sigmoid · tanh","neural network","input · hidden · output layers","one-hot encoding","word embedding","fully connected","forward pass","backpropagation","error landscape · local minimum","hyperparameters","epoch","batch size","optimizer","gradient descent","learning rate"]
+$("rcChips").innerHTML=["neuron","input","weight","bias","parameters","scaling","perceptron","step function","linear vs. non-linear","activation function","ReLU · sigmoid · tanh","neural network","input · hidden · output layers","one-hot encoding","word embedding","fully connected","forward pass","backpropagation","train → validate → adjust","validation data","hyperparameters","epoch","batch size","optimizer","gradient descent","error landscape · local minimum","learning rate"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL ---------- */
@@ -1882,6 +1896,89 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
       label(c,"NETWORK",nx,ny-128,INK,15,"center"); label(c,phase>0?"backprop: adjust weights":"",nx,ny+142,AMBER,15,"center");
       label(c,"one batch → predict → error → backprop → update",W/2,H-30,MUTE,15,"center"); }
   };
+})();
+
+/* ---------- train → validate → adjust → train again (three rounds, driven by (k, anim) so skip and back are easy) ---------- */
+(() => {
+  const cv=$("lpCv");
+  // actions in order; k = how many are done
+  const ACT=["train","val","adj","train","val","adj","train","val"];
+  const SCORE=[71,84,90];
+  // hyperparameters per round; CH[r] = which row changed going into round r
+  const HP=[{lr:"0.1",ep:"5",hl:"1"},{lr:"0.01",ep:"5",hl:"1"},{lr:"0.01",ep:"20",hl:"1"}], CH=[null,"lr","ep"];
+  const ROWS=[["lr","learning rate"],["ep","epochs"],["hl","hidden layers"]];
+  const DUR={train:1700,val:1300,adj:1000};
+  let k=0, anim=null;
+  const count=(name,n=k)=>ACT.slice(0,n).filter(a=>a===name).length;
+  function label2(){ if(k>=ACT.length) return "Done ✓"; const a=ACT[k]; return a==="train"?(count("train")?"Train again ▶":"Train ▶"):a==="val"?"Validate ▶":"Adjust ▶"; }
+  function text(){ const r=count("train"), v=count("val");
+    if(anim) return anim.a==="train"?`Round ${count("train")+1}: training… backpropagation is adjusting the <b>weights</b>.`:anim.a==="val"?"Checking the model on <b>validation data</b> it never trained on…":"Changing one <b>setting</b>…";
+    if(k===0) return "Round 1. Press <b>Train ▶</b>: the training data goes into the model, and it learns its weights.";
+    const last=ACT[k-1];
+    if(last==="train") return "Trained! But how good is it? Press <b>Validate ▶</b> to test it on data it has <b>never seen</b>.";
+    if(last==="val"&&k<ACT.length) return `Validation score: <b>${SCORE[v-1]}%</b>${v>1?` (was ${SCORE[v-2]}%)`:""}. Can we do better? Press <b>Adjust ▶</b> to change a setting.`;
+    if(last==="adj") return r===1?"Lower <b>learning rate</b>: smaller, more careful steps. Now train the model <b>again</b>.":"More <b>epochs</b>: it sees the training data 20 times instead of 5. Train <b>again</b>.";
+    return `Validation score: <b>${SCORE[2]}%</b>. Train → validate → adjust, repeated. Real projects try many settings and keep the best.`; }
+  function sync(){ const b=$("lpBtn"); b.textContent=label2(); b.classList.toggle("on",k<ACT.length); $("lpMsg").innerHTML=text(); $("lpIdea").classList.toggle("on",k>=ACT.length&&!anim); }
+  function go(){ if(anim){ k++; anim=null; sync(); return true; } if(k>=ACT.length) return false; anim={a:ACT[k],t:0}; sync(); return true; }
+  function back(){ if(anim){ anim=null; sync(); return true; } if(k>0){ k--; sync(); return true; } return false; }
+  $("lpBtn").onclick=e=>{ if(k<ACT.length||anim) go(); e.currentTarget.blur(); };
+  $("lpReset").onclick=e=>{ k=0; anim=null; sync(); e.currentTarget.blur(); };
+  function arrow(c,x1,y1,x2,y2,col,w=3,lab,lx,ly,glow=0){ c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w+glow*3; c.globalAlpha=.55+.45*Math.max(glow,.6);
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); const an=Math.atan2(y2-y1,x2-x1);
+    c.beginPath(); c.moveTo(x2+Math.cos(an)*4,y2+Math.sin(an)*4); c.lineTo(x2-Math.cos(an-.45)*14,y2-Math.sin(an-.45)*14); c.lineTo(x2-Math.cos(an+.45)*14,y2-Math.sin(an+.45)*14); c.fill(); c.globalAlpha=1;
+    if(lab) label(c,lab,lx,ly,col,15,"center"); }
+  function box(c,x,y,w,h,edge,fill="#1c1c20"){ c.fillStyle=fill; c.strokeStyle=edge; c.lineWidth=2.5; c.beginPath(); c.roundRect(x,y,w,h,14); c.fill(); c.stroke(); }
+  function gear(c,x,y,r,ang,col){ c.save(); c.translate(x,y); c.rotate(ang); c.fillStyle=col; c.beginPath();
+    for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, rr=i%2?r:r*1.3; c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } c.closePath(); c.fill(); c.fillStyle="#1c1c20"; c.beginPath(); c.arc(0,0,r*.45,0,7); c.fill(); c.restore(); }
+  function draw(now){ const c=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; c.clearRect(0,0,W,H);
+    const p=anim?clamp(anim.t/DUR[anim.a],0,1):0, a=anim&&anim.a, next=k<ACT.length?ACT[k]:null;
+    const rTrain=count("train"), rVal=count("val"), rAdj=count("adj");
+    const TD={x:W*.04,y:70,w:W*.25,h:150}, M={x:W*.385,y:58,w:W*.23,h:174}, V={x:W*.71,y:70,w:W*.25,h:150};
+    const AJ={x:W*.06,y:312,w:W*.42,h:160}, SC={x:W*.6,y:330,w:W*.3,h:116};
+    // training data
+    label(c,"TRAINING DATA",TD.x+TD.w/2,TD.y-14,BLUE,15,"center"); box(c,TD.x,TD.y,TD.w,TD.h,(a==="train"||(!anim&&next==="train"))?BLUE:LINE);
+    const tdot=i=>[TD.x+28+(i%5)*((TD.w-56)/4),TD.y+30+((i/5)|0)*45];
+    for(let i=0;i<15;i++){ const [x,y]=tdot(i); dot(c,x,y,8,hexA(BLUE,a==="train"?.35:1)); }
+    // validation data
+    label(c,"VALIDATION DATA · held back",V.x+V.w/2,V.y-14,Y,15,"center"); box(c,V.x,V.y,V.w,V.h,(a==="val"||(!anim&&next==="val"))?Y:LINE);
+    const vdot=i=>[V.x+36+(i%3)*((V.w-72)/2),V.y+32+((i/3)|0)*43];
+    for(let i=0;i<9;i++){ const [x,y]=vdot(i); dot(c,x,y,8,hexA(Y,a==="val"?.35:1)); }
+    // the model
+    const busy=a==="train"||a==="val"; label(c,`MODEL${rTrain||a==="train"?` · round ${Math.min(3,rTrain+(a==="train"?1:0))}`:""}`,M.x+M.w/2,M.y-14,INK,15,"center");
+    box(c,M.x,M.y,M.w,M.h,a==="train"?AMBER:a==="val"?Y:LINE);
+    const P=netPos([3,4,2],M.x+38,M.x+M.w-38,M.y+40,M.y+M.h-40,36);
+    for(let l=0;l<2;l++) P[l].forEach(q=>P[l+1].forEach(r=>{ c.strokeStyle=a==="train"?hexA(AMBER,.4+.3*Math.sin(now/90+q[1])):"rgba(255,255,255,.18)"; c.lineWidth=1.3; c.beginPath(); c.moveTo(q[0],q[1]); c.lineTo(r[0],r[1]); c.stroke(); }));
+    P.forEach((L,l)=>L.forEach(([x,y])=>dot(c,x,y,7,"#16161a",layerCol(l,3))));
+    if(busy) gear(c,M.x+M.w-22,M.y+22,11,now/220,a==="train"?AMBER:Y);
+    // flying data
+    if(a==="train") for(let i=0;i<15;i++){ const s=clamp((p*1.5-i/15*.5),0,1); if(s<=0||s>=1) continue; const [x,y]=tdot(i), tx=M.x+30, ty=M.y+M.h/2; dot(c,lerp(x,tx,ease(s)),lerp(y,ty,ease(s))-Math.sin(Math.PI*s)*30,8,BLUE); }
+    if(a==="val") for(let i=0;i<9;i++){ const s=clamp((p*1.5-i/9*.5),0,1); if(s<=0||s>=1) continue; const [x,y]=vdot(i), tx=M.x+M.w-30, ty=M.y+M.h/2; dot(c,lerp(x,tx,ease(s)),lerp(y,ty,ease(s))-Math.sin(Math.PI*s)*30,8,Y); }
+    // arrows of the loop
+    arrow(c,TD.x+TD.w+8,TD.y+TD.h/2,M.x-8,TD.y+TD.h/2,BLUE,3,"1 train",(TD.x+TD.w+M.x)/2,TD.y+TD.h/2-14,a==="train"?1:0);
+    arrow(c,V.x-8,V.y+V.h/2,M.x+M.w+8,V.y+V.h/2,Y,3,"2 check",(V.x+M.x+M.w)/2,V.y+V.h/2-14,a==="val"?1:0);
+    arrow(c,M.x+M.w*.75,M.y+M.h+8,SC.x+SC.w*.3,SC.y-8,Y,3,"",0,0,a==="val"?1:0);
+    arrow(c,SC.x-8,SC.y+SC.h/2,AJ.x+AJ.w+8,SC.y+SC.h/2,MUTE,3,"3 adjust",(SC.x+AJ.x+AJ.w)/2,SC.y+SC.h/2-14,a==="adj"?1:0);
+    arrow(c,AJ.x+AJ.w*.7,AJ.y-8,M.x+M.w*.25,M.y+M.h+8,GREEN,3,"4 train again",AJ.x+AJ.w*.42,AJ.y-28,(!anim&&next==="train"&&rTrain>0)?1:a==="adj"?p:0);
+    // score
+    const shownV=rVal+(a==="val"&&p>.75?1:0), sc=shownV?SCORE[shownV-1]:null;
+    box(c,SC.x,SC.y,SC.w,SC.h,sc!=null&&(a==="val"||(!anim&&ACT[k-1]==="val"))?Y:LINE);
+    label(c,"VALIDATION SCORE",SC.x+SC.w/2,SC.y+28,MUTE,14,"center");
+    c.font='700 44px "Space Grotesk",sans-serif'; c.textAlign="center"; c.fillStyle=sc!=null?Y:"#3a3a42"; c.fillText(sc!=null?sc+"%":"—",SC.x+SC.w/2,SC.y+86); c.textAlign="left";
+    // hyperparameters panel
+    const rp=rAdj+(a==="adj"&&p>.5?1:0), hp=HP[rp], ch=CH[rp];
+    box(c,AJ.x,AJ.y,AJ.w,AJ.h,a==="adj"||(!anim&&next==="adj")?INK:LINE); label(c,"HYPERPARAMETERS · you choose",AJ.x+22,AJ.y+28,MUTE,14);
+    ROWS.forEach(([key,name],i)=>{ const y=AJ.y+66+i*38, hot=ch===key&&(a==="adj"||(!anim&&next==="train"&&k>0&&ACT[k-1]==="adj"));
+      if(hot){ c.fillStyle=hexA(Y,.12); c.fillRect(AJ.x+8,y-22,AJ.w-16,32); }
+      label(c,name,AJ.x+22,y,hot?Y:INK,17); label(c,hp[key],AJ.x+AJ.w-22,y,hot?Y:INK,17,"right"); });
+    // validation score per round
+    const CB={x:W*.1,y:H-168,w:W*.8,h:88}; label(c,"validation score by round",CB.x,CB.y-14,MUTE,14);
+    c.strokeStyle=LINE; c.lineWidth=2; c.beginPath(); c.moveTo(CB.x,CB.y+CB.h); c.lineTo(CB.x+CB.w,CB.y+CB.h); c.stroke();
+    for(let i=0;i<3;i++){ const bw=CB.w/3*.45, bx=CB.x+CB.w/3*(i+.5)-bw/2, done=i<shownV, grow=a==="val"&&i===rVal?clamp((p-.75)/.25,0,1):done?1:0;
+      const bh=(SCORE[i]-50)/50*CB.h*grow; c.fillStyle=i===shownV-1?Y:hexA(Y,.45); c.fillRect(bx,CB.y+CB.h-bh,bw,bh);
+      label(c,`round ${i+1}`,bx+bw/2,CB.y+CB.h+22,MUTE,14,"center"); if(grow>=1) label(c,SCORE[i]+"%",bx+bw/2,CB.y+CB.h-bh-8,INK,15,"center"); } }
+  A.loop={ enter(dir){ k=dir<0?ACT.length:0; anim=null; sync(); }, step:go, back,
+    tick(dt,now){ if(anim){ anim.t+=dt; if(anim.t>=DUR[anim.a]){ k++; anim=null; sync(); } } draw(now); } };
 })();
 
 /* ---------- error landscape: walk the ball (two weights) down to the lowest error ---------- */

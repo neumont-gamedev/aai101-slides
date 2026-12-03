@@ -894,18 +894,17 @@
     </div>
   </section>
 
-  <!-- error landscape: walk the ball to the lowest point -->
-  <section class="slide" data-id="landscape">
-    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+  <!-- train → validate → adjust → train again -->
+  <section class="slide" data-id="loop">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:40px">
       <div class="stack" style="gap:16px">
-        <h2 class="rise" style="--i:0"><span class="n">NOT A STRAIGHT SHOT</span>The error <span class="y">landscape</span></h2>
-        <p class="rise" style="--i:1">Every spot on this ground is one choice of <b>two weights</b>. The <b>height</b> is the error for those weights.</p>
-        <p class="rise" style="--i:2">Training wants the <b class="y">lowest point</b>, but hills and valleys are in the way, so the model has to <b>search</b>.</p>
-        <p class="hint rise" style="--i:3">W A S D to move the ball</p>
-        <div class="msg card pad rise" style="--i:3;height:118px" id="lsMsg"></div>
-        <div class="callout keyIdea" id="lsIdea">A real network has <b>millions</b> of weights, so its landscape has millions of directions. It can’t see the map, only the <b class="y">slope</b> under its feet, so it searches one step at a time.</div>
+        <h2 class="rise" style="--i:0"><span class="n">AFTER TRAINING</span>Train, check, <span class="y">adjust</span></h2>
+        <p class="rise" style="--i:1">Training finds the weights, but how well it works also depends on <b>settings we choose</b>. So we check it on <b class="y">validation data</b>, adjust, and train again.</p>
+        <div class="row rise" style="--i:2"><button class="btn on" id="lpBtn" style="min-width:200px">Train ▶</button><button class="btn" id="lpReset">Reset</button></div>
+        <div class="msg card pad rise" style="--i:3;height:118px" id="lpMsg"></div>
+        <div class="callout keyIdea" id="lpIdea">Training learns the <b>parameters</b> (weights and biases). <b class="y">You</b> choose the settings, check, and repeat. Those settings are <b class="y">hyperparameters</b>.</div>
       </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lsCv"></canvas><canvas id="lsMap" style="inset:16px 16px auto auto;width:170px;height:170px"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lpCv"></canvas><div class="cap" style="left:auto;right:18px;bottom:10px">a simplified illustration</div></div>
     </div>
   </section>
 
@@ -1036,6 +1035,21 @@
       <div class="word rise" style="--i:1">gra·di·ent <span>de·scent</span></div>
       <div class="meta rise" style="--i:2"><i>noun</i></div>
       <div class="def rise" style="--i:3">An algorithm that minimizes a model’s loss by calculating the <b>gradient of the error</b> for each parameter and moving the parameters in the direction that <b>reduces the error</b>.</div>
+    </div>
+  </section>
+
+  <!-- error landscape: walk the ball to the lowest point -->
+  <section class="slide" data-id="landscape">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">NOT A STRAIGHT SHOT</span>The error <span class="y">landscape</span></h2>
+        <p class="rise" style="--i:1">Every spot on this ground is one choice of <b>two weights</b>. The <b>height</b> is the error for those weights.</p>
+        <p class="rise" style="--i:2">Training wants the <b class="y">lowest point</b>, but hills and valleys are in the way, so the model has to <b>search</b>.</p>
+        <p class="hint rise" style="--i:3">W A S D to move the ball</p>
+        <div class="msg card pad rise" style="--i:3;height:118px" id="lsMsg"></div>
+        <div class="callout keyIdea" id="lsIdea">A real network has <b>millions</b> of weights, so its landscape has millions of directions. It can’t see the map, only the <b class="y">slope</b> under its feet, so it searches one step at a time.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lsCv"></canvas><canvas id="lsMap" style="inset:16px 16px auto auto;width:170px;height:170px"></canvas><div class="cap">height = error · a simplified illustration</div></div>
     </div>
   </section>
 
