@@ -1002,12 +1002,13 @@
         <h2 class="rise" style="--i:0"><span class="n">THE MOST COMMON OPTIMIZER</span>Gradient <span class="y">descent</span></h2>
         <p class="rise" style="--i:1">Gradient descent feels the <b class="y">slope</b> of the error where it stands, then steps <b>downhill</b>. It can’t see the whole landscape.</p>
         <p class="rise" style="--i:2">You’re in the fog too. Get the error as low as you can in <b>15 steps</b>.</p>
-        <p class="hint rise" style="--i:3">A / D step left or right · W / S bigger or smaller steps</p>
-        <div class="row rise" style="--i:3"><button class="btn" id="fgNew">New start</button><button class="btn on" id="fgGd" style="opacity:0;pointer-events:none;transition:opacity .4s">Let gradient descent try</button></div>
-        <div class="msg card pad rise" style="--i:4;height:118px" id="fgMsg"></div>
         <div class="callout keyIdea" id="fgIdea">That’s gradient descent: feel the <b>slope</b>, step <b>downhill</b>, repeat. It can’t see past the fog either, so it can stop in a valley that <b class="y">isn’t the lowest</b>.</div>
       </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="fgCv"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+      <div class="stack" style="gap:14px">
+        <div class="stage-box rise" style="--i:2;height:476px"><canvas id="fgCv"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+        <div class="row rise" style="--i:3"><span class="hint">A / D step · W / S step size</span><button class="btn" id="fgNew" style="margin-left:auto">New start</button><button class="btn on" id="fgGd" style="opacity:0;pointer-events:none;transition:opacity .4s">Let gradient descent try</button></div>
+        <div class="msg card pad rise" style="--i:4;height:118px" id="fgMsg"></div>
+      </div>
     </div>
   </section>
 

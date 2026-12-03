@@ -891,9 +891,9 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     $("hcMsg").innerHTML=found?`<b>Found it</b> after ${clues} clue${clues===1?"":"s"}! Each clue told you a little about which way to go.`
       :shown?"There it was. Press <b>New spot</b> to play again.":"A spot is hidden in the room. Move with <b>W A S D</b> and press <b>R</b> to ask: hot or cold?";
     $("hcIdea").classList.toggle("on",found||shown); }
-  function reset(first){ const [W,H]=size(); me=[W*.14,H*.86];
-    if(first) goal=[W*.7,H*.18]; // same spot every class: behind the boxes
-    else do goal=[rnd(40,W-40),rnd(40,H-40)]; while(hits(goal[0],goal[1],10)||Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.45);
+  function reset(){ const [W,H]=size(); me=[W*.14,H*.86];
+    // a new random spot every time: never inside a box, never close to the start
+    do goal=[rnd(40,W-40),rnd(40,H-40)]; while(hits(goal[0],goal[1],10)||Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.3);
     pop=null; clues=0; found=false; shown=false; sync(); }
   // walking over the spot does nothing: you only find it by calling (R) while standing on it
   // the word stays where it was called, so students can see where each clue came from
@@ -911,7 +911,7 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     else if(k==="r"&&!e.repeat&&!found&&!shown){ say(performance.now()); e.preventDefault(); } });
   addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
   addEventListener("blur",()=>keys.clear());
-  $("hcNew").onclick=e=>{ reset(false); e.currentTarget.blur(); };
+  $("hcNew").onclick=e=>{ reset(); e.currentTarget.blur(); };
   function draw(now){ const c=ctxOf(cv), [W,H]=size(); c.clearRect(0,0,W,H);
     c.strokeStyle="rgba(255,255,255,.04)"; c.lineWidth=1; for(let x=40;x<W;x+=40){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); } for(let y=40;y<H;y+=40){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
     for(const [x,y,w,h] of boxes()){ c.fillStyle="#24242a"; c.strokeStyle="#3a3a42"; c.lineWidth=2; c.beginPath(); c.roundRect(x,y,w,h,6); c.fill(); c.stroke();
@@ -926,7 +926,7 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
       const ty=pop.y+pop.dir*12*ease(Math.min(1,(now-pop.t)/300));
       c.save(); c.globalAlpha=a; c.translate(pop.x,ty); c.scale(sc,sc); c.font=`700 ${pop.z<0?36:30}px "Space Grotesk",sans-serif`; c.textAlign="center";
       c.lineWidth=7; c.strokeStyle="#0d0d0f"; c.strokeText(w,0,0); c.fillStyle=col; c.fillText(w,0,0); c.restore(); } } }
-  A.optimizer={ enter(){ keys.clear(); fitCanvas(cv); reset(true); },
+  A.optimizer={ enter(){ keys.clear(); fitCanvas(cv); reset(); },
     step(){ if(!found&&!shown){ shown=true; sync(); return true; } return false; },
     tick(dt,now){ const s=SPEED*dt/1000, kx=(keys.has("d")?1:0)-(keys.has("a")?1:0), ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
       if(kx||ky){ const n=Math.hypot(kx,ky); move(kx/n*s,ky/n*s,now); }
