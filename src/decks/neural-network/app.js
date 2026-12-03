@@ -817,12 +817,13 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     if(first) goal=[W*.7,H*.18]; // same spot every class: behind the boxes
     else do goal=[rnd(40,W-40),rnd(40,H-40)]; while(hits(goal[0],goal[1],10)||Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.45);
     pop=null; clues=0; found=false; shown=false; sync(); }
-  function say(now){ pop={t:now,z:zone()}; clues++; sync(); }
+  // walking over the spot does nothing: you only find it by calling (R) while standing on it
+  function say(now){ clues++; if(Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+8){ found=true; pop={t:now,z:-1}; } else pop={t:now,z:zone()}; sync(); }
   function move(dx,dy,now){ if(found) return; const [W,H]=size();
     // one axis at a time, so the circle slides along a box instead of sticking to it
     const nx=clamp(me[0]+dx,R+4,W-R-4); if(!hits(nx,me[1])) me[0]=nx;
     const ny=clamp(me[1]+dy,R+4,H-R-4); if(!hits(me[0],ny)) me[1]=ny;
-    if(Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+6){ found=true; pop={t:now,z:-1}; sync(); } }
+  }
   addEventListener("keydown",e=>{ if(!active()||e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key.toLowerCase();
     if(k.length===1&&"wasd".includes(k)){ keys.add(k); e.preventDefault(); }
     else if(k==="r"&&!e.repeat&&!found&&!shown){ say(performance.now()); e.preventDefault(); } });
