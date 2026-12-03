@@ -894,6 +894,21 @@
     </div>
   </section>
 
+  <!-- error landscape: walk the ball to the lowest point -->
+  <section class="slide" data-id="landscape">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">NOT A STRAIGHT SHOT</span>The error <span class="y">landscape</span></h2>
+        <p class="rise" style="--i:1">Every spot on this ground is one choice of <b>two weights</b>. The <b>height</b> is the error for those weights.</p>
+        <p class="rise" style="--i:2">Training wants the <b class="y">lowest point</b>, but hills and valleys are in the way, so the model has to <b>search</b>.</p>
+        <p class="hint rise" style="--i:3">W A S D to move the ball</p>
+        <div class="msg card pad rise" style="--i:3;height:118px" id="lsMsg"></div>
+        <div class="callout keyIdea" id="lsIdea">A real network has <b>millions</b> of weights, so its landscape has millions of directions. It can’t see the map, only the <b class="y">slope</b> under its feet, so it searches one step at a time.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="lsCv"></canvas><canvas id="lsMap" style="inset:16px 16px auto auto;width:170px;height:170px"></canvas><div class="cap">height = error · a simplified illustration</div></div>
+    </div>
+  </section>
+
   <!-- hyperparameters -->
   <section class="slide" data-id="hyper">
     <h2 class="rise" style="--i:0"><span class="n">SETTINGS WE CHOOSE</span><span class="y">Hyper</span>parameters</h2>
