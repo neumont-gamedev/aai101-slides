@@ -848,6 +848,10 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     if(found){ const p=.5+.5*Math.sin(now/260); c.fillStyle=hexA(Y,.2+.15*p); c.beginPath(); c.arc(bx,by-12,26+6*p,0,7); c.fill(); }
     c.fillStyle="rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(bx,by,14,6,0,0,7); c.fill();
     dot(c,bx,by-12,13,INK,"#0d0d0f");
+    // the error right next to the ball, on a dark pill so it reads on any color
+    c.font='600 18px "JetBrains Mono",monospace'; c.textAlign="left";
+    const et=f(...me).toFixed(2), tw=c.measureText(et).width, tx=bx+22+tw+16>G.W?bx-22-tw-16:bx+22;
+    c.fillStyle="rgba(13,13,15,.85)"; c.beginPath(); c.roundRect(tx,by-26,tw+16,28,8); c.fill(); c.fillStyle=found?Y:INK; c.fillText(et,tx+8,by-6);
     // top view, turned to match the 3D view so W is "up" in both
     if(!mapCache||mapCache.w!==mp.width) buildMap(); const m=mp.getContext("2d"); m.setTransform(1,0,0,1,0,0); m.clearRect(0,0,mp.width,mp.height); m.putImageData(mapCache.img,0,0);
     const k=mp._k||1, ms=mp.offsetWidth/2.95, mc=mp.offsetWidth/2; m.setTransform(k,0,0,k,0,0);
