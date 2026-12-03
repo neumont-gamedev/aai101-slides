@@ -876,7 +876,7 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
 
 /* ---------- optimizer: hot / cold game (only the error is heard, never the answer) ---------- */
 (() => {
-  const cv=$("hcCv"), R=22, SPEED=300;
+  const cv=$("hcCv"), R=22, SPEED=300, FOUND=52; // calling R within FOUND px of the spot finds it
   // [word, color, max distance in px]
   const Z=[["Hot!",RED,85],["Warm",AMBER,190],["Cold",BLUE,330],["Freezing","#d7eeff",1e9]];
   // boxes in the room, as fractions of the room [x, y, w, h]; the first spot hides behind them
@@ -897,8 +897,10 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     pop=null; clues=0; found=false; shown=false; sync(); }
   // walking over the spot does nothing: you only find it by calling (R) while standing on it
   // the word stays where it was called, so students can see where each clue came from
-  function say(now){ clues++; const z=Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+8?-1:zone(); if(z<0) found=true;
-    const [W]=size(), above=me[1]-R-22>40; pop={t:now,z,x:clamp(me[0],90,W-90),y:above?me[1]-R-22:me[1]+R+40,dir:above?-1:1}; sync(); }
+  function say(now){ clues++; const z=Math.hypot(me[0]-goal[0],me[1]-goal[1])<FOUND?-1:zone(); if(z<0) found=true;
+    const [W]=size();
+    if(z<0){ const up=Math.min(me[1],goal[1])-FOUND-14>40; pop={t:now,z,x:clamp(goal[0],100,W-100),y:up?Math.min(me[1],goal[1])-FOUND-14:Math.max(me[1],goal[1])+FOUND+34,dir:up?-1:1}; }
+    else { const above=me[1]-R-22>40; pop={t:now,z,x:clamp(me[0],90,W-90),y:above?me[1]-R-22:me[1]+R+40,dir:above?-1:1}; } sync(); }
   function move(dx,dy,now){ if(found) return; const [W,H]=size();
     // one axis at a time, so the circle slides along a box instead of sticking to it
     const nx=clamp(me[0]+dx,R+4,W-R-4); if(!hits(nx,me[1])) me[0]=nx;
@@ -914,7 +916,7 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
     c.strokeStyle="rgba(255,255,255,.04)"; c.lineWidth=1; for(let x=40;x<W;x+=40){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); } for(let y=40;y<H;y+=40){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
     for(const [x,y,w,h] of boxes()){ c.fillStyle="#24242a"; c.strokeStyle="#3a3a42"; c.lineWidth=2; c.beginPath(); c.roundRect(x,y,w,h,6); c.fill(); c.stroke();
       c.strokeStyle="rgba(255,255,255,.06)"; c.beginPath(); c.moveTo(x+6,y+6); c.lineTo(x+w-6,y+h-6); c.moveTo(x+w-6,y+6); c.lineTo(x+6,y+h-6); c.stroke(); }
-    if(found||shown){ const p=.5+.5*Math.sin(now/260); c.strokeStyle=hexA(Y,.35+.4*p); c.lineWidth=3; c.beginPath(); c.arc(goal[0],goal[1],R+10+8*p,0,7); c.stroke();
+    if(found||shown){ const p=.5+.5*Math.sin(now/260); c.strokeStyle=hexA(Y,.35+.4*p); c.lineWidth=3; c.beginPath(); c.arc(goal[0],goal[1],FOUND-4+6*p,0,7); c.stroke();
       c.strokeStyle=Y; c.lineWidth=4; c.beginPath(); c.moveTo(goal[0]-12,goal[1]-12); c.lineTo(goal[0]+12,goal[1]+12); c.moveTo(goal[0]+12,goal[1]-12); c.lineTo(goal[0]-12,goal[1]+12); c.stroke(); }
     if(found){ c.fillStyle=hexA(Y,.18); c.beginPath(); c.arc(me[0],me[1],R+18,0,7); c.fill(); }
     dot(c,me[0],me[1],R,Y,"#0d0d0f"); dot(c,me[0]-7,me[1]-4,3,"#0d0d0f"); dot(c,me[0]+7,me[1]-4,3,"#0d0d0f");
