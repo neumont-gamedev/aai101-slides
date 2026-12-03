@@ -798,52 +798,55 @@ function edgeStyle(e,w,scale=1){ e.el.setAttribute("stroke",w>=0?GREEN:RED); e.e
 
 /* ---------- optimizer: hot / cold game (only the error is heard, never the answer) ---------- */
 (() => {
-  const cv=$("hcCv"), R=22, SPEED=420;
+  const cv=$("hcCv"), R=22, SPEED=300;
   // [word, color, max distance in px]
   const Z=[["Hot!",RED,85],["Warm",AMBER,190],["Cold",BLUE,330],["Freezing","#d7eeff",1e9]];
-  let me, goal, aim=null, keys=new Set(), pop=null, walked=0, clues=0, lastPop=0, lastZone=-1, found=false, shown=false;
+  // boxes in the room, as fractions of the room [x, y, w, h]; the first spot hides behind them
+  const BOX=[[.28,0,.08,.45],[.5,.36,.35,.09],[.12,.24,.12,.08],[.55,.62,.1,.26],[.78,.6,.12,.1],[.3,.72,.1,.1]];
+  let me, goal, keys=new Set(), pop=null, clues=0, found=false, shown=false;
   const active=()=>slides[cur]&&slides[cur].dataset.id==="optimizer";
   const size=()=>[cv.offsetWidth,cv.offsetHeight];
+  const boxes=()=>{ const [W,H]=size(); return BOX.map(([x,y,w,h])=>[x*W,y*H,w*W,h*H]); };
+  const hits=(px,py,pad=0)=>boxes().some(([x,y,w,h])=>{ const cx=clamp(px,x,x+w), cy=clamp(py,y,y+h); return Math.hypot(px-cx,py-cy)<R+pad; });
   const zone=()=>{ const d=Math.hypot(me[0]-goal[0],me[1]-goal[1]); return Z.findIndex(z=>d<z[2]); };
   function sync(){ $("hcCap").textContent=`clues heard: ${clues}`;
-    $("hcMsg").innerHTML=found?`<b>Found it</b> after ${clues} clues! Every clue told you a little about which way to go.`
-      :shown?"There it was. Press <b>New spot</b> to play again.":"Move around and listen. Which way gets <b>warmer</b>?";
+    $("hcMsg").innerHTML=found?`<b>Found it</b> after ${clues} clue${clues===1?"":"s"}! Each clue told you a little about which way to go.`
+      :shown?"There it was. Press <b>New spot</b> to play again.":"A spot is hidden in the room. Move with <b>W A S D</b> and press <b>R</b> to ask: hot or cold?";
     $("hcIdea").classList.toggle("on",found||shown); }
-  function reset(r=srand(7)){ const [W,H]=size(); me=[W*.14,H*.84];
-    // the first spot is the same every class (far from the start); new spots are random but never close
-    do goal=[lerp(60,W-60,r()),lerp(60,H-60,r())]; while(Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.55);
-    aim=null; pop=null; walked=0; clues=0; lastZone=-1; found=false; shown=false; sync(); }
-  function say(now){ const z=zone(); pop={t:now,z}; clues++; lastPop=now; walked=0; lastZone=z; sync(); }
-  function move(dx,dy,now){ if(found||(!dx&&!dy)) return; const [W,H]=size();
-    const nx=clamp(me[0]+dx,R+4,W-R-4), ny=clamp(me[1]+dy,R+4,H-R-4); walked+=Math.hypot(nx-me[0],ny-me[1]); me=[nx,ny];
-    if(Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+6){ found=true; aim=null; pop={t:now,z:-1}; sync(); return; }
-    const z=zone(); if(walked>70||(z!==lastZone&&now-lastPop>250)) say(now); }
-  cv.onpointerdown=e=>{ if(found) return; try{ cv.setPointerCapture(e.pointerId); }catch(_){} aim=localXY(e,cv); };
-  cv.onpointermove=e=>{ if(aim) aim=localXY(e,cv); };
-  cv.onpointerup=cv.onpointercancel=()=>{ if(aim&&!found&&performance.now()-lastPop>400) say(performance.now()); aim=null; };
-  addEventListener("keydown",e=>{ const k=e.key.toLowerCase(); if(active()&&"wasd".includes(k)&&k.length===1&&e.target.tagName!=="INPUT"){ keys.add(k); e.preventDefault(); } });
-  addEventListener("keyup",e=>{ const k=e.key.toLowerCase(); if(keys.delete(k)&&active()&&!found&&performance.now()-lastPop>400) say(performance.now()); });
-  $("hcNew").onclick=()=>reset(Math.random); $("hcShow").onclick=()=>{ shown=true; sync(); };
+  function reset(first){ const [W,H]=size(); me=[W*.14,H*.86];
+    if(first) goal=[W*.7,H*.18]; // same spot every class: behind the boxes
+    else do goal=[rnd(40,W-40),rnd(40,H-40)]; while(hits(goal[0],goal[1],10)||Math.hypot(goal[0]-me[0],goal[1]-me[1])<W*.45);
+    pop=null; clues=0; found=false; shown=false; sync(); }
+  function say(now){ pop={t:now,z:zone()}; clues++; sync(); }
+  function move(dx,dy,now){ if(found) return; const [W,H]=size();
+    // one axis at a time, so the circle slides along a box instead of sticking to it
+    const nx=clamp(me[0]+dx,R+4,W-R-4); if(!hits(nx,me[1])) me[0]=nx;
+    const ny=clamp(me[1]+dy,R+4,H-R-4); if(!hits(me[0],ny)) me[1]=ny;
+    if(Math.hypot(me[0]-goal[0],me[1]-goal[1])<R+6){ found=true; pop={t:now,z:-1}; sync(); } }
+  addEventListener("keydown",e=>{ if(!active()||e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key.toLowerCase();
+    if(k.length===1&&"wasd".includes(k)){ keys.add(k); e.preventDefault(); }
+    else if(k==="r"&&!e.repeat&&!found&&!shown){ say(performance.now()); e.preventDefault(); } });
+  addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+  addEventListener("blur",()=>keys.clear());
+  $("hcNew").onclick=e=>{ reset(false); e.currentTarget.blur(); };
   function draw(now){ const c=ctxOf(cv), [W,H]=size(); c.clearRect(0,0,W,H);
     c.strokeStyle="rgba(255,255,255,.04)"; c.lineWidth=1; for(let x=40;x<W;x+=40){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); } for(let y=40;y<H;y+=40){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+    for(const [x,y,w,h] of boxes()){ c.fillStyle="#24242a"; c.strokeStyle="#3a3a42"; c.lineWidth=2; c.beginPath(); c.roundRect(x,y,w,h,6); c.fill(); c.stroke();
+      c.strokeStyle="rgba(255,255,255,.06)"; c.beginPath(); c.moveTo(x+6,y+6); c.lineTo(x+w-6,y+h-6); c.moveTo(x+w-6,y+6); c.lineTo(x+6,y+h-6); c.stroke(); }
     if(found||shown){ const p=.5+.5*Math.sin(now/260); c.strokeStyle=hexA(Y,.35+.4*p); c.lineWidth=3; c.beginPath(); c.arc(goal[0],goal[1],R+10+8*p,0,7); c.stroke();
       c.strokeStyle=Y; c.lineWidth=4; c.beginPath(); c.moveTo(goal[0]-12,goal[1]-12); c.lineTo(goal[0]+12,goal[1]+12); c.moveTo(goal[0]+12,goal[1]-12); c.lineTo(goal[0]-12,goal[1]+12); c.stroke(); }
-    // the player
     if(found){ c.fillStyle=hexA(Y,.18); c.beginPath(); c.arc(me[0],me[1],R+18,0,7); c.fill(); }
     dot(c,me[0],me[1],R,Y,"#0d0d0f"); dot(c,me[0]-7,me[1]-4,3,"#0d0d0f"); dot(c,me[0]+7,me[1]-4,3,"#0d0d0f");
-    if(aim&&!found){ c.strokeStyle=hexA(Y,.35); c.lineWidth=2; c.setLineDash([4,6]); c.beginPath(); c.moveTo(me[0],me[1]); c.lineTo(aim[0],aim[1]); c.stroke(); c.setLineDash([]); }
     // one popup at a time, riding above the circle; a new clue replaces it with a little pop
-    if(pop){ const life=pop.z<0?1e9:1600, k=(now-pop.t)/life; if(k>=1) pop=null; else {
+    if(pop){ const life=pop.z<0?1e9:1800, k=(now-pop.t)/life; if(k>=1) pop=null; else {
       const [w,col]=pop.z<0?["Found it!",Y]:Z[pop.z], sc=1+.35*Math.max(0,1-(now-pop.t)/160), a=k<.6?1:1-(k-.6)/.4;
       const up=12*ease(Math.min(1,(now-pop.t)/300)), ty=me[1]-R-22>40?me[1]-R-22-up:me[1]+R+40+up;
       c.save(); c.globalAlpha=a; c.translate(clamp(me[0],90,W-90),ty); c.scale(sc,sc); c.font=`700 ${pop.z<0?36:30}px "Space Grotesk",sans-serif`; c.textAlign="center";
       c.lineWidth=7; c.strokeStyle="#0d0d0f"; c.strokeText(w,0,0); c.fillStyle=col; c.fillText(w,0,0); c.restore(); } } }
-  A.optimizer={ enter(){ keys.clear(); fitCanvas(cv); reset(); },
+  A.optimizer={ enter(){ keys.clear(); fitCanvas(cv); reset(true); },
     step(){ if(!found&&!shown){ shown=true; sync(); return true; } return false; },
-    tick(dt,now){ const s=SPEED*dt/1000;
-      if(aim){ const dx=aim[0]-me[0], dy=aim[1]-me[1], d=Math.hypot(dx,dy); if(d>2){ const m=Math.min(d,s); move(dx/d*m,dy/d*m,now); } }
-      const kx=(keys.has("d")?1:0)-(keys.has("a")?1:0), ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
-      if(kx||ky){ const n=Math.hypot(kx,ky); move(kx/n*s*.8,ky/n*s*.8,now); }
+    tick(dt,now){ const s=SPEED*dt/1000, kx=(keys.has("d")?1:0)-(keys.has("a")?1:0), ky=(keys.has("s")?1:0)-(keys.has("w")?1:0);
+      if(kx||ky){ const n=Math.hypot(kx,ky); move(kx/n*s,ky/n*s,now); }
       draw(now); } };
 })();
 
