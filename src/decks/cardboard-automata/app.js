@@ -1432,14 +1432,14 @@ function Assembly3D(host, spec) {
       <div class="vrow"><button class="btn vplay" type="button"></button><button class="btn a3reset" type="button">⟲ Reset view</button></div>
       <label class="vfield"><span>Explode <output class="a3eo"></output></span><input class="a3ex" type="range" min="0" max="1" step="0.01" aria-label="Pull the parts apart"></label>
       <label class="vchk"><input type="checkbox" class="a3cut" checked> ${spec.cutLabel || "Cutaway: remove the front wall, slice the box"}</label>
-      <label class="vchk"><input type="checkbox" class="a3labs" checked> Part labels</label>
+      <label class="vchk"><input type="checkbox" class="a3labs"> Part labels</label>
       <p class="a3note">Linked to the ${spec.model().view.startsWith("FRONT") ? "view" : "side view"} above: ${spec.note}. Hover or tap a part to see how it is joined.</p>
       <div class="key"><span class="tag t-glue">glued</span><span class="tag t-free">turns</span><span class="tag t-fix">fixed</span><span class="tag t-slide">slides</span></div>
     </div>`;
   const q = s => host.querySelector(s);
   const stage = q(".a3stage"), info = q(".a3info"), bPlay = q(".vplay"), ex = q(".a3ex"), cut = q(".a3cut"), labs = q(".a3labs");
   const src = viewers.find(v => v.model === spec.model());   // the 2D viewer this one follows
-  const st = { explode: 0, cut: true, labels: true };   // starts assembled; spec.camera is framed for spec.explode and reframed from there
+  const st = { explode: 0, cut: true, labels: false };   // starts assembled; spec.camera is framed for spec.explode and reframed from there
   const idle = `Hover or tap a part to see how it is joined.`;
   info.textContent = idle;
   ex.value = st.explode; q(".a3eo").textContent = Math.round(st.explode * 100) + "%";
@@ -1583,7 +1583,7 @@ function Assembly3D(host, spec) {
     }
   }
   function applyCut() { for (const pt of parts) { pt.node.visible = !pt.hidden && !(st.cut && pt.cutHide); pt.meshes.forEach(m => styleMesh(pt, m)); } applyLabels(); }
-  function applyLabels() { for (const pt of parts) pt.label.visible = st.labels && pt.node.visible && (!pt.minor || pt === hover); labelR.domElement.hidden = !st.labels; dirty = true; }
+  function applyLabels() { for (const pt of parts) pt.label.visible = pt.node.visible && ((st.labels && !pt.minor) || pt === hover); dirty = true; }   // the hovered part is always named
   function setHover(pt) {
     if (pt === hover) return;
     const prev = hover; hover = pt;
