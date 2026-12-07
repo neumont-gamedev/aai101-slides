@@ -758,7 +758,7 @@ function Viewer(host, model) {
     svg.classList.add("draggable");
   }
   const chapter = host.closest("section.chapter")?.id;
-  const v = { host, model, st, chapter, render, tick(dt) { if (st.play) { st.th = mod360(st.th + dt * 60 * st.speed); render(); } }, pause() { st.play = false; syncUI(); } };
+  const v = { host, model, st, chapter, render, sync: syncUI, tick(dt) { if (st.play) { st.th = mod360(st.th + dt * 60 * st.speed); render(); } }, pause() { st.play = false; syncUI(); } };
   viewers.push(v);
   syncUI(); render();
   return v;
@@ -1010,8 +1010,308 @@ function printChapter() {
 addEventListener("beforeprint", () => { document.querySelectorAll("[data-cutouts] svg").forEach(s => { s.style.width = s.dataset.mm + "mm"; }); });
 addEventListener("afterprint", () => { document.querySelectorAll("[data-cutouts] svg").forEach(s => { s.style.width = ""; }); document.body.classList.remove("print-one"); });
 
+/* ================= 3D assembly views (three.js, vendored as global THREE) ================= */
+// Axes: the shaft runs along x (crank side at −x), y is up, z points to the front of the box.
+// The 2D side views look along +x from the crank side, so a 2D point (x, y) is 3D (z, y)
+// and a 2D turn of θ (counter-clockwise) is rotation.x = −θ.
+const JOINT = { glued: ["t-glue", "glued"], turns: ["t-free", "turns"], fixed: ["t-fix", "fixed"], slides: ["t-slide", "slides"] };
+const A3D = {
+  cam: {
+    model: () => M.cam,
+    title: "Cam and follower",
+    camera: { pos: [-290, 183, 345], target: [-14, 42, 0] },
+    explode: 0.45,
+    build(K) {
+      const box = K.mat(0xc9a26b, { tex: 1 }), boxX = K.mat(0xc9a26b, { tex: 1 / 64 });
+      K.part({ name: "Floor", joint: "fixed", minor: true, info: "The base of the box. Everything else is built on it.", off: [0, -40, 0], label: [40, -2, 50] })
+        .add(K.box(134, 4, 100, box), 0, -50, 0);
+      K.part({ name: "Back wall", joint: "fixed", minor: true, info: "Glued to the floor and the side walls.", off: [0, 0, -45], label: [30, 40, -48] })
+        .add(K.box(134, 100, 4, box), 0, 2, -48);
+      K.part({ name: "Front wall", joint: "fixed", minor: true, cutHide: true, info: "Glued to the floor and the side walls. The cutaway removes it so you can see inside.", off: [0, 0, 60], label: [30, -20, 50] })
+        .add(K.box(134, 100, 4, box), 0, 2, 48);
+      const wall = x => K.prismX([[-46, -48], [46, -48], [46, 52], [-46, 52]], [[0, 0, 4.6]], 4, x, boxX);
+      K.part({ name: "Side wall", joint: "fixed", minor: true, clip: true, info: "Holds a straw bearing. The shaft passes through the hole.", off: [-55, 0, 0], label: [-65, 40, -30] }).add(wall(-67));
+      K.part({ name: "Side wall", joint: "fixed", minor: true, clip: true, info: "Holds the second straw bearing.", off: [55, 0, 0], label: [65, 40, -30] }).add(wall(63));
+      K.part({ name: "Lid", joint: "fixed", minor: true, clip: true, info: "Glued on top. The guide straw is glued into the hole in the middle.", off: [0, 42, 0], label: [50, 56, -30] })
+        .add(K.prismY([[-67, -50], [67, -50], [67, 50], [-67, 50]], [[0, 0, 4]], 4, 52, boxX));
+      const straw = K.mat(0xcfe3ff, { glass: 1 });
+      K.part({ name: "Straw bearing", joint: "fixed", info: "Glued into the wall. The shaft turns freely inside it: this is the free joint.", off: [-82, 0, 0], label: [-62, -24, 22] })
+        .add(K.cylX(4.6, 12, straw), -65, 0, 0);
+      K.part({ name: "Straw bearing", joint: "fixed", minor: true, info: "Glued into the far wall. The shaft turns freely inside it.", off: [82, 0, 0], label: [65, -12, 0] })
+        .add(K.cylX(4.6, 12, straw), 65, 0, 0);
+      K.part({ name: "Shaft", joint: "turns", spin: true, info: "A 6 mm dowel. It turns in the straw bearings; the crank, collars and cam are glued to it.", label: [52, -12, 0] })
+        .add(K.cylX(3, 200, K.mat(0xead2a4)), -5, 0, 0);
+      const collar = K.mat(0xc9a26b);
+      K.part({ name: "Collar", joint: "glued", spin: true, info: "Glued to the shaft. Stops the cam sliding along it.", off: [-28, 0, 0], label: [-24, 18, 0] }).add(K.cylX(10, 3, collar), -20, 0, 0);
+      K.part({ name: "Collar", joint: "glued", minor: true, spin: true, info: "Glued to the shaft on the other side of the cam.", off: [28, 0, 0], label: [20, 14, 0] }).add(K.cylX(10, 3, collar), 20, 0, 0);
+      this.camPart = K.part({ name: "Cam", joint: "glued", spin: true, info: "", label: [0, -34, 0] });
+      const crank = K.part({ name: "Crank", joint: "glued", spin: true, info: "Your input. It is glued to the shaft, so turning the handle turns the shaft and the cam.", off: [-75, 0, 0], label: [-110, 24, 36] });
+      const yel = K.mat(0xffc20e);
+      crank.add(K.box(4, 7, 37, yel), -95, 0, 14.5);
+      crank.add(K.cylX(4.4, 18, yel), -106, 0, 30);
+      K.part({ name: "Guide straw", joint: "fixed", info: "Glued into the lid. It keeps the follower rod upright while it slides.", off: [0, 66, 0], label: [14, 62, 0] })
+        .add(K.cylY(3.5, 20, straw), 0, 56, 0);
+      this.follower = K.part({ name: "Follower", joint: "slides", info: "A flat card foot glued to a skewer rod. It rests on the cam and slides up and down in the guide.", off: [0, 22, 0], label: [16, 30, 0] });
+      const fo = K.mat(0xc9a26b), dw = K.mat(0xead2a4);
+      this.follower.add(K.box(20, 3, 40, fo), 0, 1.5, 0);
+      this.follower.add(K.cylY(2, 74, dw), 0, 40, 0);
+      this.frog = K.part({ name: "Frog", joint: "glued", info: "Glued to the top of the follower. Keep it light so gravity pulls it back down.", off: [0, 46, 0], label: [0, 12, -36] });
+      const ch = K.mat(0xefe6d2), eye = K.mat(0x1b1510);
+      this.frog.add(K.ball(9, 9.5, 15, ch), 0, 9, 0);
+      for (const z of [-7, 7]) { this.frog.add(K.ball(4.4, 4.4, 4.4, ch), -1, 17, z); this.frog.add(K.ball(1.9, 1.9, 1.9, eye), -4.6, 17.4, z); }
+    },
+    // move the parts that depend on the crank angle or the cam settings
+    update(K, th, p, shapeChanged) {
+      const m = M.cam;
+      if (shapeChanged) {
+        const cp = this.camPart; cp.clear();
+        // three glued laminations, shaft hole at the origin (the cam's own center is offset by e)
+        const pts = m.camPts(0, p, 96), shades = [0xa97b43, 0xb98a50, 0xa97b43];
+        for (let i = 0; i < 3; i++) cp.add(K.prismX(pts.map(([u, v]) => [u, v]), [[0, 0, 3]], 2.9, -4.5 + 3 * i + 0.05, K.mat(shades[i])));
+        const ex = p.shape === "ecc" ? p.e : 0;
+        cp.add(K.box(0.8, 1.6, p.R * 0.8, K.mat(0xffffff, { flat: 1 }), false), 4.8, 0, ex + p.R * 0.4);
+        cp.info = p.shape === "ecc"
+          ? `3 disks (⌀ ${2 * p.R} mm) glued into one thick cam. The shaft hole is ${p.e} mm off-center, so it lifts once per turn.`
+          : `3 oval disks glued into one thick cam, shaft hole in the center. It lifts twice per turn.`;
+        cp.labelAt([0, -p.R - 10, 0]);
+      }
+      const top = m.top(th, p);
+      this.follower.base[1] = top;
+      this.frog.base[1] = top + 3 + 74;
+    },
+    aria: (th, p) => `3D view of the cam box, crank at ${Math.round(mod360(th))} degrees, follower lifted ${fmt(M.cam.lift(th, p))} mm.`,
+  },
+};
+
+function Assembly3D(host, spec) {
+  host.classList.add("viewer", "a3d");
+  host.innerHTML = `
+    <div class="vz"><div class="vtag">3D VIEW · drag to turn it · click, then scroll to zoom</div>
+      <div class="a3stage" role="img" aria-label="3D view of the ${spec.title.toLowerCase()} assembly"></div>
+      <div class="a3info" aria-live="polite"></div></div>
+    <div class="vctl">
+      <div class="vrow"><button class="btn vplay" type="button"></button><button class="btn a3reset" type="button">⟲ Reset view</button></div>
+      <label class="vfield"><span>Explode <output class="a3eo"></output></span><input class="a3ex" type="range" min="0" max="1" step="0.01" aria-label="Pull the parts apart"></label>
+      <label class="vchk"><input type="checkbox" class="a3cut" checked> Cutaway: remove the front wall, slice the box</label>
+      <label class="vchk"><input type="checkbox" class="a3labs" checked> Part labels</label>
+      <p class="a3note">Linked to the side view above: the crank angle, cam shape, radius and offset are shared. Hover or tap a part to see how it is joined.</p>
+      <div class="key"><span class="tag t-glue">glued</span><span class="tag t-free">turns</span><span class="tag t-fix">fixed</span><span class="tag t-slide">slides</span></div>
+    </div>`;
+  const q = s => host.querySelector(s);
+  const stage = q(".a3stage"), info = q(".a3info"), bPlay = q(".vplay"), ex = q(".a3ex"), cut = q(".a3cut"), labs = q(".a3labs");
+  const src = viewers.find(v => v.model === spec.model());   // the 2D viewer this one follows
+  const st = { explode: spec.explode, cut: true, labels: true };
+  const idle = `Hover or tap a part to see how it is joined.`;
+  info.textContent = idle;
+  ex.value = st.explode; q(".a3eo").textContent = Math.round(st.explode * 100) + "%";
+  const chapter = host.closest("section.chapter")?.id;
+  let T, renderer, labelR, scene, camera, controls, root, failed = false, inited = false, dirty = true, lastKey = "", hover = null, playShown = null;
+  const parts = [], pick = [], owner = new WeakMap(), baseGlow = new WeakMap();   // material → part, material → normal emissive
+  const cutPlane = () => new T.Plane(new T.Vector3(0, 0, -1), 0);   // keeps z ≤ 0, the back half
+
+  function fail(msg) {
+    failed = true; host.classList.add("a3fail");
+    stage.innerHTML = `<p class="a3msg">${msg} The exploded drawing below shows the same parts.</p>`;
+  }
+  function init() {
+    inited = true;
+    if (!window.THREE) return fail("The 3D view could not load.");
+    T = window.THREE;
+    try { renderer = new T.WebGLRenderer({ antialias: true }); }
+    catch { return fail("This browser can't show 3D graphics (WebGL is off or unsupported)."); }
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    renderer.setClearColor(0x0d0d0f);
+    renderer.localClippingEnabled = true;
+    labelR = new T.CSS2DRenderer(); labelR.domElement.className = "a3labels";
+    stage.append(renderer.domElement, labelR.domElement);
+    scene = new T.Scene();
+    scene.add(new T.HemisphereLight(0xfff3dc, 0x2a2622, 1.7));
+    const sun = new T.DirectionalLight(0xffffff, 2.1); sun.position.set(-160, 320, 220); scene.add(sun);
+    const fill = new T.DirectionalLight(0xbfd6ff, 0.7); fill.position.set(220, 80, -160); scene.add(fill);
+    camera = new T.PerspectiveCamera(34, 1, 5, 4000);
+    controls = new T.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !REDUCED; controls.dampingFactor = 0.12; controls.enableZoom = false; controls.enablePan = true;
+    controls.minDistance = 120; controls.maxDistance = 900; controls.maxPolarAngle = Math.PI * 0.6;   // stay above the table
+    controls.addEventListener("change", () => { dirty = true; });
+    // only zoom on the wheel once the reader has clicked into the view, so the page still scrolls past it
+    renderer.domElement.addEventListener("pointerdown", () => { controls.enableZoom = true; });
+    renderer.domElement.addEventListener("pointerleave", () => { controls.enableZoom = false; setHover(null); });
+    resetView();
+    root = new T.Group(); scene.add(root);
+    spec.build(K);
+    applyCut();
+    // hover and tap to identify a part
+    const ray = new T.Raycaster(), ndc = new T.Vector2();
+    let down = null;
+    const hit = ev => {
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      for (const h of ray.intersectObjects(pick.filter(m => m.visible && m.parent.visible && m.parent.parent.visible), false)) {
+        const pt = h.object.userData.part;
+        if (st.cut && pt.clip && h.point.z > 0) continue;   // that piece is sliced away
+        return pt;
+      }
+      return null;
+    };
+    renderer.domElement.addEventListener("pointermove", ev => { if (ev.pointerType === "mouse" && !ev.buttons) setHover(hit(ev)); });
+    renderer.domElement.addEventListener("pointerdown", ev => { down = [ev.clientX, ev.clientY]; });
+    renderer.domElement.addEventListener("pointerup", ev => { if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) < 6) setHover(hit(ev)); down = null; });
+    new ResizeObserver(() => {
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); labelR.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+    }).observe(stage);
+  }
+
+  // ----- part kit handed to the spec -----
+  let corr = null;
+  function corrugation() {
+    if (corr) return corr;
+    const c = document.createElement("canvas"); c.width = 128; c.height = 8;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 8);
+    for (let x = 0; x < 128; x += 8) { g.fillStyle = "rgba(60,40,10,.10)"; g.fillRect(x, 0, 3, 8); }
+    corr = new T.CanvasTexture(c); corr.colorSpace = T.SRGBColorSpace; corr.wrapS = corr.wrapT = T.RepeatWrapping;
+    return corr;
+  }
+  const K = {
+    mat(color, o = {}) {
+      const m = new T.MeshStandardMaterial({ color, roughness: o.glass ? 0.25 : 0.88, metalness: 0, transparent: !!o.glass, opacity: o.glass ? 0.5 : 1, depthWrite: !o.glass });
+      if (o.tex) { const t = corrugation().clone(); t.needsUpdate = true; t.repeat.set(o.tex === 1 ? 6 : o.tex, o.tex === 1 ? 1 : o.tex); m.map = t; }
+      if (o.flat) { m.emissive = new T.Color(color); m.emissiveIntensity = 0.6; }
+      return m;
+    },
+    withEdges(geo, mat, edges = true) {
+      const mesh = new T.Mesh(geo, mat);
+      if (edges) mesh.add(new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: 0x2a1a08, transparent: true, opacity: 0.55 })));
+      return mesh;
+    },
+    box(w, h, d, mat, edges) { return K.withEdges(new T.BoxGeometry(w, h, d), mat, edges); },
+    cylX(r, len, mat) { const m = K.withEdges(new T.CylinderGeometry(r, r, len, 40), mat); m.rotation.z = Math.PI / 2; return m; },
+    cylY(r, len, mat) { return K.withEdges(new T.CylinderGeometry(r, r, len, 40), mat); },
+    ball(rx, ry, rz, mat) { const m = new T.Mesh(new T.SphereGeometry(1, 32, 20), mat); m.scale.set(rx, ry, rz); return m; },
+    // a flat outline in the (z, y) side-view plane, extruded along x from x0
+    prismX(pts, holes, depth, x0, mat) {
+      const s = new T.Shape(pts.map(([u, v]) => new T.Vector2(-u, v)));
+      for (const [u, v, r] of holes) { const h = new T.Path(); h.absarc(-u, v, r, 0, TAU, true); s.holes.push(h); }
+      const m = K.withEdges(new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 32 }), mat);
+      m.rotation.y = Math.PI / 2; m.position.x = x0; m.userData.placed = true; return m;
+    },
+    // a flat outline in the (x, z) plan, extruded up along y from y0
+    prismY(pts, holes, depth, y0, mat) {
+      const s = new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z)));
+      for (const [x, z, r] of holes) { const h = new T.Path(); h.absarc(x, -z, r, 0, TAU, true); s.holes.push(h); }
+      const m = K.withEdges(new T.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 32 }), mat);
+      m.rotation.x = -Math.PI / 2; m.position.y = y0; m.userData.placed = true; return m;
+    },
+    part(o) {
+      const node = new T.Group(), body = new T.Group(); node.add(body); root.add(node);
+      const pt = { ...o, node, body, base: [0, 0, 0], off: o.off || [0, 0, 0], meshes: [] };
+      pt.add = (mesh, x = 0, y = 0, z = 0) => {
+        if (!mesh.userData.placed) mesh.position.set(x, y, z);
+        // each part gets its own materials, so highlighting one part never lights up another
+        for (const m of [mesh, ...mesh.children]) { const o = owner.get(m.material); if (o && o !== pt) m.material = m.material.clone(); owner.set(m.material, pt); }
+        body.add(mesh); mesh.userData.part = pt; pick.push(mesh); pt.meshes.push(mesh);
+        styleMesh(pt, mesh);
+        return pt;
+      };
+      pt.clear = () => { for (const m of pt.meshes) { body.remove(m); m.geometry.dispose(); pick.splice(pick.indexOf(m), 1); } pt.meshes = []; };
+      const el = document.createElement("div"); el.className = "a3lab";
+      el.addEventListener("pointerenter", () => setHover(pt)); el.addEventListener("click", () => setHover(pt));
+      pt.el = el; pt.label = new T.CSS2DObject(el); node.add(pt.label);
+      pt.labelAt = p => pt.label.position.set(...p);
+      pt.labelAt(o.label || [0, 0, 0]);
+      const fill = () => { const [c, t] = JOINT[pt.joint]; el.innerHTML = `${pt.name}<span class="tag ${c}">${t}</span>`; };
+      fill(); parts.push(pt); return pt;
+    },
+  };
+  function styleMesh(pt, mesh) {
+    const planes = st.cut && pt.clip ? [cutPlane()] : [];
+    for (const m of [mesh, ...mesh.children]) {
+      if (!m.material) continue;
+      m.material.clippingPlanes = planes;
+      if (m.isMesh) { m.material.side = planes.length ? T.DoubleSide : T.FrontSide; if (!baseGlow.has(m.material)) baseGlow.set(m.material, m.material.emissive.getHex()); m.material.emissive.setHex(hover === pt ? 0x4a3500 : baseGlow.get(m.material)); }
+      m.material.needsUpdate = true;
+    }
+  }
+  function applyCut() { for (const pt of parts) { pt.node.visible = !(st.cut && pt.cutHide); pt.meshes.forEach(m => styleMesh(pt, m)); } applyLabels(); }
+  function applyLabels() { for (const pt of parts) pt.label.visible = st.labels && pt.node.visible && (!pt.minor || pt === hover); labelR.domElement.hidden = !st.labels; dirty = true; }
+  function setHover(pt) {
+    if (pt === hover) return;
+    const prev = hover; hover = pt;
+    for (const x of [prev, pt]) if (x) { x.meshes.forEach(m => styleMesh(x, m)); x.el.classList.toggle("on", x === hover); }
+    applyLabels();
+    if (pt) { const [c, t] = JOINT[pt.joint]; info.innerHTML = `<b>${pt.name}</b> <span class="tag ${c}">${t}</span> ${pt.info}`; }
+    else info.textContent = idle;
+    dirty = true;
+  }
+  function resetView() {
+    camera.position.set(...spec.camera.pos); controls.target.set(...spec.camera.target); controls.update();
+    reframe(spec.explode, st.explode); dirty = true;
+  }
+  function update() {
+    const s = src.st, p = s.p, key = `${s.th}|${JSON.stringify(p)}`, shapeKey = JSON.stringify(p);
+    if (key === lastKey && !dirty) return false;
+    const shapeChanged = shapeKey !== update.shape; update.shape = shapeKey;
+    spec.update(K, s.th, p, shapeChanged);
+    if (shapeChanged) { applyCut(); if (hover) setHover(hover); }
+    for (const pt of parts) {
+      pt.node.position.set(pt.base[0] + pt.off[0] * st.explode, pt.base[1] + pt.off[1] * st.explode, pt.base[2] + pt.off[2] * st.explode);
+      if (pt.spin) pt.body.rotation.x = -s.th * RAD;
+    }
+    if (key !== lastKey) stage.setAttribute("aria-label", spec.aria(s.th, p));
+    lastKey = key; return true;
+  }
+  function draw() { renderer.render(scene, camera); labelR.render(scene, camera); dirty = false; }
+
+  bPlay.addEventListener("click", () => { src.st.play = !src.st.play; src.sync(); });
+  q(".a3reset").addEventListener("click", () => { if (camera) resetView(); });
+  // pulling the parts apart makes the assembly taller: back the camera off and aim higher to keep it all in view
+  const frame = k => ({ zoom: 1 + 0.32 * k, lift: 30 * k });
+  function reframe(k0, k1) {
+    if (!camera) return;
+    const a = frame(k0), b = frame(k1), off = camera.position.clone().sub(controls.target).multiplyScalar(b.zoom / a.zoom);
+    controls.target.y += b.lift - a.lift; camera.position.copy(controls.target).add(off); controls.update();
+  }
+  ex.addEventListener("input", () => { const k0 = st.explode; st.explode = +ex.value; reframe(k0, st.explode); q(".a3eo").textContent = Math.round(st.explode * 100) + "%"; dirty = true; });
+  cut.addEventListener("change", () => { st.cut = cut.checked; if (T) applyCut(); });
+  labs.addEventListener("change", () => { st.labels = labs.checked; if (T) applyLabels(); });
+
+  const v = {
+    host, chapter, st, parts,
+    tick() {
+      if (playShown !== src.st.play) { playShown = src.st.play; bPlay.textContent = playShown ? "❚❚ Pause" : "▶ Play"; bPlay.classList.toggle("on", playShown); bPlay.setAttribute("aria-pressed", playShown); }
+      if (!inited) init();
+      if (failed || !stage.clientWidth) return;
+      const moved = controls.update();
+      if (update() || moved || dirty) draw();
+    },
+    pause() {},
+    // for automated checks: compare the 3D cam with the 2D model over a full turn (explode 0)
+    check() {
+      if (!T || failed) return "not running";
+      const s = src.st, keep = [s.th, st.explode], v3 = new T.Vector3(); let worst = 0;
+      st.explode = 0;
+      for (let th = 0; th < 360; th += 15) {
+        s.th = th; dirty = true; update(); root.updateMatrixWorld(true);
+        let hi = -1e9, hz = 0;
+        for (const m of spec.camPart.meshes) { if (!m.geometry.parameters?.shapes) continue; const a = m.geometry.attributes.position;
+          for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (v3.y > hi) { hi = v3.y; hz = v3.z; } } }
+        const foot = new T.Vector3(); spec.follower.meshes[0].getWorldPosition(foot);
+        worst = Math.max(worst, Math.abs(hi - (foot.y - 1.5)), Math.abs(hz - M.cam.contactX(th, s.p)) > 3 ? 99 : 0);
+      }
+      [s.th, st.explode] = keep; dirty = true;
+      return worst;
+    },
+  };
+  viewers.push(v);
+  return v;
+}
+
 /* ================= start ================= */
 document.querySelectorAll("[data-mech]:not(ol)").forEach(el => Viewer(el, M[el.dataset.mech]));
+const assemblies = [...document.querySelectorAll("[data-a3d]")].map(el => Assembly3D(el, A3D[el.dataset.a3d]));
+window.AutomataCheck3D = () => assemblies.map(a => a.check());
+window.Automata3D = assemblies;   // for automated checks
 stepFigures(); diagrams(); cutouts(); planner(); addChapterNav();
 $("menuBtn")?.addEventListener("click", () => { const open = document.body.classList.toggle("menu-open"); $("menuBtn").setAttribute("aria-expanded", open); });
 addEventListener("hashchange", () => show(location.hash));

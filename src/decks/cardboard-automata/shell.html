@@ -143,6 +143,21 @@
   .vread dt{color:var(--mute)}
   .vread dd{font-family:var(--mono);color:var(--ink);text-align:right;white-space:nowrap}
   .vplot{width:100%;height:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:10px}
+  .a3d .vz{min-height:0}
+  .a3stage{position:relative;overflow:hidden;height:500px;touch-action:none;cursor:grab}
+  .a3stage:active{cursor:grabbing}
+  .a3stage canvas{display:block;width:100%;height:100%}
+  .a3labels{position:absolute;inset:0;width:100% !important;height:100% !important;pointer-events:none}
+  .a3lab{font-family:var(--mono);font-size:12px;color:var(--ink);background:rgba(13,13,15,.82);border:1px solid var(--line);border-radius:7px;padding:2px 4px 2px 8px;white-space:nowrap;pointer-events:auto;cursor:default}
+  .a3lab .tag{margin:0 0 0 6px;font-size:11px;padding:1px 5px}
+  .a3lab.on{border-color:var(--y);color:var(--y)}
+  .a3info{min-height:4.6em;padding:10px 16px;border-top:1px solid var(--line);font-size:15.5px;color:#d9d6ce;line-height:1.45}
+  .a3info b{color:var(--ink)}
+  .a3note{font-size:15px;color:var(--mute);margin:0}
+  .a3d .key{display:flex;flex-wrap:wrap;gap:6px}
+  .a3msg{padding:40px 24px;color:var(--mute);text-align:center}
+  .a3fail .a3stage{height:auto;cursor:default}
+  .a3fail .vctl{display:none}
   .vlegend{grid-area:lg;display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
   .vlegend span{display:inline-flex;align-items:center;gap:6px}
   .vlegend svg{width:24px;height:14px}
@@ -239,7 +254,7 @@
 
   /* ---------- small screens ---------- */
   @media (max-width:1100px){
-    .viewer{grid-template-columns:1fr;grid-template-areas:"vz" "vctl" "lg"}
+    .viewer{grid-template-columns:minmax(0,1fr);grid-template-areas:"vz" "vctl" "lg"}
     .vctl{border-left:0;border-top:1px solid var(--line)}
   }
   @media (max-width:900px){
@@ -258,6 +273,7 @@
     #brand{font-size:12px}
     .vsvg{min-height:0;padding-top:40px}
     .vz{min-height:0}
+    .a3stage{height:360px}
     header.top .logo{height:26px}
     body{font-size:17.5px}
   }
@@ -265,6 +281,7 @@
 
   /* ---------- print ---------- */
   @media print{
+    .a3wrap{display:none !important}
     @page{margin:14mm}
     body{background:#fff;color:#111;font-size:11pt}
     header.top,#toc,.chapnav,.vrow,.vfield,.vchk,.vparams,footer.site .np,#plan .row,.vsim{display:none !important}
@@ -493,6 +510,11 @@
   <h2><span class="n">Explore</span>Eccentric and oval cams</h2>
   <p>An <b>eccentric cam</b> is a round disk with its shaft hole <b>off-center</b> by a distance <b>e</b>: it lifts once per turn. A <b>centered oval</b> lifts <b>twice</b> per turn. Switch shapes and change the offset.</p>
   <div data-mech="cam"></div>
+  <div class="a3wrap">
+  <h3>In 3D: the same box, from any side</h3>
+  <p>Turn the box around to see how the parts fit together. Pull the parts apart with <b>Explode</b>, and use the cutaway to see inside. The crank turns in step with the side view above.</p>
+  <div data-a3d="cam"></div>
+  </div>
   <p><span class="formula">lift = e · (1 + sin θ)<small>For the eccentric circle (radius R, offset e &lt; R) with a flat follower foot wide enough to stay on the cam. Total lift = 2e. Don't use this formula for other shapes or pointed followers.</small></span></p>
 
   <div class="two" style="margin-top:20px">
@@ -996,6 +1018,7 @@
 
 <footer class="site">AAI101 · Cardboard Automata field guide · <span class="np">Use the chapter list or the Previous / Next links · Ctrl+P prints the whole guide</span></footer>
 
+<script>{{VENDOR:three.js}}</script>
 <script>{{APP}}</script>
 </body>
 </html>

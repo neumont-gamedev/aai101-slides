@@ -10,6 +10,7 @@ html = read(f"decks/{SLUG}/shell.html").replace("{{LOGO}}", uri("logo.png"))
 if "{{COVER}}" in html:
     html = html.replace("{{COVER}}", uri(f"decks/{SLUG}/cover.jpg"))
 html = html.replace("{{APP}}", read(f"decks/{SLUG}/app.js").replace("/*LIVE_CORE*/", read("live_core.js")))
+html = re.sub(r"\{\{VENDOR:([^}]+)\}\}", lambda m: open(os.path.join(SRC, "..", "vendor", m.group(1)), encoding="utf-8").read(), html)
 html = re.sub(r"\{\{IMG:([^}]+)\}\}", lambda m: uri(f"decks/{SLUG}/img/" + m.group(1)), html)
 assert "{{" not in html and "/*LIVE_CORE*/" not in html, "unfilled placeholder"
 open(OUT, "w", encoding="utf-8").write(html)

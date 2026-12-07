@@ -76,5 +76,14 @@ live sync.
 - **Check the mechanisms:** in the browser console run `AutomataCheck()`. It turns every mechanism
   through 360° at its parameter extremes and reports the worst error (rod length, follower contact,
   belt tangents, gear-tooth overlap); every value should be 0 or close to it.
+- **3D views (three.js):** the Cams chapter has a 3D assembly (`data-a3d="cam"`, specs in `A3D` in
+  `app.js`) with orbit, an explode slider, a cutaway and part labels. It follows the 2D side view's
+  crank angle and cam settings. three.js is not loaded from a CDN: a trimmed build is checked in at
+  `vendor/three.js` (global `THREE`) and inlined by the `{{VENDOR:three.js}}` placeholder, so the
+  site and the offline copy work without internet. To upgrade or add a three.js class, edit
+  `src/three-entry.js`, bump `three` in `src/package.json`, then run `npm install` and
+  `npm run vendor:three` in `src/`. Check with `AutomataCheck3D()` in the console: the 3D cam must
+  touch the follower where the 2D model says (values near 0). Without WebGL the view shows a message
+  and the exploded drawing below still explains the parts; the 3D block is left out of print.
 - **Printing:** Ctrl+P prints the whole guide. Cutout templates print
   at actual size when the print scale is 100% (check the 50 mm bar).

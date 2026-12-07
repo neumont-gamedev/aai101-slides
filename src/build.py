@@ -30,9 +30,13 @@ def neural_network():
     s = read("decks/neural-network/shell.html").replace("{{LOGO}}", LOGO)
     return s.replace("{{APP}}", read("decks/neural-network/app.js").replace("/*LIVE_CORE*/", CORE))
 
+def vendor(html):
+    # {{VENDOR:name.js}} inlines a bundle from the repo's vendor/ folder (e.g. three.js for the guide's 3D views)
+    return re.sub(r"\{\{VENDOR:([^}]+)\}\}", lambda m: open(f"{OUT}/vendor/{m.group(1)}", encoding="utf-8").read(), html)
+
 def cardboard_automata():
     s = read("decks/cardboard-automata/shell.html").replace("{{LOGO}}", LOGO)
-    return s.replace("{{APP}}", read("decks/cardboard-automata/app.js"))
+    return vendor(s.replace("{{APP}}", read("decks/cardboard-automata/app.js")))
 
 def cellular_automata():
     return read("decks/cellular-automata/deck.html").replace("/*LIVE_CORE*/", CORE)

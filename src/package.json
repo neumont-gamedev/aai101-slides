@@ -1,9 +1,14 @@
 {
   "name": "aai101-slides-build",
   "private": true,
-  "description": "only needed to rebuild vendor/firebase.js",
+  "description": "only needed to rebuild vendor/firebase.js and vendor/three.js",
   "scripts": {
-    "vendor": "esbuild firebase-entry.js --bundle --format=esm --minify --outfile=../vendor/firebase.js"
+    "vendor": "esbuild firebase-entry.js --bundle --format=esm --minify --outfile=../vendor/firebase.js",
+    "vendor:three": "esbuild three-entry.js --bundle --format=iife --global-name=THREE --minify --legal-comments=eof --outfile=../vendor/three.js"
   },
-  "devDependencies": { "esbuild": "^0.28.2", "firebase": "13.2.0" }
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "13.2.0",
+    "three": "0.187.0"
+  }
 }
