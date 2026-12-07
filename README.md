@@ -76,5 +76,5 @@ live sync.
 - **Check the mechanisms:** in the browser console run `AutomataCheck()`. It turns every mechanism
   through 360° at its parameter extremes and reports the worst error (rod length, follower contact,
   belt tangents, gear-tooth overlap); every value should be 0 or close to it.
-- **Printing:** Ctrl+P prints the whole guide; "Print this chapter" prints one. Cutout templates print
+- **Printing:** Ctrl+P prints the whole guide. Cutout templates print
   at actual size when the print scale is 100% (check the 50 mm bar).

@@ -973,10 +973,8 @@ function addChapterNav() {
     const nav = document.createElement("nav"); nav.className = "chapnav"; nav.setAttribute("aria-label", "Chapter navigation");
     const prev = chapters[i - 1], next = chapters[i + 1];
     nav.innerHTML = `${prev ? `<a class="pn prev" href="#${prev.id}"><span>← Previous</span>${prev.dataset.title}</a>` : "<span></span>"}
-      <button class="btn sm printOne" type="button">⎙ Print this chapter</button>
       ${next ? `<a class="pn next" href="#${next.id}"><span>Next →</span>${next.dataset.title}</a>` : "<span></span>"}`;
     ch.appendChild(nav);
-    nav.querySelector(".printOne").addEventListener("click", printChapter);
   });
 }
 function show(hash) {
