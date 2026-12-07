@@ -1451,6 +1451,7 @@ function Assembly3D(host, spec) {
   function fail(msg) {
     failed = true; host.classList.add("a3fail");
     stage.innerHTML = `<p class="a3msg">${msg} The exploded drawing below shows the same parts.</p>`;
+    host.closest("section.chapter")?.querySelectorAll(".a3alt").forEach(el => el.classList.add("show"));   // bring back the 2D drawing
   }
   function init() {
     inited = true;

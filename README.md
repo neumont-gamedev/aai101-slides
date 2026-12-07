@@ -86,7 +86,8 @@ live sync.
   `npm run vendor:three` in `src/`. Check with `AutomataCheck3D()` in the console (open each chapter
   first: a 3D view starts the first time its chapter is shown): each 3D model is turned through 360°
   and compared with its 2D model (cams touch their followers, rod ends sit on their pins, gears and
-  pulleys point where the 2D view draws them); values should be near 0. Without WebGL the view shows a message
-  and the exploded drawing below still explains the parts; the 3D block is left out of print.
+  pulleys point where the 2D view draws them); values should be near 0. The 2D exploded drawings (`.a3alt`) are hidden on
+  screen: they print in place of the 3D views, and they reappear on screen if a 3D view can't start
+  (no WebGL).
 - **Printing:** Ctrl+P prints the whole guide. Cutout templates print
   at actual size when the print scale is 100% (check the 50 mm bar).

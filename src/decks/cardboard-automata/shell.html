@@ -155,6 +155,9 @@
   .a3info b{color:var(--ink)}
   .a3note{font-size:15px;color:var(--mute);margin:0}
   .a3d .key{display:flex;flex-wrap:wrap;gap:6px}
+  .a3alt{display:none}            /* 2D exploded drawings: shown in print, and on screen only if a 3D view can't run */
+  .a3alt.show{display:block}
+  .lone{max-width:640px}
   .a3msg{padding:40px 24px;color:var(--mute);text-align:center}
   .a3fail .a3stage{height:auto;cursor:default}
   .a3fail .vctl{display:none}
@@ -282,6 +285,7 @@
   /* ---------- print ---------- */
   @media print{
     .a3wrap{display:none !important}
+    .a3alt{display:block !important}
     @page{margin:14mm}
     body{background:#fff;color:#111;font-size:11pt}
     header.top,#toc,.chapnav,.vrow,.vfield,.vchk,.vparams,footer.site .np,#plan .row,.vsim{display:none !important}
@@ -514,7 +518,7 @@
   <p>Turn the box around to see how the parts fit together. Pull the parts apart with <b>Explode</b>, and use the cutaway to see inside. The crank turns in step with the side view above.</p>
   <div data-a3d="cam"></div>
   </div>
-  <div style="margin-top:20px">
+  <div class="a3alt" style="margin-top:20px">
     <div>
       <h3>Exploded view</h3>
       <div class="diagram" data-fs="1.15" data-diagram="cam" data-box="-24 -96 224 186" data-label="Exploded front view of the cam: crank, bearings, collars, laminated cam disk and follower in a guide">
@@ -591,11 +595,13 @@
   </div>
   <p><span class="formula">x = r cos θ + √(L² − r² sin² θ)<small>Inline slider-crank, with L &gt; r. θ is measured from the guide direction (here the guide is vertical). Stroke = 2r. The gray dashed line in the graph is a pure sine: short rods make the motion lopsided.</small></span></p>
 
+  <div class="a3alt">
   <h3>Exploded view</h3>
   <div class="diagram" data-fs="1.3" data-diagram="slider" data-box="-24 -96 236 216" data-label="Exploded front view of the slider crank">
     <div class="vtag">FRONT VIEW · exploded</div>
   </div>
   <div class="key"><span class="tag t-glue">glued</span>crank disk, collars &nbsp; <span class="tag t-free">turns</span>both rod joints, shaft in bearings &nbsp; <span class="tag t-slide">slides</span>slider in its guide</div>
+  </div>
   <div class="callout note">This mechanism needs more height than a cam: use a box about <b>130–140 mm</b> tall, or raise the guide on a cardboard bridge above the lid.</div>
 
   <h2><span class="n">Parts</span>Parts list</h2>
@@ -662,14 +668,14 @@
   </div>
   <div class="callout">In an ideal lever, a <b>longer output arm</b> gives <b>more travel</b> for the same angle, but <b>less force</b>. Hand on the opposite side of the pivot: it moves the opposite way. On the same side: it moves the same way.</div>
 
-  <div class="two" style="margin-top:20px">
-    <div>
+  <div class="a3alt" style="margin-top:20px">
       <h3>Exploded view</h3>
       <div class="diagram" data-diagram="lever" data-box="-4 -44 172 92" data-label="Exploded front view of a lever on a pivot between two posts">
         <div class="vtag">FRONT VIEW · exploded</div>
       </div>
       <div class="key"><span class="tag t-fix">fixed</span>pivot posts &nbsp; <span class="tag t-free">turns</span>lever on the pivot skewer &nbsp; <span class="tag t-slide">slides</span>push rod</div>
     </div>
+  <div class="lone" style="margin-top:20px">
     <figure class="photo"><img src="{{IMG:maillardet-arm.jpg}}" alt="Back view of an antique automaton figure with its brass rods and levers exposed, reaching to a writing hand" loading="lazy" style="object-position:50% 40%"><figcaption>Inside Henri Maillardet's automaton (about 1800): rods and levers carry motion from the cams in the base up to the hand that writes.<span class="cr">Franklin Institute · Photo: Daderot · Public domain</span></figcaption></figure>
   </div>
 
@@ -737,11 +743,13 @@
   </div>
   <p><span class="formula">ω<sub>out</sub> / ω<sub>in</sub> = R<sub>in</sub> / R<sub>out</sub><small>Ideal belt that never slips. Open belt: same direction. Crossed belt: opposite direction.</small></span></p>
 
+  <div class="a3alt">
   <h3>Exploded view: making a grooved pulley</h3>
   <div class="diagram" data-diagram="pulley" data-box="-18 -48 236 100" data-label="Exploded front view of a pulley made of two flanges and two core disks">
     <div class="vtag">FRONT VIEW · exploded</div>
   </div>
   <div class="key"><span class="tag t-glue">glued</span>all four disks to each other and to the shaft &nbsp; <span class="tag t-free">turns</span>shafts in straw bearings</div>
+  </div>
 
   <h2><span class="n">Parts</span>Parts list</h2>
   <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
@@ -807,9 +815,11 @@
   </div>
   <p><span class="formula">ω<sub>out</sub> / ω<sub>in</sub> = − N<sub>in</sub> / N<sub>out</sub><small>The minus sign means the gears turn in opposite directions. Both gears must have the same tooth size (pitch). The outlines are generated involute teeth (20° pressure angle, module 4 mm): real cardboard teeth will be rougher.</small></span></p>
 
+  <div class="a3alt">
   <h3>Exploded view</h3>
   <div class="diagram" data-fs="1.5" data-diagram="gears" data-box="-62 -134 264 212" data-label="Front view of two gears on two parallel shafts">
     <div class="vtag">FRONT VIEW · two parallel shafts</div>
+  </div>
   </div>
 
   <h2><span class="n">Parts</span>Parts list</h2>
@@ -881,9 +891,11 @@
     <figure class="photo"><img src="{{IMG:vaucanson-duck-cams.jpg}}" alt="An old photo of a wooden frame holding a drum made of many cam disks on one shaft, with a bird figure on top" loading="lazy" class="contain"><figcaption>A photo labeled as the mechanism of <b>Vaucanson's duck</b> (1739). Historians debate what it really shows, but the idea is clear: dozens of cams on one shaft, each timing one movement.<span class="cr">Unknown author · Public domain</span></figcaption></figure>
   </div>
 
+  <div class="a3alt">
   <h3>Exploded view</h3>
   <div class="diagram" data-diagram="timing" data-box="-24 -52 222 104" data-label="Front view of three cams at different phases on one shaft">
     <div class="vtag">FRONT VIEW · exploded</div>
+  </div>
   </div>
 
   <h2><span class="n">Parts</span>Parts list</h2>
