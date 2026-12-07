@@ -1015,71 +1015,410 @@ addEventListener("afterprint", () => { document.querySelectorAll("[data-cutouts]
 // The 2D side views look along +x from the crank side, so a 2D point (x, y) is 3D (z, y)
 // and a 2D turn of θ (counter-clockwise) is rotation.x = −θ.
 const JOINT = { glued: ["t-glue", "glued"], turns: ["t-free", "turns"], fixed: ["t-fix", "fixed"], slides: ["t-slide", "slides"] };
+const KRAFT = 0xc9a26b, KRAFT2 = 0xa97b43, DOWEL = 0xead2a4, STRAW = 0xcfe3ff, CARD = 0xefe6d2, INK = 0x1b1510;
+
+/* shared builders: every spec makes its box, shaft, crank, guides and followers the same way.
+   K is the part kit Assembly3D hands to the spec (K.part, K.box, K.cylX, …). */
+const B3 = {
+  // the card box: floor, back, front, two side walls (holes for the bearings), lid (holes for guides)
+  // x0/x1: centers of the two side walls; z0/z1: outside faces of the back and front; floor/top: inside heights
+  // cut "front": cutaway hides the front wall and slices the rest at the box's middle;
+  // cut "corner": also hides the crank-side wall, for mechanisms seen face-on along the shaft
+  box(K, { x0, x1, z0, z1, floor, top, t = 4, bearings = [[0, 0]], lidHoles = [], cut = "front", lid = true, quietBearings = false }) {
+    const W = x1 - x0 + t, cx = (x0 + x1) / 2, D = z1 - z0, cz = (z0 + z1) / 2, H = top - floor;
+    const tex = () => K.mat(KRAFT, { tex: 1 }), texX = () => K.mat(KRAFT, { tex: 1 / 64 });
+    K.cutZ = cz;
+    K.part({ name: "Floor", joint: "fixed", minor: true, info: "The base of the box. Everything else is built on it.", off: [0, -40, 0], label: [cx + W / 3, floor, z1] })
+      .add(K.box(W, t, D, tex()), cx, floor - t / 2, cz);
+    K.part({ name: "Back wall", joint: "fixed", minor: true, info: "Glued to the floor and the side walls.", off: [0, 0, -45], label: [cx + W / 4, top - 12, z0] })
+      .add(K.box(W, H, t, tex()), cx, floor + H / 2, z0 + t / 2);
+    K.part({ name: "Front wall", joint: "fixed", minor: true, cutHide: true, info: "Glued to the floor and the side walls. The cutaway removes it so you can see inside.", off: [0, 0, 60], label: [cx + W / 4, floor + 20, z1] })
+      .add(K.box(W, H, t, tex()), cx, floor + H / 2, z1 - t / 2);
+    const wall = x => K.prismX([[z0 + t, floor], [z1 - t, floor], [z1 - t, top], [z0 + t, top]], bearings.map(([z, y]) => [z, y, 4.6]), t, x - t / 2, texX());
+    K.part({ name: "Side wall", joint: "fixed", minor: true, clip: cut === "front", cutHide: cut === "corner", info: "Holds the straw bearings. The shaft passes through the holes.", off: [-55, 0, 0], label: [x0, top - 12, z0 + 20] }).add(wall(x0));
+    K.part({ name: "Side wall", joint: "fixed", minor: true, clip: true, info: "Holds the bearings at the far end of the shaft.", off: [55, 0, 0], label: [x1, top - 12, z0 + 20] }).add(wall(x1));
+    let lidPart = null;
+    if (lid) {
+      lidPart = K.part({ name: "Lid", joint: "fixed", minor: true, clip: true, info: "Glued on top. Guide straws are glued into its holes.", off: [0, 42, 0], label: [cx + W / 3, top + 4, z0 + 20] });
+      lidPart.build = holes => { lidPart.clear(); lidPart.add(K.prismY([[x0 - t / 2, z0], [x1 + t / 2, z0], [x1 + t / 2, z1], [x0 - t / 2, z1]], holes, t, top, texX())); };
+      lidPart.build(lidHoles);
+    }
+    bearings.forEach(([z, y], i) => {
+      for (const [x, s] of [[x0, -1], [x1, 1]])
+        K.part({ name: "Straw bearing", joint: "fixed", minor: quietBearings || i > 0 || s > 0, info: "A piece of straw glued into the wall. The shaft turns freely inside it: this is the free joint.", off: [s * 82, 0, 0], label: [x + 3, y - 24, z + 22] })
+          .add(K.cylX(4.6, 12, K.mat(STRAW, { glass: 1 })), x, y, z);
+    });
+    return { lid: lidPart };
+  },
+  shaft(K, x0, x1, o = {}) {
+    return K.part({ name: o.name || "Shaft", joint: "turns", spin: o.spin || true, base: [0, 0, o.z || 0], minor: o.minor,
+      info: o.info || "A 6 mm dowel. It turns in the straw bearings; everything glued to it turns with it.", label: o.label || [x1 - 30, -12, 0] })
+      .add(K.cylX(3, x1 - x0, K.mat(DOWEL)), (x0 + x1) / 2, 0, 0);
+  },
+  collar(K, x, o = {}) {
+    return K.part({ name: "Collar", joint: "glued", spin: o.spin || true, minor: o.minor, base: [0, 0, o.z || 0], off: o.off || [x < 0 ? -28 : 28, 0, 0],
+      info: o.info || "A card disk glued to the shaft. It stops the shaft, or a part on it, sliding sideways.", label: [x - 4, 18, 0] })
+      .add(K.cylX(10, 3, K.mat(KRAFT)), x, 0, 0);
+  },
+  crankMeshes(pt, K, x, r) {
+    const yel = K.mat(0xffc20e);
+    pt.add(K.box(4, 7, r + 7, yel), x, 0, (r + 7) / 2 - 4);
+    pt.add(K.cylX(4.4, 18, yel), x - 11, 0, r);
+  },
+  crank(K, x, r, o = {}) {
+    const pt = K.part({ name: "Crank", joint: "glued", spin: true, off: [o.offX || -75, 0, 0],
+      info: "Your input. It is glued to the shaft, so turning the handle turns the shaft and everything on it.", label: [x - 15, 24, 36] });
+    pt.setR = rr => { pt.clear(); B3.crankMeshes(pt, K, x, rr); };
+    pt.setR(r);
+    return pt;
+  },
+  guide(K, x, z, y0, y1, o = {}) {
+    return K.part({ name: "Guide straw", joint: "fixed", minor: o.minor, off: [0, 66, 0], info: "Glued into the lid. It keeps the rod upright while it slides.", label: [x + 14, y1 - 4, z] })
+      .add(K.cylY(3.5, y1 - y0, K.mat(STRAW, { glass: 1 })), x, (y0 + y1) / 2, z);
+  },
+  // flat foot + rod; the part's base y is the bottom of the foot
+  follower(K, { x = 0, wx, wz, rod, r = 2, name = "Follower", info, minor, label, off = [0, 22, 0] }) {
+    const pt = K.part({ name, joint: "slides", minor, off, label: label || [x + 16, 30, 0],
+      info: info || "A flat card foot glued to a skewer rod. It rests on the cam and slides up and down in the guide." });
+    pt.add(K.box(wx, 3, wz, K.mat(KRAFT)), x, 1.5, 0);
+    pt.add(K.cylY(r, rod, K.mat(DOWEL)), x, 3 + rod / 2, 0);
+    pt.foot = pt.meshes[0];
+    return pt;
+  },
+  // laminated cam (2D outline in side-view coordinates, shaft hole at the origin)
+  camStack(pt, K, pts, x0, layers = 3, lt = 3) {
+    const shades = [KRAFT2, 0xb98a50];
+    for (let i = 0; i < layers; i++) { const m = K.prismX(pts, [[0, 0, 3]], lt - 0.1, x0 + lt * i + 0.05, K.mat(shades[i % 2])); m.userData.cam = true; pt.add(m); }
+  },
+  tick(pt, K, x, len, ang = 0, color = 0xffffff, from = 0) {   // a painted line on a face, pointing along the side-view angle ang (radians)
+    const m = K.box(0.8, 1.6, len, K.mat(color, { flat: 1 }), false);
+    m.position.set(x, (from + len / 2) * Math.sin(ang), (from + len / 2) * Math.cos(ang)); m.rotation.x = -ang; m.userData.placed = true; m.userData.tick = true;
+    pt.add(m);
+  },
+  // characters, built at the origin of the part (the top of the rod)
+  frog(pt, K, faceX = -1) {
+    const ch = K.mat(CARD), eye = K.mat(INK);
+    pt.add(K.ball(9, 9.5, 15, ch), 0, 9, 0);
+    for (const z of [-7, 7]) { pt.add(K.ball(4.4, 4.4, 4.4, ch), faceX, 17, z); pt.add(K.ball(1.9, 1.9, 1.9, eye), 4.6 * faceX, 17.4, z); }
+  },
+  bot(pt, K) {
+    const ch = K.mat(CARD), eye = K.mat(INK);
+    pt.add(K.box(14, 22, 28, ch), 0, 11, 0);
+    for (const z of [-6, 6]) pt.add(K.ball(1.2, 3, 3, eye), -7, 13, z);
+    pt.add(K.box(1, 3, 12, eye, false), -7.2, 5.5, 0);
+    pt.add(K.cylY(0.8, 7, ch), 0, 25.5, 0); pt.add(K.ball(2, 2, 2, ch), 0, 30.5, 0);
+  },
+  head(pt, K) {
+    const ch = K.mat(CARD), eye = K.mat(INK);
+    pt.add(K.ball(12, 12, 12, ch), 0, 12, 0);
+    for (const x of [-4.5, 4.5]) pt.add(K.ball(2, 2, 2, eye), x, 14, 11);
+    pt.add(K.box(8, 1, 1, eye, false), 0, 7, 11.6);
+  },
+  boot(pt, K) {
+    const ch = K.mat(CARD);
+    pt.add(K.box(9, 12, 10, ch), -2.5, 6, 0);
+    pt.add(K.box(16, 5, 10, ch), 1, 2.5, 0);
+  },
+  prop(pt, K, x, a0 = 30) {
+    const ch = K.mat(CARD);
+    for (let k = 0; k < 3; k++) {
+      const a = (a0 + k * 120) * RAD, b = K.ball(1.6, 5, 15, ch);
+      b.position.set(x, 17 * Math.sin(a), 17 * Math.cos(a)); b.rotation.x = -a; b.userData.placed = true; pt.add(b);
+    }
+    pt.add(K.ball(4.2, 4.2, 4.2, ch), x, 0, 0);
+  },
+};
+
 const A3D = {
   cam: {
-    model: () => M.cam,
-    title: "Cam and follower",
-    camera: { pos: [-290, 183, 345], target: [-14, 42, 0] },
-    explode: 0.45,
+    model: () => M.cam, title: "Cam and follower",
+    note: "the crank angle, cam shape, radius and offset are shared",
+    camera: { pos: [-290, 183, 345], target: [-14, 42, 0] }, explode: 0.45,
     build(K) {
-      const box = K.mat(0xc9a26b, { tex: 1 }), boxX = K.mat(0xc9a26b, { tex: 1 / 64 });
-      K.part({ name: "Floor", joint: "fixed", minor: true, info: "The base of the box. Everything else is built on it.", off: [0, -40, 0], label: [40, -2, 50] })
-        .add(K.box(134, 4, 100, box), 0, -50, 0);
-      K.part({ name: "Back wall", joint: "fixed", minor: true, info: "Glued to the floor and the side walls.", off: [0, 0, -45], label: [30, 40, -48] })
-        .add(K.box(134, 100, 4, box), 0, 2, -48);
-      K.part({ name: "Front wall", joint: "fixed", minor: true, cutHide: true, info: "Glued to the floor and the side walls. The cutaway removes it so you can see inside.", off: [0, 0, 60], label: [30, -20, 50] })
-        .add(K.box(134, 100, 4, box), 0, 2, 48);
-      const wall = x => K.prismX([[-46, -48], [46, -48], [46, 52], [-46, 52]], [[0, 0, 4.6]], 4, x, boxX);
-      K.part({ name: "Side wall", joint: "fixed", minor: true, clip: true, info: "Holds a straw bearing. The shaft passes through the hole.", off: [-55, 0, 0], label: [-65, 40, -30] }).add(wall(-67));
-      K.part({ name: "Side wall", joint: "fixed", minor: true, clip: true, info: "Holds the second straw bearing.", off: [55, 0, 0], label: [65, 40, -30] }).add(wall(63));
-      K.part({ name: "Lid", joint: "fixed", minor: true, clip: true, info: "Glued on top. The guide straw is glued into the hole in the middle.", off: [0, 42, 0], label: [50, 56, -30] })
-        .add(K.prismY([[-67, -50], [67, -50], [67, 50], [-67, 50]], [[0, 0, 4]], 4, 52, boxX));
-      const straw = K.mat(0xcfe3ff, { glass: 1 });
-      K.part({ name: "Straw bearing", joint: "fixed", info: "Glued into the wall. The shaft turns freely inside it: this is the free joint.", off: [-82, 0, 0], label: [-62, -24, 22] })
-        .add(K.cylX(4.6, 12, straw), -65, 0, 0);
-      K.part({ name: "Straw bearing", joint: "fixed", minor: true, info: "Glued into the far wall. The shaft turns freely inside it.", off: [82, 0, 0], label: [65, -12, 0] })
-        .add(K.cylX(4.6, 12, straw), 65, 0, 0);
-      K.part({ name: "Shaft", joint: "turns", spin: true, info: "A 6 mm dowel. It turns in the straw bearings; the crank, collars and cam are glued to it.", label: [52, -12, 0] })
-        .add(K.cylX(3, 200, K.mat(0xead2a4)), -5, 0, 0);
-      const collar = K.mat(0xc9a26b);
-      K.part({ name: "Collar", joint: "glued", spin: true, info: "Glued to the shaft. Stops the cam sliding along it.", off: [-28, 0, 0], label: [-24, 18, 0] }).add(K.cylX(10, 3, collar), -20, 0, 0);
-      K.part({ name: "Collar", joint: "glued", minor: true, spin: true, info: "Glued to the shaft on the other side of the cam.", off: [28, 0, 0], label: [20, 14, 0] }).add(K.cylX(10, 3, collar), 20, 0, 0);
+      B3.box(K, { x0: -65, x1: 65, z0: -50, z1: 50, floor: -48, top: 52, lidHoles: [[0, 0, 4]] });
+      B3.shaft(K, -105, 95, { label: [52, -12, 0], info: "A 6 mm dowel. It turns in the straw bearings; the crank, collars and cam are glued to it." });
+      B3.collar(K, -20, { info: "Glued to the shaft. Stops the cam sliding along it." });
+      B3.collar(K, 20, { minor: true, info: "Glued to the shaft on the other side of the cam." });
       this.camPart = K.part({ name: "Cam", joint: "glued", spin: true, info: "", label: [0, -34, 0] });
-      const crank = K.part({ name: "Crank", joint: "glued", spin: true, info: "Your input. It is glued to the shaft, so turning the handle turns the shaft and the cam.", off: [-75, 0, 0], label: [-110, 24, 36] });
-      const yel = K.mat(0xffc20e);
-      crank.add(K.box(4, 7, 37, yel), -95, 0, 14.5);
-      crank.add(K.cylX(4.4, 18, yel), -106, 0, 30);
-      K.part({ name: "Guide straw", joint: "fixed", info: "Glued into the lid. It keeps the follower rod upright while it slides.", off: [0, 66, 0], label: [14, 62, 0] })
-        .add(K.cylY(3.5, 20, straw), 0, 56, 0);
-      this.follower = K.part({ name: "Follower", joint: "slides", info: "A flat card foot glued to a skewer rod. It rests on the cam and slides up and down in the guide.", off: [0, 22, 0], label: [16, 30, 0] });
-      const fo = K.mat(0xc9a26b), dw = K.mat(0xead2a4);
-      this.follower.add(K.box(20, 3, 40, fo), 0, 1.5, 0);
-      this.follower.add(K.cylY(2, 74, dw), 0, 40, 0);
-      this.frog = K.part({ name: "Frog", joint: "glued", info: "Glued to the top of the follower. Keep it light so gravity pulls it back down.", off: [0, 46, 0], label: [0, 12, -36] });
-      const ch = K.mat(0xefe6d2), eye = K.mat(0x1b1510);
-      this.frog.add(K.ball(9, 9.5, 15, ch), 0, 9, 0);
-      for (const z of [-7, 7]) { this.frog.add(K.ball(4.4, 4.4, 4.4, ch), -1, 17, z); this.frog.add(K.ball(1.9, 1.9, 1.9, eye), -4.6, 17.4, z); }
+      B3.crank(K, -95, 30);
+      B3.guide(K, 0, 0, 46, 66);
+      this.follower = B3.follower(K, { wx: 20, wz: 40, rod: 74 });
+      this.frog = K.part({ name: "Frog", joint: "glued", off: [0, 46, 0], label: [0, 12, -36], info: "Glued to the top of the follower. Keep it light so gravity pulls it back down." });
+      B3.frog(this.frog, K);
     },
-    // move the parts that depend on the crank angle or the cam settings
-    update(K, th, p, shapeChanged) {
-      const m = M.cam;
-      if (shapeChanged) {
+    update(K, th, p, changed) {
+      if (changed) {
         const cp = this.camPart; cp.clear();
-        // three glued laminations, shaft hole at the origin (the cam's own center is offset by e)
-        const pts = m.camPts(0, p, 96), shades = [0xa97b43, 0xb98a50, 0xa97b43];
-        for (let i = 0; i < 3; i++) cp.add(K.prismX(pts.map(([u, v]) => [u, v]), [[0, 0, 3]], 2.9, -4.5 + 3 * i + 0.05, K.mat(shades[i])));
-        const ex = p.shape === "ecc" ? p.e : 0;
-        cp.add(K.box(0.8, 1.6, p.R * 0.8, K.mat(0xffffff, { flat: 1 }), false), 4.8, 0, ex + p.R * 0.4);
+        B3.camStack(cp, K, M.cam.camPts(0, p, 96), -4.5);
+        B3.tick(cp, K, 4.8, p.R * 0.8, 0, 0xffffff, p.shape === "ecc" ? p.e : 0);
         cp.info = p.shape === "ecc"
           ? `3 disks (⌀ ${2 * p.R} mm) glued into one thick cam. The shaft hole is ${p.e} mm off-center, so it lifts once per turn.`
           : `3 oval disks glued into one thick cam, shaft hole in the center. It lifts twice per turn.`;
         cp.labelAt([0, -p.R - 10, 0]);
       }
-      const top = m.top(th, p);
+      const top = M.cam.top(th, p);
       this.follower.base[1] = top;
       this.frog.base[1] = top + 3 + 74;
     },
+    // the cam's highest point must touch the foot, at the contact point the 2D model gives
+    check(K, th, p) {
+      const hi = K.topOf(this.camPart.meshes.filter(m => m.userData.cam)), foot = K.worldPoint(this.follower.foot, [0, -1.5, 0]);
+      return Math.max(Math.abs(hi.y - foot.y), Math.abs(hi.z - M.cam.contactX(th, p)) > 3 ? 99 : 0);
+    },
     aria: (th, p) => `3D view of the cam box, crank at ${Math.round(mod360(th))} degrees, follower lifted ${fmt(M.cam.lift(th, p))} mm.`,
+  },
+
+  slider: {
+    model: () => M.slider, title: "Crank, connecting rod and slider",
+    note: "the crank angle, crank radius and rod length are shared",
+    camera: { pos: [-370, 270, 455], target: [-10, 84, 0] }, explode: 0.4,
+    build(K) {
+      B3.box(K, { x0: -50, x1: 50, z0: -50, z1: 50, floor: -32, top: 96, lidHoles: [[3, 0, 4]] });
+      B3.shaft(K, -90, 80, { label: [52, -12, 0] });
+      B3.collar(K, -10, { info: "Glued to the shaft beside the crank disk, so the disk can't slide." });
+      B3.collar(K, 10, { minor: true });
+      this.disk = K.part({ name: "Crank disk", joint: "glued", spin: true, off: [-14, 0, 0], label: [-3, -34, 0], info: "" });
+      B3.crank(K, -80, 30);
+      this.rod = K.part({ name: "Connecting rod", joint: "turns", off: [30, 0, 0], label: [16, 30, 26],
+        info: "" });
+      this.slider = K.part({ name: "Slider", joint: "slides", off: [0, 22, 0], label: [18, 60, 0],
+        info: "A dowel that slides up and down in the guide straw. A brad joins its bottom end to the rod: a free joint." });
+      this.slider.add(K.cylY(2.5, 100, K.mat(DOWEL)), 3, 50, 0);
+      this.slider.add(K.cylX(1.6, 9, K.mat(0x9aa0a8)), 3, 0, 0);
+      B3.guide(K, 3, 0, 92, 112);
+      this.bot = K.part({ name: "Robot", joint: "glued", off: [0, 46, 0], label: [0, 18, -34], info: "Glued to the top of the slider. It rises and falls 2r each turn." });
+      B3.bot(this.bot, K);
+    },
+    update(K, th, p, changed) {
+      const m = M.slider;
+      if (changed) {
+        const d = this.disk; d.clear();
+        d.add(K.cylX(24, 6, K.mat(KRAFT2)), -3, 0, 0);
+        B3.tick(d, K, -6.2, 20, Math.PI);
+        d.add(K.cylX(1.6, 9, K.mat(0x9aa0a8)), 3, 0, p.r);   // crank pin: a brad through the rod
+        d.info = `A card disk glued to the shaft. The crank pin sits ${p.r} mm from the center, so the slider moves ${2 * p.r} mm each turn.`;
+        const r = this.rod; r.clear();
+        r.add(K.box(5, 7, p.L + 8, K.mat(KRAFT)), 0, 0, 0);
+        r.info = `A card strip with holes ${p.L} mm apart. Brads at both ends are free joints, so the rod tilts as the crank turns.`;
+      }
+      const a = th * RAD, A = [p.r * Math.cos(a), p.r * Math.sin(a)], ys = m.ys(th, p);
+      const phi = Math.atan2(ys - A[1], 0 - A[0]);
+      this.rod.body.position.set(3, (A[1] + ys) / 2, A[0] / 2);
+      this.rod.body.rotation.x = -phi;
+      this.slider.base[1] = ys;
+      this.bot.base[1] = ys + 100;
+    },
+    // both rod ends must sit on their pins: the crank pin (turning with the disk) and the slider joint
+    check(K, th, p) {
+      const rodM = this.rod.meshes[0], e1 = K.worldPoint(rodM, [0, 0, -p.L / 2]), e2 = K.worldPoint(rodM, [0, 0, p.L / 2]);
+      const pin = K.worldPoint(this.disk.meshes[2], [0, 0, 0]), sj = K.worldPoint(this.slider.meshes[1], [0, 0, 0]);
+      return Math.max(e1.distanceTo(pin), e2.distanceTo(sj));
+    },
+    aria: (th, p) => `3D view of the crank and slider box, crank at ${Math.round(mod360(th))} degrees, slider ${fmt(M.slider.ys(th, p) - (p.L - p.r))} mm up.`,
+  },
+
+  lever: {
+    model: () => M.lever, title: "Lever on a fixed pivot",
+    note: "the crank angle, arm lengths and hand side are shared",
+    camera: { pos: [-265, 175, 345], target: [-6, 46, 26] }, explode: 0.4,
+    build(K) {
+      const L = M.lever;
+      B3.box(K, { x0: -45, x1: 45, z0: -49, z1: 49, floor: -40, top: 40, lidHoles: [[0, 0, 4]] });
+      B3.shaft(K, -85, 75, { label: [48, -12, 0] });
+      B3.collar(K, -14, { info: "Glued to the shaft. Stops the cam sliding along it." });
+      B3.collar(K, 14, { minor: true });
+      this.camPart = K.part({ name: "Cam", joint: "glued", spin: true, label: [0, -L.R - 12, 0],
+        info: `An eccentric cam (⌀ ${2 * L.R} mm, hole ${L.e} mm off-center) glued to the shaft. It lifts the push rod ${2 * L.e} mm each turn.` });
+      B3.camStack(this.camPart, K, M.cam.camPts(0, { shape: "ecc", R: L.R, e: L.e }, 96), -4.5);
+      B3.tick(this.camPart, K, 4.8, 14, 0, 0xffffff, L.e);
+      B3.crank(K, -75, 30);
+      B3.guide(K, 0, 0, 34, 52);
+      this.push = B3.follower(K, { wx: 14, wz: 28, rod: L.rod, name: "Push rod", label: [16, 4, 0],
+        info: "A flat foot and a skewer. The cam lifts it; its tip pushes up the short end of the lever." });
+      this.post = K.part({ name: "Pivot post", joint: "fixed", off: [0, 42, 0], label: [-8, 20, 0],
+        info: "A card post glued to the lid. The pivot pin through its top is the lever's fixed pivot." });
+      this.lever = K.part({ name: "Lever", joint: "turns", off: [32, 42, 0], label: [0, 10, 0], info: "" });
+    },
+    update(K, th, p, changed) {
+      const L = M.lever, py = L.py(), s = p.side === "opp" ? 1 : -1;
+      if (changed) {
+        const po = this.post; po.clear();
+        po.add(K.box(6, py - 44, 8, K.mat(KRAFT, { tex: 1 })), -6, 44 + (py - 44) / 2, 0);
+        po.add(K.cylX(1.5, 16, K.mat(0x9aa0a8)), -2, py, 0);
+        po.base[2] = p.ain;
+        const tl = -Math.max(p.ain + 10, s < 0 ? p.aout + 8 : 0), tr = s > 0 ? p.aout + 8 : 10;
+        const lv = this.lever; lv.clear();
+        lv.add(K.box(4, L.h, tr - tl, K.mat(KRAFT)), 0, 0, (tl + tr) / 2);
+        const hand = K.mat(CARD);
+        lv.add(K.ball(4, 6.5, 6.5, hand), 0, 0, s * p.aout);
+        lv.add(K.ball(2.2, 4.2, 2.2, hand), 0, 6, s * p.aout + 4);
+        lv.info = `A card strip. Its pivot is ${p.ain} mm from the push rod and ${p.aout} mm from the hand, so the hand moves about ${fmt(p.aout / p.ain, 1)}× as far, ${s > 0 ? "the opposite way" : "the same way"}.`;
+        lv.labelAt([0, 14, s * p.aout * 0.6]);
+      }
+      const b = L.beta(th, p);
+      this.lever.base = [0, py, p.ain];
+      this.lever.body.rotation.x = -b;
+      this.push.base[1] = L.R + L.e * Math.sin(th * RAD);
+    },
+    // the cam touches the push-rod foot, and the lever's underside touches the push-rod tip
+    check(K, th, p) {
+      const L = M.lever, hi = K.topOf(this.camPart.meshes.filter(m => m.userData.cam)), foot = K.worldPoint(this.push.foot, [0, -1.5, 0]);
+      const tip = K.worldPoint(this.push.meshes[1], [0, L.rod / 2, 0]), loc = this.lever.meshes[0].worldToLocal(tip.clone());
+      return Math.max(Math.abs(hi.y - foot.y), Math.abs(loc.y + L.h / 2));
+    },
+    aria: (th, p) => `3D view of the lever box, crank at ${Math.round(mod360(th))} degrees, lever at ${fmt(M.lever.beta(th, p) / RAD)} degrees.`,
+  },
+
+  pulley: {
+    model: () => M.pulley, title: "Two pulleys and a belt",
+    note: "the crank angle, pulley sizes and belt type are shared",
+    cutLabel: "Cutaway: remove the front and crank-side walls",
+    camera: { pos: [-360, 170, 330], target: [0, 0, 50] }, explode: 0.3,
+    build(K) {
+      const d = M.pulley.d;
+      B3.box(K, { x0: -45, x1: 45, z0: -56, z1: d + 56, floor: -52, top: 52, bearings: [[0, 0], [d, 0]], cut: "corner", quietBearings: true });
+      const outSpin = (th, p) => th * M.pulley.ratio(p);
+      B3.shaft(K, -85, 55, { name: "Input shaft", minor: true, label: [-30, -14, -10] });
+      B3.shaft(K, -55, 80, { name: "Output shaft", z: d, spin: outSpin, label: [20, -14, 0], minor: true });
+      B3.crank(K, -75, 26);
+      this.p1 = K.part({ name: "Input pulley", joint: "glued", spin: true, off: [0, 0, -20], label: [0, -40, 0], info: "" });
+      this.p2 = K.part({ name: "Output pulley", joint: "glued", spin: outSpin, base: [0, 0, d], off: [0, 0, 30], label: [0, -52, 0], info: "" });
+      this.belt = K.part({ name: "Belt", joint: "turns", off: [0, 50, 0], label: [0, 40, d / 2], info: "" });
+      this.prop = K.part({ name: "Propeller", joint: "glued", spin: outSpin, base: [0, 0, d], off: [40, 0, 0], label: [72, 26, 0],
+        info: "Glued to the end of the output shaft, outside the box, so you can see the output turn." });
+      B3.prop(this.prop, K, 72, 30);
+    },
+    update(K, th, p, changed) {
+      const P = M.pulley, d = P.d, k = P.ratio(p);
+      if (changed) {
+        for (const [pt, r, name] of [[this.p1, p.rin, "input"], [this.p2, p.rout, "output"]]) {
+          pt.clear();
+          pt.add(K.cylX(r, 4, K.mat(KRAFT2)), 0, 0, 0);
+          for (const x of [-2.75, 2.75]) pt.add(K.cylX(r + 4, 1.5, K.mat(KRAFT)), x, 0, 0);
+          for (let s = 0; s < 3; s++) B3.tick(pt, K, -3.7, r - 6, s * 120 * RAD, name === "input" ? 0xffc20e : 0x6ab8ff, 4);
+          pt.labelAt([0, -r - 12, 0]);
+        }
+        this.p1.info = `A card disk (radius ${p.rin} mm) glued between two bigger disks: the flanges keep the belt on. Glued to the crank shaft.`;
+        this.p2.info = `Radius ${p.rout} mm. It turns ${fmt(Math.abs(k), 2)} times for every turn of the crank, ${k > 0 ? "the same way" : "the opposite way"}.`;
+        const B = P.belt(p), iP2 = B.pts.indexOf(B.tang[1][0]);
+        const pts = [];
+        const push = (q, x = 0) => { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 1e-6) pts.push([q[0], q[1], x]); };
+        B.pts.forEach((q, i) => {
+          push(q);
+          // the strands of a crossed belt pass beside each other where they cross
+          const strand = i === 0 ? [q, B.pts[1], 1] : i === iP2 - 1 ? [q, B.pts[iP2], -1] : null;
+          if (strand && B.cross) for (let j = 1; j < 12; j++) { const t = j / 12; push([strand[0][0] + (strand[1][0] - strand[0][0]) * t, strand[0][1] + (strand[1][1] - strand[0][1]) * t], strand[2] * 2.6 * Math.sin(Math.PI * t)); }
+        });
+        if (Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6) pts.pop();
+        const bt = this.belt; bt.clear();
+        bt.curve = K.curve(pts.map(([u, v, x]) => [x, v, u]));
+        bt.add(K.tube(bt.curve, 1.3, K.mat(0xb5523b)));
+        bt.marks = [0, 1, 2, 3].map(() => { const m = K.ball(1.8, 1.8, 1.8, K.mat(0xffffff, { flat: 1 })); bt.add(m); return m; });
+        bt.len = bt.curve.getLength();
+        bt.info = p.belt === "open" ? "A rubber band around both pulleys. Open belt: both pulleys turn the same way." : "A rubber band crossed into a figure 8. Crossed belt: the output turns the opposite way. Leave a gap where the strands cross.";
+      }
+      // belt markers travel with the rim of the input pulley (the path runs clockwise round it, so they move backwards along it)
+      const bt = this.belt, u0 = -(p.rin * th * RAD) / bt.len;
+      bt.marks.forEach((m, i) => { const q = bt.curve.getPointAt((((u0 + i / 4) % 1) + 1) % 1); m.position.copy(q); });
+    },
+    // the output pulley's marks must point where the 2D view draws them
+    check(K, th, p) {
+      const k = M.pulley.ratio(p), d = M.pulley.d, pt = this.p2, tick = pt.meshes.find(m => m.userData.tick);
+      const w = K.worldPoint(tick, [0, 0, 0]), ang = Math.atan2(w.y, w.z - d) / RAD;
+      const diff = Math.abs(((ang - th * k) % 360 + 540) % 360 - 180);
+      return diff > 0.5 ? diff : 0;
+    },
+    aria: (th, p) => `3D view of the pulley box, crank at ${Math.round(mod360(th))} degrees, output at ${Math.round(mod360(th * M.pulley.ratio(p)))} degrees.`,
+  },
+
+  gears: {
+    model: () => M.gears, title: "Two meshing spur gears",
+    note: "the crank angle and the tooth counts are shared",
+    cutLabel: "Cutaway: remove the front and crank-side walls",
+    camera: { pos: [-400, 190, 380], target: [0, 0, 62] }, explode: 0.3,
+    build(K) {
+      B3.box(K, { x0: -40, x1: 40, z0: -74, z1: 198, floor: -70, top: 70, bearings: [[0, 0]], cut: "corner", quietBearings: true });
+      const outSpin = (th, p) => M.gears.a2(th, p) / RAD;
+      B3.shaft(K, -80, 50, { name: "Input shaft", minor: true, label: [-30, -14, -10] });
+      this.shaft2 = B3.shaft(K, -50, 50, { name: "Output shaft", spin: outSpin, minor: true, label: [20, -14, 0] });
+      this.bear2 = [-1, 1].map(s => K.part({ name: "Straw bearing", joint: "fixed", minor: true, off: [s * 82, 0, 0], label: [s * 40, -24, 22],
+        info: "The output shaft's bearing. Glue it where the gears mesh with a little play: test before the glue dries." }).add(K.cylX(4.6, 12, K.mat(STRAW, { glass: 1 })), s * 40, 0, 0));
+      this.crank = B3.crank(K, -70, 26);
+      this.g1 = K.part({ name: "Input gear", joint: "glued", spin: true, off: [0, 0, -30], label: [0, -40, 0], info: "" });
+      this.g2 = K.part({ name: "Output gear", joint: "glued", spin: outSpin, off: [0, 0, 40], label: [0, -60, 0], info: "" });
+    },
+    update(K, th, p, changed) {
+      const G = M.gears, cd = G.cd(p);
+      if (changed) {
+        const o1 = gearOutline(p.N1, G.m), o2 = gearOutline(p.N2, G.m);
+        this.g1.clear(); this.g2.clear();
+        this.g1.add(K.prismX(o1.pts, [[0, 0, 3]], 6, -3, K.mat(KRAFT2)));
+        B3.tick(this.g1, K, -3.2, o1.r - 9, 0, 0xffc20e, 3);
+        this.g2.add(K.prismX(o2.pts, [[0, 0, 3]], 6, -3, K.mat(KRAFT)));
+        B3.tick(this.g2, K, -3.2, o2.r - 9, -Math.PI - Math.PI / p.N2, 0x6ab8ff, 3);
+        this.g1.labelAt([0, -o1.ra - 10, 0]); this.g2.labelAt([0, -o2.ra - 10, 0]);
+        this.g1.info = `${p.N1} teeth, glued to the crank shaft. Cut from thick card or laminated: the teeth must be stiff.`;
+        this.g2.info = `${p.N2} teeth. It turns ${fmt(p.N1 / p.N2, 2)} times per crank turn, the opposite way. The centers are ${fmt(cd)} mm apart.`;
+        this.crank.setR(Math.min(26, o1.rf - 4));
+      }
+      for (const pt of [this.g2, this.shaft2, ...this.bear2]) pt.base[2] = cd;
+    },
+    // the output gear in 3D must sit exactly where the 2D drawing puts it (same tooth, same place)
+    check(K, th, p) {
+      const G = M.gears, o2 = gearOutline(p.N2, G.m), q = o2.pts[0], want = rot([q], G.a2(th, p), G.cd(p), 0)[0];
+      const w = K.worldPoint(this.g2.body, [0, q[1], q[0]]);
+      return Math.hypot(w.z - want[0], w.y - want[1]);
+    },
+    aria: (th, p) => `3D view of the gear box, crank at ${Math.round(mod360(th))} degrees, ${p.N1} teeth driving ${p.N2} teeth.`,
+  },
+
+  timing: {
+    model: () => M.timing, title: "Three cams on one shaft",
+    note: "the crank angle, number of cams and phases are shared",
+    camera: { pos: [-150, 215, 420], target: [80, 34, 0] }, explode: 0.4,
+    build(K) {
+      const T3 = M.timing;
+      this.box = B3.box(K, { x0: -2, x1: 182, z0: -42, z1: 42, floor: -48, top: 50 });
+      B3.shaft(K, -24, 190, { label: [168, -12, 0] });
+      B3.crank(K, -12, 26, { offX: -50 });
+      this.cams = [0, 1, 2].map(i => {
+        const c = K.part({ name: `Cam ${i + 1}`, joint: "glued", spin: true, minor: i > 0, label: [8, -T3.R - 16, 28], off: [0, -26, 0],
+          info: "An eccentric cam glued to the shaft between two spacer collars. Its phase is the angle you glue it at." });
+        B3.camStack(c, K, M.cam.camPts(0, { shape: "ecc", R: T3.R, e: T3.e }, 96), -3, 2);
+        B3.tick(c, K, -3.2, 16, 0, 0xffffff, T3.e);
+        for (const x of [-8, 8]) c.add(K.cylX(4.5, 4, K.mat(KRAFT)), x, 0, 0);
+        const f = B3.follower(K, { wx: 22, wz: 20, rod: 66, minor: i > 0, name: `Follower ${i + 1}` });
+        const g = K.part({ name: `Guide ${i + 1}`, joint: "fixed", minor: true, off: [0, 66, 0], label: [14, 60, 0], info: "Glued into the lid. Keeps the rod upright." })
+          .add(K.cylY(3.5, 20, K.mat(STRAW, { glass: 1 })), 0, 54, 0);
+        const ch = K.part({ name: i < 2 ? `Leg ${i + 1}` : "Head", joint: "glued", minor: i > 0, off: [0, 46, 0], label: [0, 34, 0],
+          info: i < 2 ? "A card leg glued to the follower rod." : "The head, glued to the third rod." });
+        if (i < 2) B3.boot(ch, K); else B3.head(ch, K);
+        return { c, f, g, ch, i };
+      });
+    },
+    update(K, th, p, changed) {
+      const T3 = M.timing, cs = T3.cams(p);
+      if (changed) this.box.lid.build(cs.map(cm => [cm.x, 0, 4]));
+      this.cams.forEach(o => {
+        const cm = cs[o.i], on = !!cm;
+        for (const pt of [o.c, o.f, o.g, o.ch]) { pt.hidden = !on; if (on) pt.base[0] = cm.x; }
+        if (!on) return;
+        o.c.spin = t => t + cm.ph;
+        o.c.info = `Glued to the shaft at ${cm.ph}° (cam 1 is 0°). Between two spacer collars so it stays in line with its follower.`;
+        const top = T3.R + T3.e * Math.sin((th + cm.ph) * RAD);
+        o.f.base[1] = top; o.ch.base[1] = top + 3 + 66;
+      });
+    },
+    check(K, th, p) {
+      let worst = 0;
+      for (const o of this.cams) {
+        if (o.c.hidden) continue;
+        const hi = K.topOf(o.c.meshes.filter(m => m.userData.cam)), foot = K.worldPoint(o.f.foot, [0, -1.5, 0]);
+        worst = Math.max(worst, Math.abs(hi.y - foot.y));
+      }
+      return worst;
+    },
+    aria: (th, p) => `3D view of the three-cam box, crank at ${Math.round(mod360(th))} degrees.`,
   },
 };
 
@@ -1092,9 +1431,9 @@ function Assembly3D(host, spec) {
     <div class="vctl">
       <div class="vrow"><button class="btn vplay" type="button"></button><button class="btn a3reset" type="button">⟲ Reset view</button></div>
       <label class="vfield"><span>Explode <output class="a3eo"></output></span><input class="a3ex" type="range" min="0" max="1" step="0.01" aria-label="Pull the parts apart"></label>
-      <label class="vchk"><input type="checkbox" class="a3cut" checked> Cutaway: remove the front wall, slice the box</label>
+      <label class="vchk"><input type="checkbox" class="a3cut" checked> ${spec.cutLabel || "Cutaway: remove the front wall, slice the box"}</label>
       <label class="vchk"><input type="checkbox" class="a3labs" checked> Part labels</label>
-      <p class="a3note">Linked to the side view above: the crank angle, cam shape, radius and offset are shared. Hover or tap a part to see how it is joined.</p>
+      <p class="a3note">Linked to the ${spec.model().view.startsWith("FRONT") ? "view" : "side view"} above: ${spec.note}. Hover or tap a part to see how it is joined.</p>
       <div class="key"><span class="tag t-glue">glued</span><span class="tag t-free">turns</span><span class="tag t-fix">fixed</span><span class="tag t-slide">slides</span></div>
     </div>`;
   const q = s => host.querySelector(s);
@@ -1107,7 +1446,7 @@ function Assembly3D(host, spec) {
   const chapter = host.closest("section.chapter")?.id;
   let T, renderer, labelR, scene, camera, controls, root, failed = false, inited = false, dirty = true, lastKey = "", hover = null, playShown = null;
   const parts = [], pick = [], owner = new WeakMap(), baseGlow = new WeakMap();   // material → part, material → normal emissive
-  const cutPlane = () => new T.Plane(new T.Vector3(0, 0, -1), 0);   // keeps z ≤ 0, the back half
+  const cutPlane = () => new T.Plane(new T.Vector3(0, 0, -1), K.cutZ || 0);   // keeps the back half of the box
 
   function fail(msg) {
     failed = true; host.classList.add("a3fail");
@@ -1149,7 +1488,7 @@ function Assembly3D(host, spec) {
       ray.setFromCamera(ndc, camera);
       for (const h of ray.intersectObjects(pick.filter(m => m.visible && m.parent.visible && m.parent.parent.visible), false)) {
         const pt = h.object.userData.part;
-        if (st.cut && pt.clip && h.point.z > 0) continue;   // that piece is sliced away
+        if (st.cut && pt.clip && h.point.z > (K.cutZ || 0)) continue;   // that piece is sliced away
         return pt;
       }
       return null;
@@ -1188,6 +1527,15 @@ function Assembly3D(host, spec) {
     box(w, h, d, mat, edges) { return K.withEdges(new T.BoxGeometry(w, h, d), mat, edges); },
     cylX(r, len, mat) { const m = K.withEdges(new T.CylinderGeometry(r, r, len, 40), mat); m.rotation.z = Math.PI / 2; return m; },
     cylY(r, len, mat) { return K.withEdges(new T.CylinderGeometry(r, r, len, 40), mat); },
+    curve(pts) { return new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q)), true, "centripetal"); },
+    tube(curve, r, mat) { return new T.Mesh(new T.TubeGeometry(curve, 480, r, 8, true), mat); },
+    worldPoint(obj, q) { return obj.localToWorld(new T.Vector3(...q)); },
+    // highest world point of some meshes (and its z), for contact checks
+    topOf(meshes) {
+      const v3 = new T.Vector3(); let y = -1e9, z = 0;
+      for (const m of meshes) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (v3.y > y) { y = v3.y; z = v3.z; } } }
+      return { y, z };
+    },
     ball(rx, ry, rz, mat) { const m = new T.Mesh(new T.SphereGeometry(1, 32, 20), mat); m.scale.set(rx, ry, rz); return m; },
     // a flat outline in the (z, y) side-view plane, extruded along x from x0
     prismX(pts, holes, depth, x0, mat) {
@@ -1205,7 +1553,7 @@ function Assembly3D(host, spec) {
     },
     part(o) {
       const node = new T.Group(), body = new T.Group(); node.add(body); root.add(node);
-      const pt = { ...o, node, body, base: [0, 0, 0], off: o.off || [0, 0, 0], meshes: [] };
+      const pt = { ...o, node, body, base: o.base ? [...o.base] : [0, 0, 0], off: o.off || [0, 0, 0], meshes: [] };
       pt.add = (mesh, x = 0, y = 0, z = 0) => {
         if (!mesh.userData.placed) mesh.position.set(x, y, z);
         // each part gets its own materials, so highlighting one part never lights up another
@@ -1233,7 +1581,7 @@ function Assembly3D(host, spec) {
       m.material.needsUpdate = true;
     }
   }
-  function applyCut() { for (const pt of parts) { pt.node.visible = !(st.cut && pt.cutHide); pt.meshes.forEach(m => styleMesh(pt, m)); } applyLabels(); }
+  function applyCut() { for (const pt of parts) { pt.node.visible = !pt.hidden && !(st.cut && pt.cutHide); pt.meshes.forEach(m => styleMesh(pt, m)); } applyLabels(); }
   function applyLabels() { for (const pt of parts) pt.label.visible = st.labels && pt.node.visible && (!pt.minor || pt === hover); labelR.domElement.hidden = !st.labels; dirty = true; }
   function setHover(pt) {
     if (pt === hover) return;
@@ -1256,7 +1604,7 @@ function Assembly3D(host, spec) {
     if (shapeChanged) { applyCut(); if (hover) setHover(hover); }
     for (const pt of parts) {
       pt.node.position.set(pt.base[0] + pt.off[0] * st.explode, pt.base[1] + pt.off[1] * st.explode, pt.base[2] + pt.off[2] * st.explode);
-      if (pt.spin) pt.body.rotation.x = -s.th * RAD;
+      if (pt.spin) pt.body.rotation.x = -(pt.spin === true ? s.th : pt.spin(s.th, p)) * RAD;
     }
     if (key !== lastKey) stage.setAttribute("aria-label", spec.aria(s.th, p));
     lastKey = key; return true;
@@ -1277,7 +1625,7 @@ function Assembly3D(host, spec) {
   labs.addEventListener("change", () => { st.labels = labs.checked; if (T) applyLabels(); });
 
   const v = {
-    host, chapter, st, parts,
+    host, chapter, st, parts, src,
     tick() {
       if (playShown !== src.st.play) { playShown = src.st.play; bPlay.textContent = playShown ? "❚❚ Pause" : "▶ Play"; bPlay.classList.toggle("on", playShown); bPlay.setAttribute("aria-pressed", playShown); }
       if (!inited) init();
@@ -1286,20 +1634,13 @@ function Assembly3D(host, spec) {
       if (update() || moved || dirty) draw();
     },
     pause() {},
-    // for automated checks: compare the 3D cam with the 2D model over a full turn (explode 0)
+    // for automated checks: turn the 3D model through 360° (assembled) and compare it with the 2D model
     check() {
       if (!T || failed) return "not running";
-      const s = src.st, keep = [s.th, st.explode], v3 = new T.Vector3(); let worst = 0;
+      const s = src.st, keep = [s.th, st.explode]; let worst = 0;
       st.explode = 0;
-      for (let th = 0; th < 360; th += 15) {
-        s.th = th; dirty = true; update(); root.updateMatrixWorld(true);
-        let hi = -1e9, hz = 0;
-        for (const m of spec.camPart.meshes) { if (!m.geometry.parameters?.shapes) continue; const a = m.geometry.attributes.position;
-          for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); if (v3.y > hi) { hi = v3.y; hz = v3.z; } } }
-        const foot = new T.Vector3(); spec.follower.meshes[0].getWorldPosition(foot);
-        worst = Math.max(worst, Math.abs(hi - (foot.y - 1.5)), Math.abs(hz - M.cam.contactX(th, s.p)) > 3 ? 99 : 0);
-      }
-      [s.th, st.explode] = keep; dirty = true;
+      for (let th = 0; th < 360; th += 15) { s.th = th; dirty = true; update(); root.updateMatrixWorld(true); worst = Math.max(worst, spec.check(K, th, s.p)); }
+      [s.th, st.explode] = keep; dirty = true; update();
       return worst;
     },
   };
