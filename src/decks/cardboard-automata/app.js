@@ -1439,7 +1439,7 @@ function Assembly3D(host, spec) {
   const q = s => host.querySelector(s);
   const stage = q(".a3stage"), info = q(".a3info"), bPlay = q(".vplay"), ex = q(".a3ex"), cut = q(".a3cut"), labs = q(".a3labs");
   const src = viewers.find(v => v.model === spec.model());   // the 2D viewer this one follows
-  const st = { explode: spec.explode, cut: true, labels: true };
+  const st = { explode: 0, cut: true, labels: true };   // starts assembled; spec.camera is framed for spec.explode and reframed from there
   const idle = `Hover or tap a part to see how it is joined.`;
   info.textContent = idle;
   ex.value = st.explode; q(".a3eo").textContent = Math.round(st.explode * 100) + "%";
