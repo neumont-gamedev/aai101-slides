@@ -1024,7 +1024,7 @@ const B3 = {
   // x0/x1: centers of the two side walls; z0/z1: outside faces of the back and front; floor/top: inside heights
   // cut "front": cutaway hides the front wall and slices the rest at the box's middle;
   // cut "corner": also hides the crank-side wall, for mechanisms seen face-on along the shaft
-  box(K, { x0, x1, z0, z1, floor, top, t = 4, bearings = [[0, 0]], lidHoles = [], cut = "front", lid = true, quietBearings = false }) {
+  box(K, { x0, x1, z0, z1, floor, top, t = 4, bearings = [[0, 0]], lidHoles = [], cut = "front", lid = true, quietBearings = false, bearingOff = 82 }) {
     const W = x1 - x0 + t, cx = (x0 + x1) / 2, D = z1 - z0, cz = (z0 + z1) / 2, H = top - floor;
     const tex = () => K.mat(KRAFT, { tex: 1 }), texX = () => K.mat(KRAFT, { tex: 1 / 64 });
     K.cutZ = cz;
@@ -1045,7 +1045,7 @@ const B3 = {
     }
     bearings.forEach(([z, y], i) => {
       for (const [x, s] of [[x0, -1], [x1, 1]])
-        K.part({ name: "Straw bearing", joint: "fixed", minor: quietBearings || i > 0 || s > 0, info: "A piece of straw glued into the wall. The shaft turns freely inside it: this is the free joint.", off: [s * 82, 0, 0], label: [x + 3, y - 24, z + 22] })
+        K.part({ name: "Straw bearing", joint: "fixed", minor: quietBearings || i > 0 || s > 0, info: "A piece of straw glued into the wall. The shaft turns freely inside it: this is the free joint.", off: [s * bearingOff, 0, 0], label: [x + 3, y - 24, z + 22] })
           .add(K.cylX(4.6, 12, K.mat(STRAW, { glass: 1 })), x, y, z);
     });
     return { lid: lidPart };
@@ -1130,6 +1130,35 @@ const B3 = {
 };
 
 const A3D = {
+  base: {
+    model: () => M.base, title: "Shaft and hand crank",
+    note: "the crank angle and crank arm length are shared",
+    camera: { pos: [-300, 170, 330], target: [-18, 4, 0] }, explode: 0.45,
+    build(K) {
+      B3.box(K, { x0: -60, x1: 60, z0: -50, z1: 50, floor: -46, top: 46, bearingOff: 74 });
+      B3.shaft(K, -100, 100, { label: [20, -12, 0], info: "A 6 mm dowel, about 200 mm long. It slides in from the crank side and turns freely in the two straw bearings." });
+      const inner = "Glued to the shaft just inside the wall. With the outer collar it stops the shaft sliding sideways: leave about 1 mm of play.";
+      const outer = "Glued to the shaft just outside the wall, so the shaft can't slide back in.";
+      B3.collar(K, -48, { off: [-26, 0, 0], info: inner });
+      B3.collar(K, 48, { off: [26, 0, 0], minor: true, info: inner });
+      B3.collar(K, -72, { off: [-96, 0, 0], minor: true, info: outer });
+      B3.collar(K, 72, { off: [96, 0, 0], minor: true, info: outer });
+      this.crank = B3.crank(K, -90, 32, { offX: -110 });
+    },
+    update(K, th, p, changed) {
+      if (changed) {
+        this.crank.setR(p.r);
+        this.crank.info = `Your input: a card arm ${p.r} mm long glued to the shaft, with a handle at its tip. A longer arm is easier to turn, but your hand travels further.`;
+      }
+    },
+    // the handle must be where the 2D side view draws it
+    check(K, th, p) {
+      const w = K.worldPoint(this.crank.meshes[1], [0, 0, 0]), a = th * RAD;
+      return Math.hypot(w.z - p.r * Math.cos(a), w.y - p.r * Math.sin(a));
+    },
+    aria: (th, p) => `3D view of the base box, crank at ${Math.round(mod360(th))} degrees.`,
+  },
+
   cam: {
     model: () => M.cam, title: "Cam and follower",
     note: "the crank angle, cam shape, radius and offset are shared",

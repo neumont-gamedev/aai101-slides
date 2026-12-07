@@ -76,7 +76,7 @@ live sync.
 - **Check the mechanisms:** in the browser console run `AutomataCheck()`. It turns every mechanism
   through 360° at its parameter extremes and reports the worst error (rod length, follower contact,
   belt tangents, gear-tooth overlap); every value should be 0 or close to it.
-- **3D views (three.js):** every mechanism chapter (cams, cranks, levers, pulleys, gears, timing) has a
+- **3D views (three.js):** the base chapter and every mechanism chapter (cams, cranks, levers, pulleys, gears, timing) have a
   3D assembly (`data-a3d="…"`, one spec per mechanism in `A3D` in `app.js`, built from the shared
   `B3` helpers: box, shaft, collars, crank, guides, followers, characters) with orbit, an explode
   slider, a cutaway and part labels. Each follows its chapter's 2D viewer (crank angle and settings). three.js is not loaded from a CDN: a trimmed build is checked in at
