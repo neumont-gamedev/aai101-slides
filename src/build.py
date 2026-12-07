@@ -30,6 +30,10 @@ def neural_network():
     s = read("decks/neural-network/shell.html").replace("{{LOGO}}", LOGO)
     return s.replace("{{APP}}", read("decks/neural-network/app.js").replace("/*LIVE_CORE*/", CORE))
 
+def cardboard_automata():
+    s = read("decks/cardboard-automata/shell.html").replace("{{LOGO}}", LOGO)
+    return s.replace("{{APP}}", read("decks/cardboard-automata/app.js"))
+
 def cellular_automata():
     return read("decks/cellular-automata/deck.html").replace("/*LIVE_CORE*/", CORE)
 
@@ -45,6 +49,12 @@ DECKS = [
      "Regression, classification and clustering by hand: fit a line, k-NN, decision trees, k-means, error metrics, and over/underfitting."),
     ("neural-network", neural_network, "05", "Neural Networks",
      "From brain cells to artificial neurons: weights, biases, activation functions, layers, forward pass, backpropagation, and how training is tuned."),
+]
+
+GUIDES = [
+    # slug, builder, label, title, blurb: scrolling web guides (no slides, no live sync)
+    ("cardboard-automata", cardboard_automata, "Guide", "Cardboard Automata",
+     "Build a hand-cranked automaton: cams, cranks, levers, pulleys, gears and cam timing, with interactive mechanisms, templates and a design challenge."),
 ]
 
 def stamp():
@@ -65,6 +75,12 @@ def to_web(html, slug):
     html = html.replace('<span id="count">', f'<span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated {stamp()}</span><span id="count">', 1)
     return html.replace("</body>", '<script type="module" src="../live.js"></script>\n</body>', 1)
 
+def to_web_guide(html):
+    # make the brand a link home and stamp the build time; guides have no slide sync
+    html, n = re.subn(r'<div id="brand">(.*?)</div>', r'<a id="brand" href="../" title="All slide decks" style="text-decoration:none">← \1</a>', html, count=1)
+    assert n == 1, "guide is missing its #brand element"
+    return html.replace('<footer class="site">', f'<footer class="site"><span style="opacity:.7">updated {stamp()}</span> · ', 1)
+
 def main():
     cards = []
     for slug, build, num, title, blurb in DECKS:
@@ -75,6 +91,15 @@ def main():
             shutil.copytree(f"{SRC}/decks/{slug}/img", f"{OUT}/{slug}/img", dirs_exist_ok=True)
         open(f"{OUT}/{slug}/index.html", "w", encoding="utf-8").write(to_web(html, slug))
         cards.append(f'    <a class="deck" href="{slug}/"><span class="n">{num}</span><h2>{title}</h2><p>{blurb}</p><span class="go">Open slides →</span></a>')
+        print("built", slug)
+    for slug, build, num, title, blurb in GUIDES:
+        html = re.sub(r"\{\{IMG:([^}]+)\}\}", r"img/\1", build())
+        assert "{{" not in html, f"{slug}: unfilled placeholder"
+        os.makedirs(f"{OUT}/{slug}", exist_ok=True)
+        if os.path.isdir(f"{SRC}/decks/{slug}/img"):
+            shutil.copytree(f"{SRC}/decks/{slug}/img", f"{OUT}/{slug}/img", dirs_exist_ok=True)
+        open(f"{OUT}/{slug}/index.html", "w", encoding="utf-8").write(to_web_guide(html))
+        cards.append(f'    <a class="deck" href="{slug}/"><span class="n">{num}</span><h2>{title}</h2><p>{blurb}</p><span class="go">Open guide →</span></a>')
         print("built", slug)
     idx = read("site_index.html").replace("{{LOGO}}", LOGO).replace("{{DECKS}}", "\n".join(cards))
     open(f"{OUT}/index.html", "w", encoding="utf-8").write(idx)

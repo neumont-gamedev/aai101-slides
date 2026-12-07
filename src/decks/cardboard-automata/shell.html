@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAI101 · Cardboard Automata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121214; --panel:#1c1c20; --panel2:#24242a; --line:#2e2e35;
+    --ink:#f3f1ea; --mute:#9b988f; --y:#ffc20e; --amber:#ff8a1f; --red:#ff5a4e; --green:#5fd68a; --blue:#6ab8ff; --purple:#b18cff;
+    --kraft:#c9a26b; --kraft2:#b5874e; --kraftInk:#2a1c0c;
+    --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --topH:64px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-padding-top:calc(var(--topH) + 16px)}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:19px;line-height:1.55}
+  a{color:var(--y)}
+  :focus-visible{outline:3px solid var(--y);outline-offset:2px;border-radius:4px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---------- top bar ---------- */
+  header.top{position:sticky;top:0;z-index:20;height:var(--topH);display:flex;align-items:center;gap:16px;padding:0 24px;background:rgba(18,18,20,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  #brand{font-family:var(--mono);font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+  #brand b{color:var(--y);font-weight:600}
+  header.top .logo{height:34px;margin-left:auto}
+  #menuBtn{display:none}
+
+  /* ---------- layout ---------- */
+  .wrap{display:grid;grid-template-columns:290px minmax(0,1fr)}
+  #toc{position:sticky;top:var(--topH);height:calc(100vh - var(--topH));overflow:auto;padding:26px 18px 40px 22px;border-right:1px solid var(--line)}
+  #toc .tl{font-family:var(--mono);font-size:13px;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;margin:0 0 10px 10px}
+  #toc ol{list-style:none;display:flex;flex-direction:column;gap:2px;counter-reset:c}
+  #toc a{display:flex;gap:12px;align-items:baseline;padding:9px 10px;border-radius:10px;color:#d6d3cb;text-decoration:none;font-size:17px;line-height:1.3}
+  #toc a .cn{font-family:var(--mono);font-size:13px;color:var(--mute);min-width:22px}
+  #toc a:hover{background:var(--panel)}
+  #toc a.on{background:var(--panel2);color:var(--ink);box-shadow:inset 3px 0 0 var(--y)}
+  #toc a.on .cn{color:var(--y)}
+  #toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:#6f6c64;text-transform:uppercase;margin:16px 0 4px 10px}
+  #toc .note{margin:22px 10px 0;font-size:14px;color:var(--mute);line-height:1.45}
+  main{min-width:0;padding:34px 48px 80px;max-width:1280px}
+
+  /* ---------- chapter header: a kraft cardboard label ---------- */
+  .chead{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;padding:30px 34px;border-radius:18px;color:var(--kraftInk);
+    background:repeating-linear-gradient(90deg,rgba(60,35,10,.07) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 20% 0%,#d9b77f 0%,#c9a26b 45%,#b98f57 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 30px rgba(0,0,0,.35)}
+  .chead::after{content:"";position:absolute;inset:10px;border:1.5px dashed rgba(42,28,12,.35);border-radius:12px;pointer-events:none}
+  .cnum{font-family:var(--mono);font-weight:600;font-size:64px;line-height:1;color:rgba(42,28,12,.85)}
+  .chead .eyebrow{font-family:var(--mono);font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:rgba(42,28,12,.75)}
+  .chead h1{font-size:46px;line-height:1.05;letter-spacing:-.02em;margin:6px 0 8px}
+  .chead h1:focus{outline:none}
+  .chead .lede{font-size:20px;line-height:1.45;max-width:880px;color:#3a2810}
+  .io{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .io span{font-family:var(--mono);font-size:14px;background:rgba(42,28,12,.86);color:#f3e6cc;border-radius:999px;padding:5px 12px}
+  .io span b{color:var(--y);font-weight:600}
+  .io span.o b{color:var(--blue)}
+  .adv{display:inline-block;font-family:var(--mono);font-size:13px;letter-spacing:.1em;background:var(--red);color:#1a0a08;border-radius:6px;padding:3px 8px;margin-left:8px;vertical-align:middle}
+
+  /* ---------- typography + blocks ---------- */
+  section.chapter > h2, .blk > h2{font-size:30px;letter-spacing:-.01em;line-height:1.15;margin:46px 0 14px}
+  h2 .n{display:block;font-family:var(--mono);font-size:14px;letter-spacing:.16em;color:var(--y);font-weight:600;margin-bottom:6px;text-transform:uppercase}
+  h3{font-size:22px;margin:22px 0 8px}
+  p{color:#d6d3cb;max-width:880px}
+  p + p{margin-top:12px}
+  b,strong{color:var(--ink)}
+  .y{color:var(--y)} .bl{color:var(--blue)} .mono{font-family:var(--mono)} .muted{color:var(--mute)}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .card h3{margin-top:0}
+  .callout{border-left:4px solid var(--y);padding:14px 20px;background:rgba(255,194,14,.07);border-radius:0 12px 12px 0;color:#e5e2da;max-width:920px;margin:16px 0}
+  .callout.warn{border-color:var(--red);background:rgba(255,90,78,.08)}
+  .callout.note{border-color:var(--blue);background:rgba(106,184,255,.07)}
+  .bul{list-style:none;display:flex;flex-direction:column;gap:8px;margin:8px 0}
+  .bul li{position:relative;padding-left:24px;color:#d6d3cb}
+  .bul li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;background:var(--y);border-radius:3px}
+  ol.num{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:10px;margin:8px 0;max-width:900px}
+  ol.num li{counter-increment:n;position:relative;padding-left:44px;color:#d6d3cb}
+  ol.num li::before{content:counter(n);position:absolute;left:0;top:.15em;font-family:var(--mono);font-size:15px;line-height:1.5;color:var(--bg);background:var(--y);border-radius:6px;padding:0 8px}
+  .formula{font-family:var(--mono);font-size:21px;background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:inline-block;color:var(--ink);margin:6px 0}
+  .formula small{display:block;font-size:14px;color:var(--mute);margin-top:6px;font-family:var(--sans)}
+  .btn{font-family:var(--mono);font-size:15px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:42px}
+  .btn:hover{border-color:var(--y)}
+  .btn.on{background:var(--y);color:#121214;border-color:var(--y)}
+  .btn.sm{font-size:14px;padding:6px 11px;min-height:36px}
+  table{border-collapse:collapse;width:100%;max-width:1000px;font-size:17px}
+  th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:600}
+  td{color:#d6d3cb}
+  td:first-child{color:var(--ink);font-weight:500}
+  .tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 10px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:12px;border-radius:6px;padding:2px 7px;margin-right:4px;vertical-align:1px}
+  .t-free{background:rgba(243,241,234,.12);color:var(--ink)} .t-glue{background:rgba(255,138,31,.2);color:var(--amber)} .t-fix{background:rgba(201,162,107,.2);color:var(--kraft)} .t-slide{background:rgba(106,184,255,.16);color:var(--blue)}
+
+  /* ---------- figures ---------- */
+  figure.photo{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  figure.photo img{width:100%;height:300px;object-fit:cover;display:block;background:#0d0d0f}
+  figure.photo img.contain{object-fit:contain}
+  figure.photo figcaption{padding:12px 16px 14px;font-size:16px;color:#d6d3cb;line-height:1.45}
+  figure.photo figcaption .cr{display:block;font-size:12.5px;color:var(--mute);margin-top:6px;font-family:var(--mono)}
+  .diagram{background:#0d0d0f;border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;margin:10px 0}
+  .diagram .vtag{position:static;margin-bottom:6px}
+  .diagram svg{width:100%;height:auto;display:block;max-height:520px}
+  .diagram .key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:6px}
+  .cutouts{background:#0d0d0f;border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
+  .cutouts svg{width:100%;max-width:820px;height:auto;display:block}
+  .cutouts .vtag{position:static;margin-bottom:8px}
+
+  /* flow: input → mechanism → output */
+  .flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:stretch;margin:12px 0 6px;max-width:1000px}
+  .flow .fb{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .flow .fb .k{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .flow .fb p{font-size:16px;margin-top:4px}
+  .flow .ar{align-self:center;font-size:28px;color:var(--mute)}
+  .flow .fi{border-color:rgba(255,194,14,.5)} .flow .fi .k{color:var(--y)}
+  .flow .fm{border-color:rgba(201,162,107,.6)} .flow .fm .k{color:var(--kraft)}
+  .flow .fo{border-color:rgba(106,184,255,.5)} .flow .fo .k{color:var(--blue)}
+
+  /* ---------- mechanism viewer ---------- */
+  .viewer{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);grid-template-areas:"vz vctl" "lg lg";gap:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:14px 0}
+  .vz{grid-area:vz;position:relative;background:#0d0d0f;min-height:380px;display:flex;flex-direction:column}
+  .vtag{position:absolute;left:14px;top:12px;font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;color:var(--y);text-transform:uppercase;z-index:1;background:rgba(13,13,15,.8);padding:3px 8px;border-radius:6px}
+  .vsvg{width:100%;flex:1;display:block;max-height:640px;min-height:360px;padding:34px 10px 6px;touch-action:none}
+  .vsvg.draggable{cursor:grab}
+  .vsim{font-size:13px;color:var(--mute);padding:6px 14px 10px;font-style:italic}
+  .vctl{grid-area:vctl;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--line)}
+  .vrow{display:flex;gap:10px}
+  .vrow .vplay{min-width:120px}
+  .vfield{display:flex;flex-direction:column;gap:4px}
+  .vfield label{display:flex;flex-direction:column;gap:4px}
+  .vfield span,.vlab{font-size:15px;color:#d6d3cb}
+  .vfield output{font-family:var(--mono);color:var(--y);float:right}
+  .vfield span{display:flex;justify-content:space-between;gap:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  input[type=range]{width:100%;accent-color:var(--y);height:28px}
+  .vchk{display:flex;gap:8px;align-items:center;font-size:14.5px;color:var(--mute);cursor:pointer}
+  .vchk input{width:18px;height:18px;accent-color:var(--y)}
+  .vread{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px}
+  .vread dt{color:var(--mute)}
+  .vread dd{font-family:var(--mono);color:var(--ink);text-align:right;white-space:nowrap}
+  .vplot{width:100%;height:auto;background:#0d0d0f;border:1px solid var(--line);border-radius:10px}
+  .vlegend{grid-area:lg;display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+  .vlegend span{display:inline-flex;align-items:center;gap:6px}
+  .vlegend svg{width:24px;height:14px}
+
+  /* svg drawing classes (units are millimetres) */
+  svg .inside{fill:rgba(201,162,107,.06)}
+  svg .fxk{fill:url(#hatchK);stroke:#6b4a24;stroke-width:.6}
+  svg .k{fill:#c9a26b;stroke:#4a3016;stroke-width:.7}
+  svg .k2{fill:#a97b43;stroke:#4a3016;stroke-width:.7}
+  svg .dw,svg .dwF{fill:#ead2a4;stroke:#7a5a30;stroke-width:.5}
+  svg .dwt{stroke:#4a3016;stroke-width:1}
+  svg .straw{fill:rgba(207,227,255,.16);stroke:#cfe3ff;stroke-width:.6}
+  svg .tick{stroke:#3a2410;stroke-width:1.2;stroke-linecap:round}
+  svg .tickY{stroke:var(--y);stroke-width:1.8;stroke-linecap:round}
+  svg .tickB{stroke:var(--blue);stroke-width:1.8;stroke-linecap:round}
+  svg .crk{fill:rgba(255,194,14,.82);stroke:#6a4f00;stroke-width:.5}
+  svg .crkH{fill:#ffc20e;stroke:#6a4f00;stroke-width:.6}
+  svg .pv{fill:#121214;stroke:#f3f1ea;stroke-width:.8}
+  svg .pvd{fill:#f3f1ea}
+  svg .gl{fill:var(--amber);stroke:#121214;stroke-width:.3}
+  svg .ch,svg .chP{fill:#efe6d2;stroke:#3b2a14;stroke-width:.7}
+  svg .chCut{fill:rgba(239,230,210,.1);stroke:#efe6d2;stroke-width:.6;stroke-dasharray:2 1.5}
+  svg .eye{fill:#1b1510}
+  svg .chl{fill:none;stroke:#3b2a14;stroke-width:.9;stroke-linecap:round}
+  svg .arr{fill:none;stroke-width:1.5}
+  svg .mo{stroke:var(--blue)} svg .mi{stroke:var(--y)} svg .mm{stroke:var(--mute)}
+  svg text{font-family:var(--sans)}
+  svg .lbl{font-size:calc(5.4px * var(--fs,1));fill:#d6d3cb}
+  svg .lblS{font-size:calc(4.6px * var(--fs,1));fill:#a9a69d}
+  svg .lblB{font-size:calc(5.6px * var(--fs,1));fill:#f3f1ea;font-weight:700}
+  svg .lblY{font-size:calc(5.6px * var(--fs,1));fill:var(--y);font-weight:700}
+  svg .lblBl{font-size:calc(5.6px * var(--fs,1));fill:var(--blue);font-weight:700}
+  svg .dimT{font-size:calc(4.2px * var(--fs,1))}
+  .vplot .plT{font-family:var(--mono);font-size:11.5px;fill:#a9a69d}
+  .vplot .plBg{fill:#0d0d0f}
+  .vplot .plGrid{stroke:#2e2e35;stroke-width:1}
+  svg .lead{stroke:#8a877f;stroke-width:.35}
+  svg .leadDot{fill:#9b988f}
+  svg .dim{stroke:#9b988f;stroke-width:.4}
+  svg .dimT{font-family:var(--mono);fill:#c8c5bc}
+  svg .lowL{stroke:#77756e;stroke-width:.4;stroke-dasharray:1.5 1.5}
+  svg .path{fill:none;stroke:var(--blue);stroke-width:.6;stroke-dasharray:1.4 1.6;opacity:.85}
+  svg .sep{stroke:#2e2e35;stroke-width:.6}
+  svg .flange{fill:rgba(201,162,107,.16);stroke:#c9a26b;stroke-width:.6;stroke-dasharray:2 1.4}
+  svg .belt{fill:none;stroke:#3a302a;stroke-width:3.4;stroke-linejoin:round}
+  svg .beltDash{fill:none;stroke:var(--amber);stroke-width:1.3;stroke-dasharray:4 5}
+  svg .pitch{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.45;stroke-dasharray:1.5 1.5}
+  svg .warnRing{fill:none;stroke:var(--red);stroke-width:.8}
+  svg .dotY{fill:var(--y)}
+  svg .explode{stroke:#9b988f;stroke-width:.5;stroke-dasharray:3 2}
+  svg .ghost{opacity:.2}
+  svg .hl *{stroke:var(--y) !important;stroke-width:1.6px !important}
+  svg .cut{fill:rgba(201,162,107,.14);stroke:#c9a26b;stroke-width:.5}
+  svg .cutHole{fill:#0d0d0f;stroke:#c9a26b;stroke-width:.4}
+  svg .cutInner{fill:none;stroke:#c9a26b;stroke-width:.4;stroke-dasharray:1.5 1}
+  svg .cutT{font-size:4.4px;fill:#f3f1ea;font-weight:700}
+  svg .cutN{font-size:3.6px;fill:#a9a69d}
+  svg .scaleBar{fill:var(--y)}
+
+  /* build steps */
+  ol.steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:10px 0}
+  ol.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;font-size:16.5px;color:#d6d3cb;position:relative}
+  ol.steps li::before{content:"Step " counter(s);display:block;font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--y);margin-bottom:6px}
+  ol.steps .stepfig{background:#0d0d0f;border-radius:10px;margin-bottom:10px;aspect-ratio:4/3;display:flex}
+  ol.steps .stepfig svg{width:100%;height:100%}
+  ol.steps.plain li .stepfig{display:none}
+
+  .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .ideas .card b{display:block;font-size:19px;margin-bottom:4px}
+  .ideas .card p{font-size:16px}
+  .exp{background:linear-gradient(135deg,rgba(106,184,255,.1),rgba(106,184,255,.02));border:1px solid rgba(106,184,255,.4);border-radius:16px;padding:18px 22px;max-width:1000px}
+  .exp h3{margin-top:0;color:var(--blue)}
+  .fixes td:nth-child(2){color:var(--mute)}
+
+  /* planner */
+  #plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;max-width:1000px}
+  #plan label{display:flex;flex-direction:column;gap:6px;font-size:16px;color:#d6d3cb}
+  #plan .full{grid-column:1/-1}
+  #plan input[type=text],#plan textarea{font:inherit;font-size:16px;color:var(--ink);background:#0d0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  #plan textarea{min-height:76px;resize:vertical}
+  #plan fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px}
+  #plan legend{padding:0 6px;font-size:15px;color:var(--mute)}
+  #plan fieldset label{flex-direction:row;align-items:center;gap:6px}
+  #plan .row{display:flex;gap:10px}
+
+  /* chapter navigation */
+  .chapnav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-top:60px;padding-top:24px;border-top:1px solid var(--line)}
+  .pn{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:18px;font-weight:500}
+  .pn span{font-family:var(--mono);font-size:13px;color:var(--y);font-weight:400}
+  .pn:hover{border-color:var(--y)}
+  .pn.next{text-align:right}
+
+  footer.site{border-top:1px solid var(--line);padding:22px 48px 40px;color:var(--mute);font-size:14px}
+
+  /* ---------- small screens ---------- */
+  @media (max-width:1100px){
+    .viewer{grid-template-columns:1fr;grid-template-areas:"vz" "vctl" "lg"}
+    .vctl{border-left:0;border-top:1px solid var(--line)}
+  }
+  @media (max-width:900px){
+    #menuBtn{display:inline-flex;align-items:center;gap:8px}
+    .wrap{grid-template-columns:1fr}
+    #toc{position:fixed;left:0;top:var(--topH);bottom:0;height:auto;width:min(320px,86vw);background:var(--bg);z-index:15;transform:translateX(-102%);transition:transform .25s ease;visibility:hidden}
+    body.menu-open #toc{transform:none;visibility:visible;box-shadow:20px 0 40px rgba(0,0,0,.5)}
+    main{padding:22px 16px 60px}
+    .chead{grid-template-columns:1fr;padding:22px;gap:6px}
+    .cnum{font-size:40px}
+    .chead h1{font-size:34px}
+    .two,.three,#plan{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr}
+    .flow .ar{transform:rotate(90deg);justify-self:center}
+    .chapnav{grid-template-columns:1fr}
+    .chapnav .printOne{order:3}
+    #brand{font-size:12px}
+    .vsvg{min-height:0;padding-top:40px}
+    .vz{min-height:0}
+    header.top .logo{height:26px}
+    body{font-size:17.5px}
+  }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+
+  /* ---------- print ---------- */
+  @media print{
+    @page{margin:14mm}
+    body{background:#fff;color:#111;font-size:11pt}
+    header.top,#toc,.chapnav,.vrow,.vfield,.vchk,.vparams,footer.site .np,#plan .row,.vsim{display:none !important}
+    .wrap{display:block} main{padding:0;max-width:none}
+    section.chapter[hidden]{display:block !important}
+    body.print-one section.chapter[hidden]{display:none !important}
+    section.chapter{break-before:page}
+    section.chapter:first-of-type{break-before:auto}
+    .chead{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    p,td,li,.bul li,ol.num li,ol.steps li,.vfield span,figcaption,.callout{color:#111 !important}
+    b,strong,h2,h3{color:#000}
+    .card,.tbl,.viewer,.vz,.vread,.vplot,.diagram,.cutouts,figure.photo,ol.steps li,ol.steps .stepfig,.exp,.callout,.flow .fb{background:#fff !important;border-color:#bbb !important}
+    .viewer{display:block;break-inside:avoid}
+    .vctl{border:0;padding:6px 0}
+    .vsvg{max-height:none;min-height:0;height:auto;padding:24px 0 0}
+    .vtag{background:#fff;color:#000;border:1px solid #999}
+    ol.steps li,figure.photo,.diagram,.cutouts,.tbl tr{break-inside:avoid}
+    figure.photo img{height:200px}
+    svg .lbl,svg .lblB,svg .dimT,svg .cutT{fill:#111} svg .lblS,svg .cutN{fill:#444}
+    svg .lblY{fill:#8a6500} svg .lblBl{fill:#1d5f9e}
+    svg .pv{fill:#fff;stroke:#111} svg .pvd{fill:#111}
+    svg .inside{fill:none} svg .straw{fill:#e8f1fb;stroke:#4a6b8a}
+    svg .lead,svg .dim{stroke:#555} svg .pitch{stroke:#777} svg .sep{stroke:#ccc}
+    .vplot .plT{fill:#333} .vplot .plBg{fill:#fff} .vplot .plGrid{stroke:#ddd}
+    svg .cutHole{fill:#fff;stroke:#000} svg .cut{fill:none;stroke:#000;stroke-width:.35} svg .cutInner{stroke:#000}
+    svg .scaleBar{fill:#000}
+    svg .mo{stroke:#1d5f9e} svg .mi{stroke:#b08300}
+    .cutouts svg{max-width:none}
+    .formula{background:#fff;color:#000;border-color:#999}
+    th{color:#333} td:first-child{color:#000}
+    .vread dt{color:#444} .vread dd{color:#000}
+    h2 .n,ol.steps li::before,.vtag,.cutouts .vtag,.diagram .vtag{color:#7a5a00 !important}
+    .exp h3{color:#1d5f9e}
+    .tag{border:1px solid #999}
+    a{color:#000}
+  }
+</style>
+</head>
+<body>
+<!-- shared SVG patterns and arrowheads -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatchK" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="3" height="3" fill="#8f6c3f"/><line x1="0" y1="0" x2="0" y2="3" stroke="#5f4322" stroke-width="1.1"/>
+    </pattern>
+    <marker id="ahB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#6ab8ff"/></marker>
+    <marker id="ahBs" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#6ab8ff"/></marker>
+    <marker id="ahY" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#ffc20e"/></marker>
+    <marker id="ahM" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#9b988f"/></marker>
+    <marker id="ahMs" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#9b988f"/></marker>
+    <marker id="dimA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 Z" fill="#9b988f"/></marker>
+  </defs>
+</svg>
+
+<header class="top">
+  <button id="menuBtn" class="btn sm" type="button" aria-controls="toc" aria-expanded="false">☰ Chapters</button>
+  <div id="brand"><b>AAI101</b> &nbsp;·&nbsp; Cardboard Automata</div>
+  <img class="logo" src="{{LOGO}}" alt="Neumont University">
+</header>
+
+<div class="wrap">
+<nav id="toc" aria-label="Table of contents">
+  <div class="tl">Field guide</div>
+  <ol>
+    <li class="grp">Foundations</li>
+    <li><a href="#intro"><span class="cn">01</span>What is an automaton?</a></li>
+    <li><a href="#base"><span class="cn">02</span>Build the base and hand crank</a></li>
+    <li class="grp">Mechanisms</li>
+    <li><a href="#cams"><span class="cn">03</span>Cams and followers</a></li>
+    <li><a href="#cranks"><span class="cn">04</span>Cranks and connecting rods</a></li>
+    <li><a href="#levers"><span class="cn">05</span>Levers and pivots</a></li>
+    <li><a href="#pulleys"><span class="cn">06</span>Pulleys and belts</a></li>
+    <li><a href="#gears"><span class="cn">07</span>Gears</a></li>
+    <li><a href="#timing"><span class="cn">08</span>Cam timing and coordinated motion</a></li>
+    <li class="grp">Make it yours</li>
+    <li><a href="#challenge"><span class="cn">09</span>Design challenge</a></li>
+    <li><a href="#troubleshoot"><span class="cn">10</span>Troubleshooting and inspiration</a></li>
+  </ol>
+  <p class="note">Every simulation is <b>idealized</b>. Sizes are starting points, not tested templates: prototype with your own cardboard.</p>
+</nav>
+
+<main id="main">
+<noscript><div class="callout warn">The interactive diagrams need JavaScript. All of the text, parts lists and steps still work without it.</div></noscript>
+
+<!-- ======================================================= 01 ======================================================= -->
+<section class="chapter" id="intro" data-title="What is an automaton?">
+  <header class="chead">
+    <div class="cnum">01</div>
+    <div>
+      <p class="eyebrow">Foundations</p>
+      <h1 tabindex="-1">What is an automaton?</h1>
+      <p class="lede">An <b>automaton</b> is a mechanism that performs a <b>predetermined sequence of movements</b>. Turn the crank and the same behavior happens, the same way, every time.</p>
+      <div class="io"><span><b>Input</b> · your hand turning a crank</span><span class="o"><b>Output</b> · a character that moves</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Turn the crank</span>A crank that makes a creature wave</h2>
+  <p>The crank turns a shaft inside the box. A pin on the shaft pushes a rod up and down, and the rod rocks an arm around a shoulder pivot. Drag the yellow handle, or press <b>Play</b>.</p>
+  <div data-mech="creature"></div>
+
+  <h2><span class="n">Vocabulary</span>Three kinds of motion</h2>
+  <p>Almost every automaton turns one kind of motion into another. These three words appear in every chapter:</p>
+  <div class="three" style="margin:10px 0 4px">
+    <div class="card"><h3 class="y">Rotary</h3><p>Turning round and round: a crank, a shaft, a wheel.</p></div>
+    <div class="card"><h3 class="bl">Reciprocating linear</h3><p>Back and forth along a straight line: a piston, a head bobbing straight up and down.</p></div>
+    <div class="card"><h3 class="bl">Oscillating</h3><p>Swinging back and forth along an arc around a pivot: a waving arm, a nodding head.</p></div>
+  </div>
+  <div data-mech="motions"></div>
+
+  <h2><span class="n">The AI connection</span>Input → rules → behavior</h2>
+  <p>An automaton has the same shape as an AI agent: something goes in, rules turn it into an action, and behavior comes out. The difference is <b>where the rules live</b>.</p>
+  <div class="flow" role="group" aria-label="Input, mechanism, output">
+    <div class="fb fi"><div class="k">Input</div><p>One turn of the crank.</p></div><div class="ar" aria-hidden="true">→</div>
+    <div class="fb fm"><div class="k">Mechanism = rules</div><p>Cam shapes, rod lengths and pivot positions. The rules are <b>cut into the cardboard</b>.</p></div><div class="ar" aria-hidden="true">→</div>
+    <div class="fb fo"><div class="k">Output = behavior</div><p>The creature waves, nods or jumps.</p></div>
+  </div>
+  <div class="callout">A cardboard automaton <b>does not learn, perceive, or make decisions</b>. Its behavior is physically encoded by how it was built. To change what it does, you rebuild it.</div>
+  <div class="tbl" style="margin-top:14px">
+    <table>
+      <thead><tr><th></th><th>Cardboard automaton</th><th>Programmed agent</th><th>Learning agent</th></tr></thead>
+      <tbody>
+        <tr><td>Where the behavior comes from</td><td>The shape of its parts</td><td>Rules a person wrote in code</td><td>Patterns it found in data or experience</td></tr>
+        <tr><td>Senses the world?</td><td>No: it only feels the crank</td><td>Yes, if it has sensors</td><td>Yes, if it has sensors</td></tr>
+        <tr><td>Chooses between actions?</td><td>No: same motion every turn</td><td>Yes: if-then rules</td><td>Yes: using what it learned</td></tr>
+        <tr><td>Changes with experience?</td><td>No</td><td>No, unless someone edits the code</td><td>Yes: that is the point</td></tr>
+        <tr><td>Example</td><td>A waving cardboard cat</td><td>A thermostat, a game NPC with a script</td><td>A spam filter, a game AI trained by reinforcement learning</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:14px"><b>Think about it:</b> what would you have to add to your automaton so that it waves only when someone walks by? What would it need so that it <i>gets better</i> at waving?</p>
+
+  <h2><span class="n">History</span>People have built automata for centuries</h2>
+  <div class="three">
+    <figure class="photo"><img src="{{IMG:al-jazari-elephant-clock.jpg}}" alt="Painted manuscript page showing an elephant carrying a tower with figures, birds and a rider" loading="lazy" style="object-position:50% 30%"><figcaption><b>The Elephant Clock</b>, designed by al-Jazari and described in his <i>Book of Knowledge of Ingenious Mechanical Devices</i> (1206). A water clock whose figures move and strike on the hour.<span class="cr">Page from a 14th-century copy · The Met · CC0</span></figcaption></figure>
+    <figure class="photo"><img src="{{IMG:jaquet-droz-writer.jpg}}" alt="A doll of a boy in a red coat seated at a small desk, holding a quill" loading="lazy" style="object-position:50% 18%"><figcaption><b>The Writer</b>, from the Jaquet-Droz workshop (1770s). A wheel inside can be set to write different text: an early programmable machine.<span class="cr">Photo: Gre regiment · CC BY-SA 4.0</span></figcaption></figure>
+    <figure class="photo"><img src="{{IMG:karakuri-tea-doll.jpg}}" alt="A Japanese doll in an orange robe next to an exposed wooden mechanism of the same doll" loading="lazy"><figcaption><b>Karakuri tea-serving doll</b> (Japan) shown dressed and with its wooden mechanism exposed. Put a cup on its tray and it walks forward; lift the cup and it stops.<span class="cr">National Museum of Nature and Science, Tokyo · Public domain</span></figcaption></figure>
+  </div>
+  <p style="margin-top:14px">Notice the karakuri doll: a <b>hidden mechanism</b> under a <b>visible character</b>. Your automaton will work the same way: the box hides the mechanism, and the character on top shows the behavior.</p>
+</section>
+
+<!-- ======================================================= 02 ======================================================= -->
+<section class="chapter" id="base" data-title="Build the base and hand crank" hidden>
+  <header class="chead">
+    <div class="cnum">02</div>
+    <div>
+      <p class="eyebrow">Foundations</p>
+      <h1 tabindex="-1">Build the base and hand crank</h1>
+      <p class="lede">Every mechanism in this guide sits on the same foundation: a rigid box with a shaft that turns freely. Get this right first and everything after it is easier.</p>
+      <div class="io"><span><b>Input</b> · your hand on the handle</span><span class="o"><b>Output</b> · a turning shaft inside the box</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Materials</span>What you need</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Basics</h3>
+      <ul class="bul">
+        <li>A cardboard box, or corrugated cardboard to make one</li>
+        <li>Wooden dowels (shafts) and bamboo skewers (followers, pins)</li>
+        <li>Cardboard disks for cams, collars and pulleys</li>
+        <li>Glue (white glue or hot glue) and tape</li>
+        <li>Ruler, pencil, compass</li>
+        <li>Scissors or a craft knife, and a cutting mat</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Helpful extras</h3>
+      <ul class="bul">
+        <li>Drinking straws: bearings and guides</li>
+        <li>String or rubber bands: belts and return springs</li>
+        <li>Paper fasteners (brads): free pivot joints</li>
+        <li>Thin card or cereal-box card for characters</li>
+      </ul>
+      <h3>Starting sizes</h3>
+      <p>Box about <b class="mono">150 × 100 × 100 mm</b>, a <b class="mono">6 mm</b> dowel, disks of <b class="mono">50–60 mm</b>. These are illustrative starting points, not verified templates: adapt them to the supplies you actually have.</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>Safety.</b> Always cut on a cutting mat, cut away from your hands and body, and keep fingers behind the blade. Follow your classroom's rules for craft knives and hot glue: hot glue and the nozzle can burn.</div>
+
+  <h2><span class="n">See it</span>The shaft and crank</h2>
+  <p>The crank arm is <b>glued</b> to the shaft, so they turn together. The shaft turns <b>freely</b> in a straw bearing in the wall. A longer crank arm is easier to turn, but your hand travels further.</p>
+  <div data-mech="base"></div>
+
+  <h2><span class="n">Cutaway</span>How the pieces fit along the shaft</h2>
+  <div class="diagram" data-fs="1.15" data-diagram="base" data-box="-24 -76 228 156" data-label="Exploded front view of the base: crank, collars, walls with straw bearings and the shaft">
+    <div class="vtag">FRONT VIEW · shaft runs left–right · exploded</div>
+  </div>
+  <p class="muted" style="font-size:16px">Free joints <span class="tag t-free">turn</span> are where the shaft passes through the straw bearings. Glued joints <span class="tag t-glue">glued</span> are the crank and the collars: they turn <i>with</i> the shaft and stop it sliding sideways.</p>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="base" data-angle="40">
+    <li data-parts="box" data-hl="box">Make a rigid box with an open front or side so you can reach inside. Glue or tape all the edges; a wobbly box makes everything bind.</li>
+    <li data-parts="box,bearing" data-hl="bearing">Mark the shaft holes on <b>opposite walls</b>, measuring from the same corner on both so they line up exactly.</li>
+    <li data-parts="box,bearing" data-hl="bearing">Make each hole slightly larger than the shaft, or push a short piece of straw through as a bearing and glue the straw to the wall, not to the shaft.</li>
+    <li data-parts="box,bearing,shaft,crank" data-hl="crank">Slide the dowel through both holes. Glue a cardboard crank arm to the outside end, and a short dowel or cork near its tip as a handle.</li>
+    <li data-parts="box,bearing,shaft,crank" data-hl="shaft">Glue a cardboard collar to the shaft just inside each wall to stop it sliding sideways. Leave about 1 mm of play so it doesn't rub.</li>
+    <li data-parts="box,bearing,shaft,crank" data-hl="crank">Test: the shaft should spin freely with one finger before you add anything else. Fix any rubbing now.</li>
+  </ol>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"rect","w":14,"h":50,"holes":[[7,7,6],[7,43,6]],"span":36,"name":"Crank arm","qty":2,"note":"glue 2 layers"},{"t":"disk","d":24,"hole":{"d":6},"name":"Collar","qty":4},{"t":"disk","d":50,"hole":{"d":6},"name":"Test disk","qty":1,"note":"optional: shows the shaft turning"}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Shaft is hard to turn</td><td>Holes don't line up, or the hole is too tight</td><td>Re-measure from the same corner; enlarge the hole or add a straw bearing</td></tr>
+    <tr><td>Shaft slides out sideways</td><td>No collars</td><td>Glue a collar to the shaft inside each wall</td></tr>
+    <tr><td>Box twists when you crank</td><td>Walls are flimsy or the lid is open</td><td>Add a glued corner brace or a second layer on the crank-side wall</td></tr>
+    <tr><td>Crank spins but the shaft doesn't</td><td>Crank arm not glued to the shaft</td><td>Glue it, or make the hole a tight fit and add glue</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 03 ======================================================= -->
+<section class="chapter" id="cams" data-title="Cams and followers" hidden>
+  <header class="chead">
+    <div class="cnum">03</div>
+    <div>
+      <p class="eyebrow">Mechanism</p>
+      <h1 tabindex="-1">Cams and followers</h1>
+      <p class="lede">A <b>cam</b> is a shaped disk fixed to the turning shaft. A <b>follower</b> rests on top of it. As the cam turns, its edge pushes the follower up; gravity (or a light rubber band) brings it back down.</p>
+      <div class="io"><span><b>Input</b> · rotary</span><span class="o"><b>Output</b> · reciprocating linear (up and down)</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>Eccentric and oval cams</h2>
+  <p>An <b>eccentric cam</b> is a round disk with its shaft hole <b>off-center</b> by a distance <b>e</b>: it lifts once per turn. A <b>centered oval</b> lifts <b>twice</b> per turn. Switch shapes and change the offset.</p>
+  <div data-mech="cam"></div>
+  <p><span class="formula">lift = e · (1 + sin θ)<small>For the eccentric circle (radius R, offset e &lt; R) with a flat follower foot wide enough to stay on the cam. Total lift = 2e. Don't use this formula for other shapes or pointed followers.</small></span></p>
+
+  <div class="two" style="margin-top:20px">
+    <figure class="photo"><img src="{{IMG:cam-follower-kit.jpg}}" alt="A green snail-shaped cam on a metal kit frame, with a follower rod held in a vertical guide" loading="lazy"><figcaption>A real cam and follower built from a construction kit. This one is a <b>snail cam</b>: the follower climbs slowly, then drops suddenly off the step.<span class="cr">Photo: Bteam75 · CC BY-SA 4.0</span></figcaption></figure>
+    <div>
+      <h3>Exploded view</h3>
+      <div class="diagram" data-fs="1.15" data-diagram="cam" data-box="-24 -96 224 186" data-label="Exploded front view of the cam: crank, bearings, collars, laminated cam disk and follower in a guide">
+        <div class="vtag">FRONT VIEW · exploded</div>
+      </div>
+      <div class="key"><span class="tag t-glue">glued</span>cam, collars, crank &nbsp; <span class="tag t-free">turns</span>shaft in straw bearings &nbsp; <span class="tag t-slide">slides</span>follower in its guide</div>
+    </div>
+  </div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Shaft (from the base)</td><td>6 mm dowel</td><td><span class="tag t-free">turns</span> in straw bearings</td></tr>
+    <tr><td>Cam</td><td>3 disks, ⌀ 44 mm, shaft hole 8 mm off-center, glued into one thick cam</td><td><span class="tag t-glue">glued</span> to the shaft</td></tr>
+    <tr><td>Follower</td><td>Bamboo skewer or thin dowel, about 120 mm</td><td><span class="tag t-slide">slides</span> in the guide</td></tr>
+    <tr><td>Follower foot</td><td>Flat card, 40 × 20 mm</td><td><span class="tag t-glue">glued</span> to the follower</td></tr>
+    <tr><td>Guide</td><td>Straw a little wider than the follower, about 20 mm long</td><td><span class="tag t-fix">fixed</span> glued into the lid</td></tr>
+    <tr><td>Character</td><td>Light card: keep it light so gravity can pull it down</td><td><span class="tag t-glue">glued</span> to the follower top</td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"disk","d":44,"hole":{"d":6,"off":8},"name":"Cam disk","qty":3,"note":"glue the 3 into one stack"},{"t":"rect","w":40,"h":20,"name":"Follower foot","qty":1},{"t":"disk","d":20,"hole":{"d":6},"name":"Collar","qty":2},{"t":"disk","d":36,"hole":{"d":4},"name":"Frog body","qty":1,"note":"decorate it!"}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="cam" data-angle="60">
+    <li data-parts="cam" data-hl="cam">Cut three ⌀ 44 mm disks and glue them into one thick cam. Thicker cams don't bend and give the foot a wider edge to ride on.</li>
+    <li data-parts="cam,shaft" data-hl="shaft">Mark the shaft hole <b>8 mm off-center</b>. Push the cam onto the shaft and glue it so it can't slip.</li>
+    <li data-parts="box,bearing,cam,shaft,guide" data-hl="guide">Glue a straw guide into the lid, directly above the shaft, so the follower stays vertical.</li>
+    <li data-parts="box,bearing,cam,shaft,guide,follower" data-hl="follower">Glue the flat foot to the bottom of the follower, then drop it through the guide so the foot rests on the cam.</li>
+    <li data-parts="box,bearing,cam,shaft,guide,follower,char,crank" data-hl="char">Attach a light character on top. Turn slowly and watch: the foot should stay on the cam all the way round.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Jumping frog</b><p>A frog on the follower hops up once per turn and drops back down.</p></div>
+    <div class="card"><b>Bobbing head</b><p>A head bobs over a fixed body. Use the oval cam to bob twice per turn.</p></div>
+    <div class="card"><b>Rising sun</b><p>A sun rises over a cardboard horizon and sets again.</p></div>
+  </div>
+
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: change the offset</h3>
+    <p>Set the cam to <b>Eccentric circle</b>. Predict the total lift for <b>e = 4 mm</b> and <b>e = 12 mm</b>, then check with the slider and the lift graph. Now switch to <b>Centered oval</b>: how many times does the frog rise per turn? What would a cam with three bumps do?</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Follower loses contact and hangs in the air</td><td>Guide is too tight, or the character is too heavy at one side</td><td>Use a wider straw; balance the character; add a small weight or a light rubber band to pull it down</td></tr>
+    <tr><td>Cam rubs the box wall</td><td>Cam too close to a wall, or the shaft slides sideways</td><td>Move the cam to the middle of the shaft and add collars</td></tr>
+    <tr><td>Guide binds or the follower tilts</td><td>Guide not directly above the shaft, or too short</td><td>Re-align the guide over the shaft; use a longer straw or two guides</td></tr>
+    <tr><td>Cam turns on the shaft</td><td>Not glued, or hole too loose</td><td>Re-glue; wrap the shaft with tape first for a tighter fit</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 04 ======================================================= -->
+<section class="chapter" id="cranks" data-title="Cranks and connecting rods" hidden>
+  <header class="chead">
+    <div class="cnum">04</div>
+    <div>
+      <p class="eyebrow">Mechanism</p>
+      <h1 tabindex="-1">Cranks and connecting rods</h1>
+      <p class="lede">A pin near the edge of a turning disk is joined to a <b>connecting rod</b>. The other end of the rod is joined to a <b>slider</b> that can only move in a straight guide. Unlike a cam, the rod <b>pulls the slider down</b> as well as pushing it up.</p>
+      <div class="io"><span><b>Input</b> · rotary</span><span class="o"><b>Output</b> · reciprocating linear (with a slider)</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>The slider-crank</h2>
+  <p>Change the crank radius <b>r</b> and the rod length <b>L</b>. Watch the readout: the rod stays the same length while its angle changes, and the slider always travels <b>2r</b>.</p>
+  <div data-mech="slider"></div>
+  <p><span class="formula">x = r cos θ + √(L² − r² sin² θ)<small>Inline slider-crank, with L &gt; r. θ is measured from the guide direction (here the guide is vertical). Stroke = 2r. The gray dashed line in the graph is a pure sine: short rods make the motion lopsided.</small></span></p>
+
+  <h3>Exploded view</h3>
+  <div class="diagram" data-fs="1.3" data-diagram="slider" data-box="-24 -96 236 216" data-label="Exploded front view of the slider crank">
+    <div class="vtag">FRONT VIEW · exploded</div>
+  </div>
+  <div class="key"><span class="tag t-glue">glued</span>crank disk, collars &nbsp; <span class="tag t-free">turns</span>both rod joints, shaft in bearings &nbsp; <span class="tag t-slide">slides</span>slider in its guide</div>
+  <div class="callout note">This mechanism needs more height than a cam: use a box about <b>130–140 mm</b> tall, or raise the guide on a cardboard bridge above the lid.</div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Crank disk</td><td>2 disks ⌀ 48 mm, center hole, pin hole 14 mm from center</td><td><span class="tag t-glue">glued</span> to the shaft</td></tr>
+    <tr><td>Crank pin</td><td>Paper fastener (brad) or a short skewer piece</td><td><span class="tag t-free">turns</span>: the rod must rotate on it</td></tr>
+    <tr><td>Connecting rod</td><td>Card strip 12 × 67 mm, holes 55 mm apart (= L)</td><td><span class="tag t-free">turns</span> at both ends</td></tr>
+    <tr><td>Slider</td><td>Skewer or dowel, about 140 mm</td><td><span class="tag t-slide">slides</span> in the guide</td></tr>
+    <tr><td>Guide</td><td>Straw, 20 mm, glued into the lid</td><td><span class="tag t-fix">fixed</span></td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"disk","d":48,"holes":[{"d":6},{"d":3,"off":14}],"name":"Crank disk","qty":2,"note":"glue 2 layers"},{"t":"rect","w":12,"h":67,"holes":[[6,6,3],[6,61,3]],"span":55,"name":"Connecting rod","qty":2,"note":"glue 2 layers"},{"t":"rect","w":28,"h":22,"name":"Robot head","qty":1}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="slider" data-angle="30">
+    <li data-parts="disk,shaft" data-hl="disk">Glue the two crank disks together and glue them onto the shaft.</li>
+    <li data-parts="disk,shaft,rod,joints" data-hl="rod">Attach the rod to the off-center pin with a brad. Don't flatten the brad tight: the joint must turn freely.</li>
+    <li data-parts="box,bearing,disk,shaft,rod,joints,slider" data-hl="slider">Join the other end of the rod to the bottom of the slider with a second loose pivot.</li>
+    <li data-parts="box,bearing,disk,shaft,rod,joints,slider,guide" data-hl="guide">Pass the slider through a straight guide directly above the shaft and glue the guide in place.</li>
+    <li data-parts="box,bearing,disk,shaft,rod,joints,slider,guide,char,crank" data-hl="char">Add the character and turn slowly. Check that nothing hits the lid at the top of the stroke.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Pumping robot</b><p>A robot's head or arms pump up and down with a strong, even rhythm.</p></div>
+    <div class="card"><b>Pecking bird</b><p>Lay the guide at an angle so a bird's head jabs forward and back.</p></div>
+    <div class="card"><b>Moving piston</b><p>Show the mechanism itself: a clear piston going up and down like an engine.</p></div>
+  </div>
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: crank radius vs. rod length</h3>
+    <p>Double the crank radius from 9 to 18 mm: what happens to the stroke? Now keep r = 18 mm and change L from 40 to 70 mm. Does the stroke change? Look at the graph: which rod length makes the motion closest to the gray sine curve?</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Everything locks up</td><td>A pivot was glued or pinched tight</td><td>Re-make the joint with a loose brad; a pivot must never be glued</td></tr>
+    <tr><td>The crank jams at one point</td><td>Rod too short: L must be well over r</td><td>Use a longer rod or move the pin closer to the center</td></tr>
+    <tr><td>Slider jams in the guide</td><td>Not enough clearance, or the guide is tilted</td><td>Use a wider straw, line it up over the shaft, keep the joint below the guide</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 05 ======================================================= -->
+<section class="chapter" id="levers" data-title="Levers and pivots" hidden>
+  <header class="chead">
+    <div class="cnum">05</div>
+    <div>
+      <p class="eyebrow">Mechanism</p>
+      <h1 tabindex="-1">Levers and pivots</h1>
+      <p class="lede">A <b>lever</b> is a stiff bar that turns around a fixed <b>pivot</b>. Push one end a little and the other end moves along an arc. Where you put the pivot decides how far, and which way.</p>
+      <div class="io"><span><b>Input</b> · push / pull</span><span class="o"><b>Output</b> · rocking or amplified motion</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>A cam pushes a lever</h2>
+  <p>Here a small eccentric cam lifts a push rod <b>16 mm</b>. The push rod lifts one end of the lever, and the hand on the other arm moves much further. Change the arm lengths and the side the hand is on.</p>
+  <div data-mech="lever"></div>
+  <div class="callout">In an ideal lever, a <b>longer output arm</b> gives <b>more travel</b> for the same angle, but <b>less force</b>. Hand on the opposite side of the pivot: it moves the opposite way. On the same side: it moves the same way.</div>
+
+  <div class="two" style="margin-top:20px">
+    <div>
+      <h3>Exploded view</h3>
+      <div class="diagram" data-diagram="lever" data-box="-4 -44 172 92" data-label="Exploded front view of a lever on a pivot between two posts">
+        <div class="vtag">FRONT VIEW · exploded</div>
+      </div>
+      <div class="key"><span class="tag t-fix">fixed</span>pivot posts &nbsp; <span class="tag t-free">turns</span>lever on the pivot skewer &nbsp; <span class="tag t-slide">slides</span>push rod</div>
+    </div>
+    <figure class="photo"><img src="{{IMG:maillardet-arm.jpg}}" alt="Back view of an antique automaton figure with its brass rods and levers exposed, reaching to a writing hand" loading="lazy" style="object-position:50% 40%"><figcaption>Inside Henri Maillardet's automaton (about 1800): rods and levers carry motion from the cams in the base up to the hand that writes.<span class="cr">Franklin Institute · Photo: Daderot · Public domain</span></figcaption></figure>
+  </div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Lever</td><td>Card strip 14 × 130 mm, two layers glued, pivot hole 40 mm from one end</td><td><span class="tag t-free">turns</span> on the pivot</td></tr>
+    <tr><td>Pivot posts</td><td>Two card pieces 20 × 40 mm with matching holes</td><td><span class="tag t-fix">fixed</span> glued to the lid</td></tr>
+    <tr><td>Pivot pin</td><td>Skewer piece, a little thinner than the holes</td><td><span class="tag t-free">turns</span></td></tr>
+    <tr><td>Push rod</td><td>From a cam or crank below, through a straw guide</td><td><span class="tag t-slide">slides</span>, pushes the lever's underside</td></tr>
+    <tr><td>Output</td><td>Hand, wing or jaw glued to the far end of the lever</td><td><span class="tag t-glue">glued</span></td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"rect","w":130,"h":14,"holes":[[40,7,4]],"name":"Lever","qty":2,"note":"glue 2 layers"},{"t":"rect","w":20,"h":40,"holes":[[10,8,4]],"name":"Pivot post","qty":2},{"t":"disk","d":18,"name":"Hand","qty":1}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="lever" data-angle="90">
+    <li data-parts="lever" data-hl="lever">Glue two strips together so the lever is stiff. A floppy lever wastes motion by bending.</li>
+    <li data-parts="box,post,lever" data-hl="post">Glue the two pivot posts to the lid and push a skewer through them and the lever. The lever should swing loosely.</li>
+    <li data-parts="box,bearing,cam,shaft,guide,pushrod,post,lever" data-hl="pushrod">Bring the push rod up through a guide so its tip touches the underside of the lever's short arm.</li>
+    <li data-parts="box,bearing,cam,shaft,guide,pushrod,post,lever" data-hl="lever">Glue the hand or wing to the long arm, on the same or the opposite side of the pivot.</li>
+    <li data-parts="box,bearing,cam,shaft,guide,pushrod,post,lever,crank" data-hl="crank">Turn the crank through a full cycle and check the range: the lever should never hit the lid or drop off the push rod.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Waving hand</b><p>A short input arm and a long output arm make a big, slow wave.</p></div>
+    <div class="card"><b>Opening mouth</b><p>Make the lower jaw the lever: push the back of the jaw up and the mouth opens.</p></div>
+    <div class="card"><b>Flapping wing</b><p>Two levers, one each side, driven by the same push rod make a bird flap.</p></div>
+  </div>
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: move the pivot</h3>
+    <p>Keep the output arm at 70 mm. Set the input arm to 20 mm, then 60 mm, and read the hand travel each time. Which is a bigger motion? Now switch the hand to the <b>same side</b>: which way does it move when the push rod goes up?</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Lever sticks</td><td>Pivot hole too tight, or posts squeeze the lever</td><td>Enlarge the hole; leave a small gap between the posts and the lever</td></tr>
+    <tr><td>Hand swings too far and hits something</td><td>Overtravel: output arm too long for the input</td><td>Move the pivot toward the hand, or use a smaller cam offset</td></tr>
+    <tr><td>Lever falls off the push rod</td><td>Disconnected linkage: nothing keeps them together</td><td>Add a light weight on the input arm, or join them with a loose brad and a slot</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 06 ======================================================= -->
+<section class="chapter" id="pulleys" data-title="Pulleys and belts" hidden>
+  <header class="chead">
+    <div class="cnum">06</div>
+    <div>
+      <p class="eyebrow">Mechanism</p>
+      <h1 tabindex="-1">Pulleys and belts</h1>
+      <p class="lede">A <b>belt</b> loops around two <b>pulleys</b> on two parallel shafts, so turning one shaft turns the other. Change the pulley sizes to change the speed; cross the belt to reverse the direction.</p>
+      <div class="io"><span><b>Input</b> · rotary</span><span class="o"><b>Output</b> · rotary at another shaft</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>Pulley sizes and belt shape</h2>
+  <p>The orange dashes show the belt moving. A small pulley driving a big one turns the big one <b>slower</b>. A crossed belt turns the output the <b>opposite way</b>.</p>
+  <div data-mech="pulley"></div>
+  <p><span class="formula">ω<sub>out</sub> / ω<sub>in</sub> = R<sub>in</sub> / R<sub>out</sub><small>Ideal belt that never slips. Open belt: same direction. Crossed belt: opposite direction.</small></span></p>
+
+  <h3>Exploded view: making a grooved pulley</h3>
+  <div class="diagram" data-diagram="pulley" data-box="-18 -48 236 100" data-label="Exploded front view of a pulley made of two flanges and two core disks">
+    <div class="vtag">FRONT VIEW · exploded</div>
+  </div>
+  <div class="key"><span class="tag t-glue">glued</span>all four disks to each other and to the shaft &nbsp; <span class="tag t-free">turns</span>shafts in straw bearings</div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Two shafts</td><td>6 mm dowels, parallel, about 100 mm apart</td><td><span class="tag t-free">turns</span> in straw bearings</td></tr>
+    <tr><td>Small pulley</td><td>2 core disks ⌀ 30 mm between 2 flanges ⌀ 38 mm</td><td><span class="tag t-glue">glued</span> to its shaft</td></tr>
+    <tr><td>Large pulley</td><td>2 core disks ⌀ 60 mm between 2 flanges ⌀ 68 mm</td><td><span class="tag t-glue">glued</span> to its shaft</td></tr>
+    <tr><td>Belt</td><td>Rubber band or string loop</td><td>grips by friction</td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"disk","d":38,"hole":{"d":6},"name":"Small flange","qty":2},{"t":"disk","d":30,"hole":{"d":6},"name":"Small core","qty":2},{"t":"disk","d":68,"hole":{"d":6},"name":"Large flange","qty":2},{"t":"disk","d":60,"hole":{"d":6},"name":"Large core","qty":2}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="pulley" data-angle="30">
+    <li data-parts="box,shaft" data-hl="shaft">Install two shafts in straw bearings, exactly parallel. Measure the spacing at both walls.</li>
+    <li data-parts="box,pulleys,shaft" data-hl="pulleys">Glue each pulley stack: flange, core, core, flange. The step between them is the groove.</li>
+    <li data-parts="box,pulleys,shaft" data-hl="shaft">Glue each pulley onto its shaft, lined up with the other one so the belt runs straight.</li>
+    <li data-parts="box,pulleys,shaft,belt" data-hl="belt">Fit the rubber band in both grooves. For a crossed belt, twist it once into a figure 8.</li>
+    <li data-parts="box,pulleys,shaft,belt,char,crank" data-hl="char">Adjust the tension: tight enough not to slip, loose enough that the shafts still turn easily. Add a propeller and test.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Spinning eyes</b><p>Two pulleys behind two eye holes, one belt: both eyes spin together.</p></div>
+    <div class="card"><b>Rotating propeller</b><p>A small output pulley makes a plane's propeller spin fast.</p></div>
+    <div class="card"><b>Carousel</b><p>A large output pulley turns a merry-go-round slowly and smoothly.</p></div>
+  </div>
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: speed it up, slow it down</h3>
+    <p>Set the input to 15 mm and the output to 30 mm. Turn the crank exactly one full turn with the angle slider: how far did the propeller turn? Now swap the sizes. Then try the crossed belt. Write down a rule for predicting the output speed.</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Belt slips</td><td>Too loose, or a smooth groove</td><td>Use a smaller band, or wrap the groove with tape or a strip of rubber band for grip</td></tr>
+    <tr><td>Belt walks off the pulley</td><td>Pulleys not lined up, or shafts not parallel</td><td>Re-align the pulleys; check the shaft spacing at both walls; use bigger flanges</td></tr>
+    <tr><td>Shafts are hard to turn</td><td>Too much belt tension bends the shafts and squeezes the bearings</td><td>Loosen the belt or move the shafts slightly closer</td></tr>
+    <tr><td>Crossed belt rubs itself</td><td>The two strands touch where they cross</td><td>Give them a small sideways gap; a smooth string rubs less than a band</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 07 ======================================================= -->
+<section class="chapter" id="gears" data-title="Gears" hidden>
+  <header class="chead">
+    <div class="cnum">07</div>
+    <div>
+      <p class="eyebrow">Mechanism <span class="adv">OPTIONAL · ADVANCED</span></p>
+      <h1 tabindex="-1">Gears</h1>
+      <p class="lede">Gears are wheels with <b>teeth</b>. Their teeth mesh, so one gear turning makes the other turn the <b>opposite way</b>, at a speed set by the tooth counts. Cardboard teeth are hard to cut accurately: try gears after a cam or crank works.</p>
+      <div class="io"><span><b>Input</b> · rotary</span><span class="o"><b>Output</b> · rotary, changed speed and direction</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>Tooth counts</h2>
+  <p>The yellow line marks the input gear, the blue line the output gear. Count how far the blue line moves for one full turn of the crank.</p>
+  <div data-mech="gears"></div>
+  <p><span class="formula">ω<sub>out</sub> / ω<sub>in</sub> = − N<sub>in</sub> / N<sub>out</sub><small>The minus sign means the gears turn in opposite directions. Both gears must have the same tooth size (pitch). The outlines are generated involute teeth (20° pressure angle, module 4 mm): real cardboard teeth will be rougher.</small></span></p>
+
+  <h3>Exploded view</h3>
+  <div class="diagram" data-fs="1.5" data-diagram="gears" data-box="-62 -134 264 212" data-label="Front view of two gears on two parallel shafts">
+    <div class="vtag">FRONT VIEW · two parallel shafts</div>
+  </div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Small gear</td><td>12 teeth, module 4: pitch ⌀ 48 mm, tips ⌀ 56 mm, 2–3 layers</td><td><span class="tag t-glue">glued</span> to the input shaft</td></tr>
+    <tr><td>Large gear</td><td>24 teeth, module 4: pitch ⌀ 96 mm, tips ⌀ 104 mm, 2–3 layers</td><td><span class="tag t-glue">glued</span> to the output shaft</td></tr>
+    <tr><td>Two shafts</td><td>6 mm dowels, centers 72 mm apart (half of each pitch ⌀ added) plus about 1 mm</td><td><span class="tag t-free">turns</span> in straw bearings</td></tr>
+    <tr><td>Supports</td><td>Box walls, or extra card brackets so the shafts can't flex apart</td><td><span class="tag t-fix">fixed</span></td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Gear outlines (print at 100%)</h2>
+  <p>Use <b>Print this chapter</b> at the bottom of the page at 100% scale, check the 50 mm bar with a ruler, then glue the paper onto your cardboard and cut along the outline.</p>
+  <div class="cutouts" data-cutouts='[{"t":"gear","N":12,"m":4,"name":"Input gear","qty":3,"note":"glue 3 layers"},{"t":"gear","N":24,"m":4,"name":"Output gear","qty":3,"note":"glue 3 layers"}]'>
+    <div class="vtag">CUTOUTS · dashed circle = pitch circle</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="gears" data-angle="10">
+    <li data-parts="gears" data-hl="gears">Print matching tooth templates: both gears must use the same module so the teeth fit.</li>
+    <li data-parts="gears" data-hl="gears">Glue the templates onto card, laminate 2–3 layers and cut the teeth carefully. Sand rough edges with a nail file.</li>
+    <li data-parts="gears,shaft" data-hl="shaft">Glue each gear square onto its shaft. A tilted gear will wobble and skip.</li>
+    <li data-parts="box,gears,shaft" data-hl="box">Set the shaft centers apart by the <b>sum of the two pitch radii</b> (24 + 48 = 72 mm) plus about 1 mm of clearance.</li>
+    <li data-parts="box,gears,shaft,crank" data-hl="crank">Turn slowly. If the teeth bind, move the shafts apart slightly; if they skip, move them closer.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Spinning sign</b><p>A sign on the output shaft flips around to show a message.</p></div>
+    <div class="card"><b>Counter-rotating eyes</b><p>Two meshing gears of the same size behind two eyes: they spin opposite ways.</p></div>
+    <div class="card"><b>Slow-turning head</b><p>A small gear driving a big one turns a head slowly to look around.</p></div>
+  </div>
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: 12 : 24 vs. 24 : 12</h3>
+    <p>Choose <b>12 : 24</b> and turn the crank one full turn. How far does the output turn? Now choose <b>24 : 12</b>. Which setup would you use for a head that turns slowly? For a fast spinning eye?</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Teeth skip or jam</td><td>Mismatched teeth: different tooth sizes</td><td>Use templates with the same module for both gears</td></tr>
+    <tr><td>Gear wobbles</td><td>Not glued square to the shaft, or only one layer thick</td><td>Laminate more layers; add a collar on each side to hold it square</td></tr>
+    <tr><td>Hard to turn</td><td>Mesh too tight: shafts too close</td><td>Move one bearing hole out by 1 mm</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 08 ======================================================= -->
+<section class="chapter" id="timing" data-title="Cam timing and coordinated motion" hidden>
+  <header class="chead">
+    <div class="cnum">08</div>
+    <div>
+      <p class="eyebrow">Mechanism</p>
+      <h1 tabindex="-1">Cam timing and coordinated motion</h1>
+      <p class="lede">Put several cams on <b>one shaft</b> and you get several movements from one crank. Turning each cam to a different starting angle (its <b>phase</b>) before you glue it decides which part moves first.</p>
+      <div class="io"><span><b>Input</b> · one rotary shaft</span><span class="o"><b>Output</b> · several timed movements</span></div>
+    </div>
+  </header>
+
+  <h2><span class="n">Explore</span>Phase offsets</h2>
+  <p>The big drawing is a <b>front view</b>: the shaft runs left to right and each cam is seen edge-on. The small circles below are <b>side views</b> of the same cams at the same moment. Try the presets, then watch the graph.</p>
+  <div data-mech="timing"></div>
+  <div class="callout">0° apart: everything moves <b>together</b>. 180° apart: one goes up while the other goes down, like <b>alternating legs</b>. 90° apart: one is half a beat behind the other, like a <b>wave</b>.</div>
+
+  <div class="two" style="margin-top:20px">
+    <figure class="photo"><img src="{{IMG:maillardet.jpg}}" alt="An antique automaton of a boy at a writing desk, with a large brass mechanism visible in the base below" loading="lazy" style="object-position:50% 60%"><figcaption><b>Henri Maillardet's automaton</b> (about 1800). The brass cams in its base store the movements for four drawings and three poems: its whole "memory" is cam shapes.<span class="cr">Franklin Institute · Photo: Daderot · Public domain</span></figcaption></figure>
+    <figure class="photo"><img src="{{IMG:vaucanson-duck-cams.jpg}}" alt="An old photo of a wooden frame holding a drum made of many cam disks on one shaft, with a bird figure on top" loading="lazy" class="contain"><figcaption>A photo labeled as the mechanism of <b>Vaucanson's duck</b> (1739). Historians debate what it really shows, but the idea is clear: dozens of cams on one shaft, each timing one movement.<span class="cr">Unknown author · Public domain</span></figcaption></figure>
+  </div>
+
+  <h3>Exploded view</h3>
+  <div class="diagram" data-diagram="timing" data-box="-24 -52 222 104" data-label="Front view of three cams at different phases on one shaft">
+    <div class="vtag">FRONT VIEW · exploded</div>
+  </div>
+
+  <h2><span class="n">Parts</span>Parts list</h2>
+  <div class="tbl"><table><thead><tr><th>Part</th><th>Example size</th><th>Joint</th></tr></thead><tbody>
+    <tr><td>Shared shaft</td><td>6 mm dowel across the whole box</td><td><span class="tag t-free">turns</span> in straw bearings</td></tr>
+    <tr><td>2–3 eccentric cams</td><td>Each 2 disks ⌀ 44 mm, hole 9 mm off-center</td><td><span class="tag t-glue">glued</span> to the shaft at its phase</td></tr>
+    <tr><td>Followers</td><td>One per cam, with a foot and a straw guide</td><td><span class="tag t-slide">slides</span></td></tr>
+    <tr><td>Spacers</td><td>Collars ⌀ 20 mm between cams</td><td><span class="tag t-glue">glued</span> to the shaft</td></tr>
+  </tbody></table></div>
+
+  <h2><span class="n">Templates</span>Cutout shapes</h2>
+  <div class="cutouts" data-cutouts='[{"t":"disk","d":44,"hole":{"d":6,"off":9},"name":"Cam disk","qty":6,"note":"2 per cam"},{"t":"rect","w":22,"h":20,"name":"Follower foot","qty":3},{"t":"disk","d":20,"hole":{"d":6},"name":"Spacer collar","qty":6},{"t":"disk","d":32,"name":"Head","qty":1}]'>
+    <div class="vtag">CUTOUTS · dimensions in mm</div>
+  </div>
+
+  <h2><span class="n">Build</span>Step by step</h2>
+  <ol class="steps" data-mech="timing" data-angle="0">
+    <li data-parts="shaft,bearing,box" data-hl="shaft">Mark where each cam goes along the shaft, at least 40 mm apart so the followers don't touch.</li>
+    <li data-parts="shaft,bearing,box,cams" data-hl="cams">Slide the cams on but <b>don't glue yet</b>. Turn each one to its phase: point the high sides 0°, 90° or 180° apart.</li>
+    <li data-parts="shaft,bearing,box,cams" data-hl="cams">Glue each cam in place, then glue a spacer collar on each side so it can't slide.</li>
+    <li data-parts="shaft,bearing,box,cams,guide" data-hl="guide">Glue a straw guide above each cam, and drop in one follower per cam.</li>
+    <li data-parts="shaft,bearing,box,cams,guide,crank,ends" data-hl="crank">Turn slowly through a full turn. Check that no follower or character collides with its neighbor.</li>
+  </ol>
+
+  <h2><span class="n">Ideas</span>Character behaviors</h2>
+  <div class="ideas">
+    <div class="card"><b>Walking creature</b><p>Two legs lift alternately (180° apart). It looks like walking but stays in place: there is no forward locomotion.</p></div>
+    <div class="card"><b>Drummer</b><p>Two sticks hit a drum one after the other.</p></div>
+    <div class="card"><b>Nod and wave</b><p>One cam nods a head; a second cam pushes a lever that waves an arm.</p></div>
+  </div>
+  <div class="exp" style="margin-top:22px">
+    <h3>Experiment: synchronized vs. alternating</h3>
+    <p>Choose <b>Together</b> and watch the graph: the curves sit on top of each other. Choose <b>Alternating</b>: where is leg 2 when leg 1 is highest? Now set cam 2 to 90°: describe the motion in words a classmate could act out.</p>
+  </div>
+
+  <h2><span class="n">If it goes wrong</span>Common mistakes</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Problem</th><th>Why</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Timing drifts after a few turns</td><td>A cam slips on the shaft</td><td>Glue it again; wrap the shaft with tape first for a tighter fit</td></tr>
+    <tr><td>Followers rub each other</td><td>Cams too close together, or guides tilted</td><td>Space the cams further apart; add spacers; straighten the guides</td></tr>
+    <tr><td>Characters collide</td><td>Two movements reach the same space at the same time</td><td>Change one cam's phase, shorten a part, or move the characters apart</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ======================================================= 09 ======================================================= -->
+<section class="chapter" id="challenge" data-title="Design challenge" hidden>
+  <header class="chead">
+    <div class="cnum">09</div>
+    <div>
+      <p class="eyebrow">Make it yours</p>
+      <h1 tabindex="-1">Design challenge: bring something to life</h1>
+      <p class="lede">Build a cardboard character or object that shows a <b>recognizable behavior</b> when its crank is turned.</p>
+    </div>
+  </header>
+
+  <h2><span class="n">The challenge</span>What to build</h2>
+  <div class="card" style="max-width:1000px">
+    <ul class="bul">
+      <li>Combine <b>at least two mechanisms</b>, or <b>two distinct coordinated outputs</b> (for example, two cams at different phases).</li>
+      <li>Prioritize <b>reliable movement over decoration</b>: it should work for many turns in a row.</li>
+      <li>Someone watching should be able to name the behavior: "it's sleepy", "it's pecking", "it's waving hello".</li>
+    </ul>
+    <p class="muted" style="margin-top:10px;font-size:15.5px">This is a suggested classroom challenge. Your instructor will tell you the exact requirements.</p>
+  </div>
+
+  <h2><span class="n">Workflow</span>How to get there</h2>
+  <ol class="num">
+    <li><b>Choose a character</b> and describe its behavior in one sentence. ("A sleepy monster nods off and yawns.")</li>
+    <li><b>Sketch</b> the visible character on top and the hidden mechanism in the box.</li>
+    <li>Identify the <b>input</b>, the <b>mechanical rules</b> and the <b>output</b> for each movement.</li>
+    <li><b>Build and test one movement</b> before you add the next one.</li>
+    <li><b>Refine, decorate</b>, then demonstrate several complete cycles.</li>
+  </ol>
+
+  <h2><span class="n">Inspiration</span>Starting ideas</h2>
+  <div class="ideas">
+    <div class="card"><b>Sleepy monster</b><p>Nods (cam) and opens its mouth (cam + lever).</p></div>
+    <div class="card"><b>Hungry bird</b><p>Pecks (crank and slider) and flaps (levers).</p></div>
+    <div class="card"><b>Workout robot</b><p>Pumps its arms (two cams, 180° apart).</p></div>
+    <div class="card"><b>Ocean scene</b><p>Alternating waves (three cams, 0° · 90° · 180°) and a bobbing boat.</p></div>
+  </div>
+
+  <h2><span class="n">Plan</span>Your planning card</h2>
+  <p>Fill this in before you cut. It is saved in this browser only, and you can print it.</p>
+  <form id="plan" onsubmit="return false" aria-label="Automaton planning card">
+    <label>Character<input type="text" name="char" placeholder="e.g. a sleepy monster"></label>
+    <label>Behavior in one sentence<input type="text" name="beh" placeholder="It nods off, then yawns."></label>
+    <fieldset class="full"><legend>Mechanisms I will use</legend>
+      <label><input type="checkbox" name="mech" value="cam"> Cam and follower</label>
+      <label><input type="checkbox" name="mech" value="crank"> Crank and rod</label>
+      <label><input type="checkbox" name="mech" value="lever"> Lever</label>
+      <label><input type="checkbox" name="mech" value="pulley"> Pulleys and belt</label>
+      <label><input type="checkbox" name="mech" value="gears"> Gears</label>
+      <label><input type="checkbox" name="mech" value="timing"> Several cams (timing)</label>
+    </fieldset>
+    <label>Input<textarea name="in" placeholder="One crank turn. Which shaft?"></textarea></label>
+    <label>Mechanical rules<textarea name="rules" placeholder="Cam with 10 mm offset lifts the head; second cam at 180° pushes the jaw lever…"></textarea></label>
+    <label>Output (behavior)<textarea name="out" placeholder="What does someone watching see?"></textarea></label>
+    <label>Test notes<textarea name="test" placeholder="What went wrong, what did I change?"></textarea></label>
+    <div class="row full"><button class="btn" type="button" id="planPrint">⎙ Print my plan</button><button class="btn" type="reset" id="planClear">Clear</button></div>
+  </form>
+
+  <h2><span class="n">Reflect</span>Reflection prompts</h2>
+  <ol class="num">
+    <li>Where is the behavior <b>encoded</b> in your automaton? Point to the exact parts.</li>
+    <li>What changes if the crank turns <b>faster</b>? What if it turns <b>backwards</b>?</li>
+    <li>How would adding <b>sensors</b>, <b>decisions</b>, or <b>learning</b> change this system? Which parts would have to be replaced by something else?</li>
+  </ol>
+</section>
+
+<!-- ======================================================= 10 ======================================================= -->
+<section class="chapter" id="troubleshoot" data-title="Troubleshooting and inspiration" hidden>
+  <header class="chead">
+    <div class="cnum">10</div>
+    <div>
+      <p class="eyebrow">Make it yours</p>
+      <h1 tabindex="-1">Troubleshooting and inspiration</h1>
+      <p class="lede">Most problems come from friction, loose glue joints or parts that aren't lined up. <b>Test each subsystem separately</b>: the shaft alone, then one mechanism, then the next.</p>
+    </div>
+  </header>
+
+  <h2><span class="n">Reference</span>Symptom → likely cause → fix</h2>
+  <div class="tbl"><table class="fixes"><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Shaft binds or is hard to turn</td><td>Holes out of line, holes too tight, collars pressed against the walls</td><td>Re-drill in line, add straw bearings, leave about 1 mm of play at the collars</td></tr>
+    <tr><td>Cam spins on the shaft</td><td>Glue didn't grip the smooth dowel</td><td>Roughen or tape the dowel, re-glue, let it dry before testing</td></tr>
+    <tr><td>Follower wobbles or tilts</td><td>Guide too loose, too short, or not over the shaft</td><td>Use a snugger straw, a longer guide or two guides; line it up over the shaft</td></tr>
+    <tr><td>Belt slips</td><td>Too loose, or a slippery groove</td><td>Shorter band, more tension, or add grip in the groove</td></tr>
+    <tr><td>Gears jam or skip</td><td>Wrong center distance or mismatched teeth</td><td>Same module on both; adjust the spacing by 1 mm at a time</td></tr>
+    <tr><td>Everything is stiff</td><td>Too much friction: rubbing parts, tight pivots, heavy characters</td><td>Find the rubbing spot by turning slowly and watching; loosen pivots; lighten characters</td></tr>
+    <tr><td>Joints fall apart</td><td>Weak cardboard joints: glue on cut edges only</td><td>Add glue tabs or corner braces, laminate thin parts, let glue dry fully</td></tr>
+  </tbody></table></div>
+  <div class="callout">Turn the crank <b>slowly</b> and watch one part at a time. The spot where it stops is almost always the spot to fix.</div>
+
+  <h2><span class="n">Inspiration</span>Ideas from old machines</h2>
+  <div class="three">
+    <figure class="photo"><img src="{{IMG:karakuri-tea-doll.jpg}}" alt="A Japanese doll in an orange robe next to an exposed wooden mechanism of the same doll" loading="lazy"><figcaption><b>Hidden mechanism, visible character.</b> The tea-serving doll hides gears and cams under its robe.<span class="cr">Public domain</span></figcaption></figure>
+    <figure class="photo"><img src="{{IMG:maillardet.jpg}}" alt="Antique automaton of a boy at a desk with brass mechanism below" loading="lazy" style="object-position:50% 70%"><figcaption><b>Memory made of cams.</b> Maillardet's writer stores drawings in the shapes of its cams.<span class="cr">Photo: Daderot · Public domain</span></figcaption></figure>
+    <figure class="photo"><img src="{{IMG:jaquet-droz-writer.jpg}}" alt="A doll of a boy at a desk holding a quill" loading="lazy" style="object-position:50% 18%"><figcaption><b>Programmable by rearranging parts.</b> The Writer's text is set by swapping pieces on a wheel inside.<span class="cr">Photo: Gre regiment · CC BY-SA 4.0</span></figcaption></figure>
+  </div>
+
+  <h2><span class="n">Credits</span>Image credits</h2>
+  <ul class="bul" style="font-size:15.5px">
+    <li>“The Elephant Clock”, folio from a <i>Book of the Knowledge of Ingenious Mechanical Devices</i> by al-Jazari, The Metropolitan Museum of Art, CC0 via <a href="https://commons.wikimedia.org/wiki/File:%22The_Elephant_Clock%22,_Folio_from_a_Book_of_the_Knowledge_of_Ingenious_Mechanical_Devices_by_al-Jazari_MET_DP234075.jpg">Wikimedia Commons</a></li>
+    <li>“Jaquet Droz automata – Writer”, photo by Gre regiment, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Jaquet_Droz_automata_-_Writer.jpg">Wikimedia Commons</a></li>
+    <li>“Tea automat and mechanism”, National Museum of Nature and Science, Tokyo, public domain, via <a href="https://commons.wikimedia.org/wiki/File:TeaAutomatAndMechanism.jpg">Wikimedia Commons</a></li>
+    <li>“Cam Follower”, photo by Bteam75, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Cam_Follower.jpg">Wikimedia Commons</a></li>
+    <li>“Henri Maillardet automaton, London, England, c. 1810 – Franklin Institute” (DSC06656, DSC06660), photos by Daderot, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Henri_Maillardet_automaton,_London,_England,_c._1810_-_Franklin_Institute_-_DSC06656.jpg">Wikimedia Commons</a></li>
+    <li>“Vaucanson duck1”, unknown author, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Vaucanson_duck1.jpg">Wikimedia Commons</a></li>
+    <li>All mechanism diagrams and simulations were drawn for this guide. Simulations are idealized; example dimensions have not been physically tested.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<footer class="site">AAI101 · Cardboard Automata field guide · <span class="np">Use the chapter list or the Previous / Next links · Ctrl+P prints the whole guide</span></footer>
+
+<script>{{APP}}</script>
+</body>
+</html>

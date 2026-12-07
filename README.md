@@ -56,3 +56,25 @@ interfere with each other.
 on how to drop them in. The build ignores it.
 
 To update the bundled Firebase SDK: `cd src && npm install && npm run vendor`.
+
+## Cardboard Automata guide
+
+`cardboard-automata/` is a scrolling field guide (not a slide deck) for the hands-on automaton build:
+ten chapters with interactive mechanism simulations, exploded diagrams, parts lists, cutout templates
+and a design challenge. Sources: `src/decks/cardboard-automata/` (`shell.html` = content and styles,
+`app.js` = mechanism geometry, viewer, diagrams and navigation, `img/` = photos with credits in
+chapter 10). It is listed in `GUIDES` in `src/build.py`, so it is built with the decks but has no
+live sync.
+
+- **Run locally:** `python src/build.py`, then `node src/serve.js .` and open
+  `http://localhost:8765/cardboard-automata/` (chapters are `#intro`, `#base`, `#cams`, `#cranks`,
+  `#levers`, `#pulleys`, `#gears`, `#timing`, `#challenge`, `#troubleshoot`).
+- **Offline copy:** `py -I src/standalone.py src cardboard-automata "../AAI101 - Cardboard Automata Guide.html"`
+  (one file, images inlined).
+- **Deploy:** it ships with the rest of the site: commit and push to `main`, and GitHub Pages serves it
+  at `…/aai101-slides/cardboard-automata/`.
+- **Check the mechanisms:** in the browser console run `AutomataCheck()`. It turns every mechanism
+  through 360° at its parameter extremes and reports the worst error (rod length, follower contact,
+  belt tangents, gear-tooth overlap); every value should be 0 or close to it.
+- **Printing:** Ctrl+P prints the whole guide; "Print this chapter" prints one. Cutout templates print
+  at actual size when the print scale is 100% (check the 50 mm bar).

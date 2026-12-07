@@ -1,0 +1,1051 @@
+/* Cardboard Automata guide: mechanism viewers, diagrams, cutout templates, chapter navigation.
+   Content (text, parts lists, steps, cutout sizes) lives in shell.html; this file holds the geometry and behavior.
+   All mechanism geometry is in millimetres, maths coordinates (y up); Pen converts to SVG (y down). */
+(() => {
+"use strict";
+
+const Y = "#ffc20e", BLUE = "#6ab8ff", GREEN = "#5fd68a", RED = "#ff5a4e", AMBER = "#ff8a1f", PURPLE = "#b18cff";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const RAD = Math.PI / 180, TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const r2 = v => Math.round(v * 100) / 100;
+const fmt = (v, d = 1) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+const mod360 = a => ((a % 360) + 360) % 360;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function svgEl(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* ================= Pen: drawing in maths coordinates ================= */
+class Pen {
+  constructor(el) { this.el = el; }
+  group(cls, attrs = {}) { return new Pen(svgEl("g", { class: cls || null, ...attrs }, this.el)); }
+  line(x1, y1, x2, y2, cls, extra = {}) { svgEl("line", { x1: r2(x1), y1: r2(-y1), x2: r2(x2), y2: r2(-y2), class: cls, ...extra }, this.el); return this; }
+  poly(p, cls, closed = true, extra = {}) { svgEl(closed ? "polygon" : "polyline", { points: p.map(q => r2(q[0]) + "," + r2(-q[1])).join(" "), class: cls, ...extra }, this.el); return this; }
+  circle(x, y, r, cls, extra = {}) { svgEl("circle", { cx: r2(x), cy: r2(-y), r: r2(r), class: cls, ...extra }, this.el); return this; }
+  ellipse(x, y, rx, ry, cls, rot = 0) { svgEl("ellipse", { cx: 0, cy: 0, rx: r2(rx), ry: r2(ry), class: cls, transform: `translate(${r2(x)},${r2(-y)}) rotate(${r2(-rot)})` }, this.el); return this; }
+  rect(x, y, w, h, cls, rx) { svgEl("rect", { x: r2(Math.min(x, x + w)), y: r2(-(Math.max(y, y + h))), width: r2(Math.abs(w)), height: r2(Math.abs(h)), rx, class: cls }, this.el); return this; }
+  text(x, y, s, cls = "lbl", anchor = "start", extra = {}) { const t = svgEl("text", { x: r2(x), y: r2(-y), class: cls, "text-anchor": anchor, ...extra }, this.el); t.textContent = s; return this; }
+  // a cardboard strip with rounded ends between two points (links, rods, levers)
+  strip(x1, y1, x2, y2, w, cls = "k") {
+    const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) / RAD;
+    svgEl("rect", { x: r2(-w / 2), y: r2(-w / 2), width: r2(L + w), height: r2(w), rx: r2(w / 2), class: cls, transform: `translate(${r2(x1)},${r2(-y1)}) rotate(${r2(-a)})` }, this.el);
+    return this;
+  }
+  arrow(x1, y1, x2, y2, cls = "mo", both = false) {
+    const m = { mo: "ahB", mi: "ahY", mm: "ahM", mg: "ahG" }[cls.split(" ")[0]] || "ahM";
+    return this.line(x1, y1, x2, y2, cls + " arr", { "marker-end": `url(#${m})`, "marker-start": both ? `url(#${m}s)` : null });
+  }
+  // arc arrow around (cx,cy), angles in degrees, counterclockwise from a0 to a1 when a1 > a0
+  arc(cx, cy, r, a0, a1, cls = "mi", head = true) {
+    const p = a => [cx + r * Math.cos(a * RAD), -(cy + r * Math.sin(a * RAD))];
+    const [sx, sy] = p(a0), [ex, ey] = p(a1);
+    const large = Math.abs(a1 - a0) > 180 ? 1 : 0, sweep = a1 > a0 ? 0 : 1;
+    const m = { mo: "ahB", mi: "ahY", mm: "ahM" }[cls.split(" ")[0]] || "ahM";
+    svgEl("path", { d: `M${r2(sx)},${r2(sy)} A${r2(r)},${r2(r)} 0 ${large} ${sweep} ${r2(ex)},${r2(ey)}`, class: cls + " arr", "marker-end": head ? `url(#${m})` : null }, this.el);
+    return this;
+  }
+  path(d, cls) { svgEl("path", { d, class: cls }, this.el); return this; }
+  pivot(x, y, r = 2.3) { this.circle(x, y, r, "pv"); this.circle(x, y, r * 0.38, "pvd"); return this; }       // free joint
+  glue(x, y, s = 2.6) { svgEl("rect", { x: r2(x - s / 2), y: r2(-y - s / 2), width: s, height: s, class: "gl", transform: `rotate(45 ${r2(x)} ${r2(-y)})` }, this.el); return this; }
+  shaft(x, y, ang, r = 3) {                                 // dowel end seen end-on, with a tick so its rotation shows
+    this.circle(x, y, r, "dw");
+    this.line(x, y, x + r * Math.cos(ang * RAD), y + r * Math.sin(ang * RAD), "dwt");
+    return this;
+  }
+  callout(tx, ty, lx, ly, s, anchor = "start", cls = "lbl") { // leader line from a target to a label
+    this.line(tx, ty, lx, ly, "lead"); this.circle(tx, ty, 0.9, "leadDot");
+    this.text(lx + (anchor === "start" ? 1.5 : anchor === "end" ? -1.5 : 0), ly - 1.8, s, cls, anchor);
+    return this;
+  }
+  dimV(x, y1, y2, s, side = 1) {                            // vertical dimension line with a label
+    this.line(x, y1, x, y2, "dim", { "marker-start": "url(#dimA)", "marker-end": "url(#dimA)" });
+    this.text(x + side * 2.5, (y1 + y2) / 2 - 1.6, s, "dimT", side > 0 ? "start" : "end");
+    return this;
+  }
+  dimH(x1, x2, y, s) {
+    this.line(x1, y, x2, y, "dim", { "marker-start": "url(#dimA)", "marker-end": "url(#dimA)" });
+    this.text((x1 + x2) / 2, y - 5.2, s, "dimT", "middle");
+    return this;
+  }
+}
+
+/* ================= drawing context with parts (for build-step figures and ghosts) ================= */
+// o.parts: only draw these parts; o.hl: highlight one part; o.ghost: moving parts only, no labels; o.nolabels
+function Ctx(pen, o = {}) {
+  return {
+    pen, o,
+    part(name, fn, moving = true) {
+      if (o.parts && !o.parts.includes(name)) return;
+      if (o.ghost && !moving) return;
+      fn(pen.group((o.hl === name ? "hl " : "") + "pt-" + name));
+    },
+    has(name) { return !o.parts || o.parts.includes(name); },
+    labels(fn) { if (!o.ghost && !o.nolabels) fn(pen.group("labels")); },
+  };
+}
+
+/* ================= shared pieces ================= */
+// side view of the box with the near wall cut away
+function boxSide(c, { x0, x1, floor, top, t = 4, holes = [] }) {
+  c.part("box", g => {
+    g.rect(x0, floor, x1 - x0, top - floor, "inside");
+    g.rect(x0 - t, floor - t, t, top - floor + 2 * t, "fxk");
+    g.rect(x1, floor - t, t, top - floor + 2 * t, "fxk");
+    g.rect(x0, floor - t, x1 - x0, t, "fxk");
+    // lid with gaps for guides and rods
+    const hs = holes.map(h => [h[0] - h[1] / 2, h[0] + h[1] / 2]).sort((a, b) => a[0] - b[0]);
+    let x = x0;
+    for (const [a, b] of hs) { if (a > x) g.rect(x, top, a - x, t, "fxk"); x = Math.max(x, b); }
+    if (x < x1) g.rect(x, top, x1 - x, t, "fxk");
+  }, false);
+}
+function bearing(c, x, y) { c.part("bearing", g => { g.circle(x, y, 4.6, "straw"); }, false); }
+function crankArm(c, x, y, th, r = 32) {
+  c.part("crank", g => {
+    const hx = x + r * Math.cos(th * RAD), hy = y + r * Math.sin(th * RAD);
+    g.strip(x, y, hx, hy, 6, "crk");
+    g.circle(hx, hy, 4.4, "crkH");
+    g.glue(x + 7 * Math.cos(th * RAD), y + 7 * Math.sin(th * RAD));
+  });
+}
+function inputArrow(c, x, y, r = 40) { c.labels(g => { g.arc(x, y, r, 200, 250, "mi"); }); }
+function guideStraw(c, x, y0, y1, w = 7) { c.part("guide", g => { g.rect(x - w / 2, y0, w, y1 - y0, "straw"); }, false); }
+
+// characters (light card stock)
+const CH = {
+  frog(g, x, y) {
+    g.ellipse(x, y + 9, 15, 9.5, "ch");
+    g.circle(x - 7, y + 17, 4.4, "ch"); g.circle(x + 7, y + 17, 4.4, "ch");
+    g.circle(x - 7, y + 17.4, 1.8, "eye"); g.circle(x + 7, y + 17.4, 1.8, "eye");
+    g.path(`M${r2(x - 7)},${r2(-(y + 7))} Q${r2(x)},${r2(-(y + 3))} ${r2(x + 7)},${r2(-(y + 7))}`, "chl");
+  },
+  bot(g, x, y) {
+    g.rect(x - 14, y, 28, 22, "ch", 3);
+    g.circle(x - 6, y + 13, 3, "eye"); g.circle(x + 6, y + 13, 3, "eye");
+    g.rect(x - 6, y + 4, 12, 3, "eye");
+    g.line(x, y + 22, x, y + 29, "chl"); g.circle(x, y + 30.5, 2, "ch");
+  },
+  hand(g, x, y, ang = 90) {
+    const u = [Math.cos(ang * RAD), Math.sin(ang * RAD)];
+    g.circle(x, y, 6.5, "ch");
+    g.ellipse(x + u[0] * 7 - u[1] * 4, y + u[1] * 7 + u[0] * 4, 2.2, 4.2, "ch", ang + 60);
+  },
+  head(g, x, y) { g.circle(x, y + 12, 12, "ch"); g.circle(x - 4.5, y + 14, 2, "eye"); g.circle(x + 4.5, y + 14, 2, "eye"); g.line(x - 4, y + 7, x + 4, y + 7, "chl"); },
+  foot(g, x, y) { g.rect(x - 7, y, 9, 12, "ch", 2); g.rect(x - 7, y, 16, 5, "ch", 2.5); },
+  prop(g, x, y, ang) {
+    for (let k = 0; k < 3; k++) { const a = ang + k * 120; g.ellipse(x + 17 * Math.cos(a * RAD), y + 17 * Math.sin(a * RAD), 15, 5, "chP", a); }
+    g.circle(x, y, 4.2, "ch");
+  },
+};
+
+/* ================= geometry helpers ================= */
+// intersection of two circles, choosing the solution on the left of a->b (side=+1) or right (side=-1)
+function circleX(ax, ay, ra, bx, by, rb, side) {
+  const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
+  if (d > ra + rb + 1e-9 || d < Math.abs(ra - rb) - 1e-9) return null;
+  const a = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - a * a));
+  const mx = ax + a * dx / d, my = ay + a * dy / d;
+  return [mx - side * h * dy / d, my + side * h * dx / d];
+}
+// points along a circle arc from a0 to a1 (radians) going the way that passes through angle mid
+function arcThrough(cx, cy, r, a0, a1, mid, n = 48) {
+  const norm = a => ((a % TAU) + TAU) % TAU;
+  const d = norm(a1 - a0), dm = norm(mid - a0);
+  const sweep = dm < d ? d : d - TAU;
+  const out = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + sweep * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return out;
+}
+
+/* ---------- involute spur gear outline (20° pressure angle, no undercut, as cut from card) ---------- */
+const gearCache = {};
+function gearOutline(N, m = 4, alpha = 20 * RAD) {
+  const key = N + ":" + m;
+  if (gearCache[key]) return gearCache[key];
+  const r = m * N / 2, rb = r * Math.cos(alpha), ra = r + m, rf = r - 1.25 * m;
+  const inv = phi => Math.tan(phi) - phi;
+  const half = Math.PI / (2 * N) + inv(alpha);                      // half-angle of the involute base at the base circle
+  const flank = rr => half - inv(Math.acos(clamp(rb / rr, -1, 1)));  // polar half-angle of the tooth at radius rr
+  const r0 = Math.max(rb, rf), steps = 7, pts = [];
+  for (let k = 0; k < N; k++) {
+    const c = k * TAU / N;
+    const radii = []; for (let i = 0; i <= steps; i++) radii.push(r0 + (ra - r0) * i / steps);
+    if (rf < rb) pts.push([rf * Math.cos(c - half), rf * Math.sin(c - half)]);
+    for (const rr of radii) { const a = c - flank(rr); pts.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+    for (let i = 1; i < 4; i++) { const a = c - flank(ra) + 2 * flank(ra) * i / 4; pts.push([ra * Math.cos(a), ra * Math.sin(a)]); }
+    for (const rr of radii.slice().reverse()) { const a = c + flank(rr); pts.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+    if (rf < rb) pts.push([rf * Math.cos(c + half), rf * Math.sin(c + half)]);
+    const nxt = (k + 1) * TAU / N;                                     // root arc to the next tooth
+    for (let i = 1; i < 4; i++) { const a = c + half + (nxt - half - c - half) * i / 4; pts.push([rf * Math.cos(a), rf * Math.sin(a)]); }
+  }
+  return (gearCache[key] = { pts, r, ra, rf, rb });
+}
+const rot = (p, a, cx = 0, cy = 0) => { const c = Math.cos(a), s = Math.sin(a); return p.map(q => [cx + q[0] * c - q[1] * s, cy + q[0] * s + q[1] * c]); };
+function inPoly(x, y, poly) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+
+/* ================= mechanism models ================= */
+const M = {};
+
+/* ---------- motion types: rotary, reciprocating linear, oscillating ---------- */
+M.motions = {
+  title: "Three kinds of motion", fs: 1.15, view: "SIDE VIEWS · one crank angle drives all three", box: [-20, -128, 300, 150], drag: null,
+  readout: th => [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Rotary", "keeps turning"], ["Linear", `${fmt(10 * (1 + Math.sin(th * RAD)))} mm up`], ["Oscillating", `${fmt(M.motions.swing(th))}°`]],
+  swing(th) { return M.creature.link(th).armAng; },
+  draw(c, th) {
+    const { pen } = c, a = th * RAD;
+    void pen;
+    // rotary
+    c.part("rot", g => {
+      g.circle(40, 60, 26, "k"); g.line(40, 60, 40 + 26 * Math.cos(a), 60 + 26 * Math.sin(a), "tick"); g.shaft(40, 60, th);
+      g.circle(40 + 18 * Math.cos(a), 60 + 18 * Math.sin(a), 3, "dotY");
+    });
+    c.labels(g => { g.arc(40, 60, 33, 20, 160, "mo"); g.arc(40, 60, 33, 200, 340, "mo"); g.text(40, 4, "Rotary", "lblB", "middle"); g.text(40, -6, "turns all the way round", "lblS", "middle"); });
+    // linear (eccentric cam + follower)
+    const lift = 10 * (1 + Math.sin(a)), top = 16 + 10 * Math.sin(a);
+    c.part("lin", g => {
+      g.circle(140 + 10 * Math.cos(a), 40 + 10 * Math.sin(a), 16, "k2"); g.shaft(140, 40, th);
+      g.rect(126, 40 + top, 28, 3, "k"); g.strip(140, 40 + top + 3, 140, 40 + top + 55, 4, "dw");
+      g.rect(133, 92, 14, 10, "straw");
+    });
+    c.labels(g => { g.arrow(166, 78, 166, 108, "mo", true); g.text(140, 4, "Reciprocating", "lblB", "middle"); g.text(140, -6, "straight up and down", "lblS", "middle"); });
+    // oscillating (crank-rocker)
+    const L = M.creature.link(th), s = 0.62, ox = 222, oy = 26;
+    const T = (p) => [ox + p[0] * s, oy + p[1] * s];
+    c.part("osc", g => {
+      const A = T(L.A), B = T(L.B), P = T(L.P), H = T(L.H);
+      g.circle(ox, oy, 12 * s + 3, "k2"); g.shaft(ox, oy, th, 2.4);
+      g.strip(A[0], A[1], B[0], B[1], 3.2, "k"); g.strip(B[0], B[1], P[0], P[1], 4, "k"); g.strip(P[0], P[1], H[0], H[1], 4, "k");
+      g.pivot(A[0], A[1], 1.6); g.pivot(B[0], B[1], 1.6); g.pivot(P[0], P[1], 1.8);
+      CH.hand(g, H[0], H[1], L.armAng);
+    });
+    c.labels(g => { const P = T(L.P); g.arc(P[0], P[1], 40, 22, 70, "mo"); g.arc(P[0], P[1], 40, 70, 22, "mo"); g.text(240, 4, "Oscillating", "lblB", "middle"); g.text(240, -6, "swings back and forth", "lblS", "middle"); });
+    pen.line(-15, 14, 295, 14, "sep");
+  },
+  check: () => 0,
+};
+
+/* ---------- intro: a crank-rocker (four-bar) waving creature ---------- */
+M.creature = {
+  title: "Hand crank driving a waving creature", view: "SIDE VIEW · box wall and body cut away", box: [-62, -150, 212, 190], drag: [0, 0],
+  a: 12, b: 72, c: 28, P: [32, 75], arm: 46,
+  link(th) {
+    const { a, b, c, P, arm } = this, A = [a * Math.cos(th * RAD), a * Math.sin(th * RAD)];
+    const B = circleX(A[0], A[1], b, P[0], P[1], c, -1);
+    // bell crank: the arm is glued to the rocker at a fixed 80° bend, and both turn on the shoulder pin
+    const armAng = Math.atan2(P[1] - B[1], P[0] - B[0]) / RAD - 80;
+    return { A, B, P, H: [P[0] + arm * Math.cos(armAng * RAD), P[1] + arm * Math.sin(armAng * RAD)], armAng };
+  },
+  readout(th) { const L = this.link(th); return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Arm angle", `${fmt(L.armAng)}° above level`], ["Input", "rotary (crank)"], ["Output", "oscillating (arm)"]]; },
+  draw(c, th) {
+    const L = this.link(th);
+    boxSide(c, { x0: -42, x1: 58, floor: -26, top: 30, holes: [[8, 34]] });
+    c.part("body", g => { g.rect(-14, 34, 70, 62, "chCut", 8); g.circle(14, 110, 14, "ch"); g.circle(9, 113, 2, "eye"); g.circle(19, 113, 2, "eye"); g.path(`M9,-104 Q14,-101 19,-104`, "chl"); }, false);
+    c.part("shoulder", g => { g.circle(L.P[0], L.P[1], 4.5, "fxk"); }, false);
+    bearing(c, 0, 0);
+    c.part("cam", g => { g.circle(0, 0, 17, "k2"); g.line(0, 0, 17 * Math.cos(th * RAD), 17 * Math.sin(th * RAD), "tick"); });
+    c.part("shaft", g => g.shaft(0, 0, th));
+    c.part("rod", g => { g.strip(L.A[0], L.A[1], L.B[0], L.B[1], 5, "k"); });
+    c.part("arm", g => {
+      g.strip(L.B[0], L.B[1], L.P[0], L.P[1], 6, "k"); g.strip(L.P[0], L.P[1], L.H[0], L.H[1], 6, "k");
+      g.glue(L.P[0] + 7 * Math.cos(L.armAng * RAD), L.P[1] + 7 * Math.sin(L.armAng * RAD));
+      CH.hand(g, L.H[0], L.H[1], L.armAng);
+    });
+    c.part("joints", g => { g.pivot(L.A[0], L.A[1]); g.pivot(L.B[0], L.B[1]); g.pivot(L.P[0], L.P[1]); });
+    crankArm(c, 0, 0, th, 30);
+    inputArrow(c, 0, 0, 40);
+    c.labels(g => {
+      g.arc(L.P[0], L.P[1], 58, 24, 70, "mo"); g.arc(L.P[0], L.P[1], 58, 70, 24, "mo");
+      g.callout(L.P[0], L.P[1], 80, 70, "shoulder pin (fixed)");
+      g.callout(L.B[0], L.B[1], 80, 54, "bent arm turns on the pin");
+      g.callout(L.A[0], L.A[1], 80, 8, "crank pin");
+      g.callout(52, -22, 80, -22, "box (fixed)");
+      g.text(-36, 50, "crank", "lblY", "middle"); g.text(-36, 44, "(input)", "lblS", "middle");
+      g.text(104, 122, "wave", "lblBl", "middle"); g.text(104, 116, "(output)", "lblS", "middle");
+      const mid = [(L.A[0] + L.B[0]) / 2, (L.A[1] + L.B[1]) / 2];
+      g.callout(mid[0], mid[1], 80, 30, "push rod");
+    });
+  },
+  check(th) { const L = this.link(th); return Math.abs(Math.hypot(L.B[0] - L.A[0], L.B[1] - L.A[1]) - this.b) + Math.abs(Math.hypot(L.B[0] - L.P[0], L.B[1] - L.P[1]) - this.c); },
+};
+
+/* ---------- base: shaft, bearing, crank ---------- */
+M.base = {
+  title: "Shaft and hand crank", view: "SIDE VIEW · looking at the crank side of the box", box: [-75, -82, 160, 150], drag: [0, 0],
+  params: [{ id: "r", type: "range", label: "Crank arm length", min: 20, max: 45, step: 1, value: 32, unit: "mm" }],
+  readout: (th, p) => [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Handle circle", `⌀ ${2 * p.r} mm`], ["Hand travel / turn", `${Math.round(TAU * p.r)} mm`], ["Shaft turns", `${fmt(th / 360, 2)}`]],
+  draw(c, th, p) {
+    c.part("box", g => { g.rect(-50, -50, 100, 100, "fxk"); }, false);
+    c.labels(g => g.text(0, -60, "box side wall (fixed)", "lblS", "middle"));
+    c.part("bearing", g => g.circle(0, 0, 5.2, "straw"), false);
+    c.part("shaft", g => g.shaft(0, 0, th, 3.4));
+    crankArm(c, 0, 0, th, p.r);
+    c.labels(g => {
+      g.arc(0, 0, p.r + 12, 20, 70, "mi"); g.arc(0, 0, p.r + 12, 200, 250, "mi");
+      g.callout(3.6, 3.4, 56, 58, "straw bearing");
+      const hx = p.r * Math.cos(th * RAD), hy = p.r * Math.sin(th * RAD);
+      g.callout(hx, hy, 56, -26, "handle");
+      g.circle(0, 0, p.r, "path");
+    });
+  },
+  check: () => 0,
+};
+
+/* ---------- cams and followers ---------- */
+M.cam = {
+  title: "Cam and follower", fs: 1.15, view: "SIDE VIEW · looking along the shaft (near wall cut away)", box: [-92, -150, 230, 210], drag: [0, 0],
+  params: [
+    { id: "shape", type: "choice", label: "Cam shape", value: "ecc", options: [["ecc", "Eccentric circle"], ["oval", "Centered oval"]] },
+    { id: "R", type: "range", label: "Cam radius R", min: 16, max: 26, step: 1, value: 22, unit: "mm" },
+    { id: "e", type: "range", label: "Offset e", min: 0, max: 15, step: 1, value: 8, unit: "mm" },
+  ],
+  fix(p) { p.e = Math.min(p.e, p.R - 6); },
+  // flat-foot follower: foot height = highest point of the cam
+  top(th, p) {
+    const a = th * RAD;
+    if (p.shape === "ecc") return p.R + p.e * Math.sin(a);
+    const A = p.R, B = p.R - p.e; return Math.sqrt(A * A * Math.sin(a) ** 2 + B * B * Math.cos(a) ** 2);
+  },
+  low: p => p.R - p.e,
+  lift(th, p) { return this.top(th, p) - this.low(p); },
+  contactX(th, p) {
+    const a = th * RAD;
+    if (p.shape === "ecc") return p.e * Math.cos(a);
+    const A = p.R, B = p.R - p.e, h = this.top(th, p); return h ? (A * A - B * B) * Math.sin(a) * Math.cos(a) / h : 0;
+  },
+  camPts(th, p, n = 120) {
+    const a = th * RAD, out = [];
+    for (let i = 0; i < n; i++) {
+      const t = i * TAU / n;
+      if (p.shape === "ecc") out.push([p.e * Math.cos(a) + p.R * Math.cos(t), p.e * Math.sin(a) + p.R * Math.sin(t)]);
+      else { const x = p.R * Math.cos(t), y = (p.R - p.e) * Math.sin(t); out.push([x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]); }
+    }
+    return out;
+  },
+  readout(th, p) {
+    return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Lift", `${fmt(this.lift(th, p))} mm`],
+      ["Total lift", p.shape === "ecc" ? `2e = ${2 * p.e} mm` : `e = ${p.e} mm`], ["Lifts per turn", p.shape === "ecc" ? "1" : "2"]];
+  },
+  plot: { yLabel: "lift (mm)", range: () => [0, 30], series: [{ name: "lift", color: BLUE }], f(th, p) { return [M.cam.lift(th, p)]; } },
+  draw(c, th, p) {
+    const top = this.top(th, p), cx = this.contactX(th, p), rodTop = top + 3 + 74;
+    boxSide(c, { x0: -50, x1: 50, floor: -48, top: 52, holes: [[0, 7]] });
+    bearing(c, 0, 0);
+    c.part("cam", g => {
+      g.poly(this.camPts(th, p), "k2");
+      const a = th * RAD, ex = p.shape === "ecc" ? p.e : 0;
+      g.line(0, 0, (ex + p.R * 0.8) * Math.cos(a), (ex + p.R * 0.8) * Math.sin(a), "tick");
+      g.glue(5.5 * Math.cos(a + 2.2), 5.5 * Math.sin(a + 2.2));
+    });
+    c.part("shaft", g => g.shaft(0, 0, th));
+    c.part("follower", g => {
+      g.strip(0, top + 3, 0, rodTop, 4, "dw");
+      g.rect(-20, top, 40, 3, "k");
+      if (!c.o.ghost) g.circle(cx, top, 1.3, "dotY");
+    });
+    guideStraw(c, 0, 46, 66);
+    c.part("char", g => CH.frog(g, 0, rodTop));
+    crankArm(c, 0, 0, th, 30);
+    inputArrow(c, 0, 0, 40);
+    c.labels(g => {
+      g.line(-24, this.low(p), 24, this.low(p), "lowL");
+      if (this.lift(th, p) > 0.8) g.dimV(28, this.low(p), top, `lift ${fmt(this.lift(th, p))}`);
+      g.arrow(-30, rodTop - 4, -30, rodTop + 22, "mo", true);
+      g.text(-34, rodTop + 26, "up / down", "lblBl", "end");
+      g.text(-34, rodTop + 19, "(output)", "lblS", "end");
+      g.callout(-14, top + 1.5, -88, top + 14, "follower foot");
+      g.callout(3.5, 60, 60, 74, "guide (straw)");
+      const ccx = p.shape === "ecc" ? p.e * Math.cos(th * RAD) : 0, ccy = p.shape === "ecc" ? p.e * Math.sin(th * RAD) : 0;
+      g.callout(ccx + 0.5 * (p.R - p.e), ccy - 0.6 * (p.R - p.e), 62, -38, "cam (glued)");
+      g.callout(0, 0, 62, -12, "shaft");
+      g.callout(cx, top, 62, 30, "contact point");
+      g.text(-58, -46, "crank", "lblY", "end"); g.text(-58, -53, "(input)", "lblS", "end");
+    });
+  },
+  check(th, p) {
+    // foot must sit on the highest cam point, contact must be under the 40 mm foot, foot must clear the lid
+    const pts = this.camPts(th, p, 720), hi = Math.max(...pts.map(q => q[1]));
+    const err = Math.abs(hi - this.top(th, p));
+    if (Math.abs(this.contactX(th, p)) > 20) return 99;
+    if (this.top(th, p) + 3 > 46) return 98;
+    if (Math.min(...pts.map(q => q[1])) < -48) return 97;
+    return err;
+  },
+};
+
+/* ---------- cranks and connecting rods (inline slider-crank, vertical guide) ---------- */
+M.slider = {
+  title: "Crank, connecting rod and slider", fs: 1.4, view: "SIDE VIEW · looking along the shaft (near wall cut away)", box: [-80, -230, 200, 272], drag: [0, 0],
+  params: [
+    { id: "r", type: "range", label: "Crank radius r", min: 8, max: 18, step: 1, value: 14, unit: "mm" },
+    { id: "L", type: "range", label: "Rod length L", min: 40, max: 70, step: 1, value: 55, unit: "mm" },
+  ],
+  fix(p) { p.L = Math.max(p.L, p.r + 20); },
+  ys(th, p) { const a = th * RAD; return p.r * Math.sin(a) + Math.sqrt(p.L * p.L - (p.r * Math.cos(a)) ** 2); },
+  readout(th, p) { return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Slider height", `${fmt(this.ys(th, p) - (p.L - p.r))} mm`], ["Stroke", `2r = ${2 * p.r} mm`], ["Rod / crank", `L/r = ${fmt(p.L / p.r, 2)}`]]; },
+  plot: {
+    yLabel: "slider height (mm)", range: () => [0, 36], series: [{ name: "slider", color: BLUE }, { name: "pure sine", color: "#77756e", dash: true }],
+    f(th, p) { return [M.slider.ys(th, p) - (p.L - p.r), p.r * (1 + Math.sin(th * RAD))]; },
+  },
+  draw(c, th, p) {
+    const a = th * RAD, A = [p.r * Math.cos(a), p.r * Math.sin(a)], ys = this.ys(th, p), top = ys + 100;
+    boxSide(c, { x0: -50, x1: 50, floor: -32, top: 96, holes: [[0, 7]] });
+    bearing(c, 0, 0);
+    c.part("disk", g => { g.circle(0, 0, 24, "k2"); g.line(0, 0, -20 * Math.cos(a), -20 * Math.sin(a), "tick"); g.glue(6 * Math.cos(a + 2.4), 6 * Math.sin(a + 2.4)); });
+    c.part("shaft", g => g.shaft(0, 0, th));
+    c.part("slider", g => { g.strip(0, ys, 0, top, 5, "dw"); });
+    guideStraw(c, 0, 92, 112);
+    c.part("rod", g => { g.strip(A[0], A[1], 0, ys, 7, "k"); });
+    c.part("joints", g => { g.pivot(A[0], A[1]); g.pivot(0, ys); });
+    c.part("char", g => CH.bot(g, 0, top));
+    crankArm(c, 0, 0, th, 30);
+    inputArrow(c, 0, 0, 40);
+    c.labels(g => {
+      g.arrow(-26, top + 2, -26, top + 26, "mo", true); g.text(-30, top + 20, "up / down", "lblBl", "end"); g.text(-30, top + 13, "(output)", "lblS", "end");
+      g.callout(A[0], A[1], 60, -4, "crank pin (free)");
+      g.callout(0, ys, 60, ys + 6, "slider joint (free)");
+      g.callout(A[0] / 2, (A[1] + ys) / 2, 60, 46, `rod, always ${p.L} mm`);
+      g.callout(3.5, 104, 60, 124, "guide (straw)");
+      g.callout(14, -18, 60, -26, "crank disk (glued)");
+      g.text(-58, 40, "crank", "lblY", "end"); g.text(-58, 34, "(input)", "lblS", "end");
+    });
+  },
+  check(th, p) {
+    const a = th * RAD, A = [p.r * Math.cos(a), p.r * Math.sin(a)], ys = this.ys(th, p);
+    if (ys > 92 - 3 || ys + 100 < 112) return 99;                 // slider joint stays under the guide, rod stays in it
+    return Math.abs(Math.hypot(A[0], A[1] - ys) - p.L);
+  },
+};
+
+/* ---------- levers and pivots (cam-driven push rod under a lever) ---------- */
+M.lever = {
+  title: "Lever on a fixed pivot", fs: 1.15, view: "SIDE VIEW · looking along the shaft (near wall cut away)", box: [-100, -128, 285, 175], drag: [0, 0],
+  R: 18, e: 8, h: 6, rod: 52,
+  params: [
+    { id: "ain", type: "range", label: "Input arm (push rod → pivot)", min: 20, max: 60, step: 1, value: 30, unit: "mm" },
+    { id: "aout", type: "range", label: "Output arm (pivot → hand)", min: 20, max: 90, step: 1, value: 70, unit: "mm" },
+    { id: "side", type: "choice", label: "Hand on", value: "opp", options: [["opp", "Opposite side"], ["same", "Same side"]] },
+  ],
+  tip(th) { return this.R + this.e * Math.sin(th * RAD) + 3 + this.rod; },
+  py() { return this.R + 3 + this.rod + this.h / 2; },
+  beta(th, p) {                                                   // lever angle so its underside touches the push-rod tip
+    const yt = this.tip(th), py = this.py(), f = b => py - p.ain * Math.tan(b) - (this.h / 2) / Math.cos(b) - yt;
+    let lo = -1.2, hi = 1.2;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  },
+  out(th, p) { const b = this.beta(th, p), s = p.side === "opp" ? 1 : -1; return [p.ain + s * p.aout * Math.cos(b), this.py() + s * p.aout * Math.sin(b)]; },
+  travel(p) { let lo = 1e9, hi = -1e9; for (let t = 0; t < 360; t += 5) { const y = this.out(t, p)[1]; lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi - lo; },
+  readout(th, p) {
+    const T = this.travel(p);
+    return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Lever angle", `${fmt(this.beta(th, p) / RAD)}°`], ["Push rod travel", `${2 * this.e} mm`], ["Hand travel", `${fmt(T)} mm (×${fmt(T / (2 * this.e), 1)})`]];
+  },
+  plot: {
+    yLabel: "height change (mm)", range: () => [-40, 40], series: [{ name: "push rod", color: Y }, { name: "hand", color: BLUE }],
+    f(th, p) { const L = M.lever, mid = L.out(0, { ...p }); return [L.e * Math.sin(th * RAD), L.out(th, p)[1] - L.py()]; },
+  },
+  draw(c, th, p) {
+    const b = this.beta(th, p), py = this.py(), u = [Math.cos(b), Math.sin(b)], s = p.side === "opp" ? 1 : -1;
+    const tl = -Math.max(p.ain + 10, s < 0 ? p.aout + 8 : 0), tr = s > 0 ? p.aout + 8 : 10;
+    const O = this.out(th, p), foot = this.R + this.e * Math.sin(th * RAD);
+    boxSide(c, { x0: -45, x1: 45, floor: -40, top: 40, holes: [[0, 7]] });
+    c.part("post", g => { g.rect(p.ain - 4, 44, 8, py - 44, "fxk"); }, false);
+    bearing(c, 0, 0);
+    c.part("cam", g => { g.circle(this.e * Math.cos(th * RAD), this.e * Math.sin(th * RAD), this.R, "k2"); g.line(0, 0, (this.e + 14) * Math.cos(th * RAD), (this.e + 14) * Math.sin(th * RAD), "tick"); });
+    c.part("shaft", g => g.shaft(0, 0, th));
+    c.part("pushrod", g => { g.rect(-14, foot, 28, 3, "k"); g.strip(0, foot + 3, 0, this.tip(th), 4, "dw"); });
+    guideStraw(c, 0, 34, 52);
+    c.part("lever", g => {
+      // centreline offset so the underside passes through the push-rod tip
+      const n = [-u[1], u[0]];
+      g.strip(p.ain + tl * u[0], py + tl * u[1], p.ain + tr * u[0], py + tr * u[1], this.h, "k");
+      g.pivot(p.ain, py, 2.6);
+      CH.hand(g, O[0], O[1] + 0, 90);
+      void n;
+    });
+    crankArm(c, 0, 0, th, 30);
+    inputArrow(c, 0, 0, 40);
+    c.labels(g => {
+      const pathPts = []; for (let t = 0; t <= 360; t += 6) pathPts.push(this.out(t, p));
+      g.poly(pathPts, "path", false);
+      g.arrow(O[0] + 12, py - 12, O[0] + 12, py + 12, "mo", true);
+      g.text(O[0] + 16, py + 3, "hand", "lblBl"); g.text(O[0] + 16, py - 4, "(output)", "lblS");
+      g.callout(p.ain, py, p.ain + 10, py + 32, "fixed pivot", "start");
+      g.callout(p.ain + 2, 52, p.ain + 22, 20, "pivot post (glued)", "start");
+      g.callout(0, this.tip(th) - 6, -60, 92, "push rod");
+      g.callout(-10, -6, -94, -26, "cam", "start");
+      g.text(-58, 40, "crank", "lblY", "end"); g.text(-58, 34, "(input)", "lblS", "end");
+      g.dimH(0, p.ain, py - 20 > 52 ? py - 26 : 56, `${p.ain}`);
+    });
+  },
+  check(th, p) {
+    // underside of the lever must pass through the push-rod tip
+    const b = this.beta(th, p), y = this.py() - p.ain * Math.tan(b) - (this.h / 2) / Math.cos(b);
+    return Math.abs(y - this.tip(th));
+  },
+};
+
+/* ---------- pulleys and belts ---------- */
+M.pulley = {
+  title: "Two pulleys and a belt", view: "SIDE VIEW · looking along both shafts", box: [-58, -82, 222, 150], drag: [0, 0],
+  d: 100,
+  params: [
+    { id: "rin", type: "range", label: "Input pulley radius", min: 10, max: 30, step: 1, value: 15, unit: "mm" },
+    { id: "rout", type: "range", label: "Output pulley radius", min: 10, max: 40, step: 1, value: 30, unit: "mm" },
+    { id: "belt", type: "choice", label: "Belt", value: "open", options: [["open", "Open"], ["cross", "Crossed"]] },
+  ],
+  ratio: p => (p.belt === "open" ? 1 : -1) * p.rin / p.rout,
+  belt(p) {
+    const r1 = p.rin, r2_ = p.rout, d = this.d;
+    if (p.belt === "open") {
+      const g = Math.acos((r1 - r2_) / d), n1 = g, n2 = -g;
+      const P1 = [r1 * Math.cos(n1), r1 * Math.sin(n1)], Q1 = [d + r2_ * Math.cos(n1), r2_ * Math.sin(n1)];
+      const Q2 = [d + r2_ * Math.cos(n2), r2_ * Math.sin(n2)], P2 = [r1 * Math.cos(n2), r1 * Math.sin(n2)];
+      return { pts: [P1, ...arcThrough(d, 0, r2_, n1, n2, 0), P2, ...arcThrough(0, 0, r1, n2, n1, Math.PI)], tang: [[P1, Q1, n1], [P2, Q2, n2]] };
+    }
+    const g = Math.acos((r1 + r2_) / d), n1 = g, n2 = -g;
+    const P1 = [r1 * Math.cos(n1), r1 * Math.sin(n1)], Q1 = [d - r2_ * Math.cos(n1), -r2_ * Math.sin(n1)];
+    const Q2 = [d - r2_ * Math.cos(n2), -r2_ * Math.sin(n2)], P2 = [r1 * Math.cos(n2), r1 * Math.sin(n2)];
+    return { pts: [P1, ...arcThrough(d, 0, r2_, n1 + Math.PI, n2 + Math.PI, 0), P2, ...arcThrough(0, 0, r1, n2, n1, Math.PI)], tang: [[P1, Q1, n1], [P2, Q2, n2]], cross: [d * r1 / (r1 + r2_), 0] };
+  },
+  readout(th, p) { const k = this.ratio(p); return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Output angle", `${Math.round(mod360(th * k))}°`], ["ω out / ω in", `${k > 0 ? "+" : "−"}${fmt(Math.abs(k), 2)}`], ["Direction", k > 0 ? "same" : "opposite"]]; },
+  draw(c, th, p) {
+    const k = this.ratio(p), tOut = th * k, d = this.d, B = this.belt(p);
+    c.part("box", g => { g.rect(-52, -52, d + 100, 104, "inside"); g.text(d + 44, 44, "box side (fixed)", "lblS", "end"); }, false);
+    c.part("pulleys", g => {
+      for (const [x, r, t] of [[0, p.rin, th], [d, p.rout, tOut]]) {
+        g.circle(x, 0, r + 4, "flange"); g.circle(x, 0, r, "k2");
+        for (let s = 0; s < 3; s++) { const a = (t + s * 120) * RAD; g.line(x + 4 * Math.cos(a), 4 * Math.sin(a), x + (r - 2) * Math.cos(a), (r - 2) * Math.sin(a), "tick"); }
+        g.glue(x + 6 * Math.cos((t + 60) * RAD), 6 * Math.sin((t + 60) * RAD));
+      }
+    });
+    c.part("belt", g => {
+      g.poly(B.pts, "belt");
+      const len = (p.rin * th * RAD);
+      g.poly(B.pts, "beltDash", true, { "stroke-dashoffset": r2(len) });
+    });
+    c.part("shaft", g => { g.shaft(0, 0, th); g.shaft(d, 0, tOut); });
+    c.part("char", g => CH.prop(g, d, 0, tOut + 30));
+    crankArm(c, 0, 0, th, 26);
+    c.labels(g => {
+      g.arc(0, 0, 36, 200, 250, "mi"); g.text(-30, 44, "crank (input)", "lblY", "middle");
+      if (k > 0) g.arc(d, 0, p.rout + 12, 20, 70, "mo"); else g.arc(d, 0, p.rout + 12, 70, 20, "mo");
+      g.text(d, -p.rout - 14, k > 0 ? "same direction" : "opposite direction", "lblBl", "middle");
+      g.callout(B.tang[0][0][0] * 0.5 + B.tang[0][1][0] * 0.5, B.tang[0][0][1] * 0.5 + B.tang[0][1][1] * 0.5, 50, 58, "belt (rubber band)", "middle");
+      g.callout(-p.rin - 3, -3, -54, -60, "flanges keep the belt on", "start");
+      if (B.cross) { g.circle(B.cross[0], 0, 4, "warnRing"); g.callout(B.cross[0], -4, B.cross[0] - 6, -40, "strands cross: give them a gap", "middle"); }
+    });
+  },
+  check(th, p) {
+    const B = this.belt(p); let err = 0;
+    for (const [P, Q] of B.tang) {
+      const t = [Q[0] - P[0], Q[1] - P[1]], L = Math.hypot(...t);
+      err = Math.max(err, Math.abs((P[0] * t[0] + P[1] * t[1]) / L), Math.abs(((Q[0] - this.d) * t[0] + Q[1] * t[1]) / L)); // tangent ⟂ radius
+    }
+    return err;
+  },
+};
+
+/* ---------- gears ---------- */
+M.gears = {
+  title: "Two meshing spur gears", view: "SIDE VIEW · looking along both shafts", box: [-72, -78, 268, 150], drag: [0, 0],
+  m: 4, clr: 0.6,
+  params: [
+    { id: "N1", type: "range", label: "Input gear teeth", min: 10, max: 30, step: 1, value: 12, unit: "" },
+    { id: "N2", type: "range", label: "Output gear teeth", min: 10, max: 30, step: 1, value: 24, unit: "" },
+    { id: "pre", type: "preset", label: "Try", options: [["12 : 24", { N1: 12, N2: 24 }], ["24 : 12", { N1: 24, N2: 12 }], ["16 : 16", { N1: 16, N2: 16 }]] },
+  ],
+  cd(p) { return this.m * (p.N1 + p.N2) / 2 + this.clr; },
+  a2(th, p) { return Math.PI + Math.PI / p.N2 - th * RAD * p.N1 / p.N2; },
+  readout(th, p) { const k = p.N1 / p.N2; return [["Crank angle θ", `${Math.round(mod360(th))}°`], ["Output angle", `${Math.round(mod360(this.a2(th, p) / RAD - 180 - 180 / p.N2))}°`], ["ω out / ω in", `−${fmt(k, 2)}`], ["Center distance", `${fmt(this.cd(p))} mm`]]; },
+  draw(c, th, p) {
+    const g1 = gearOutline(p.N1, this.m), g2 = gearOutline(p.N2, this.m), cd = this.cd(p), a1 = th * RAD, a2 = this.a2(th, p);
+    c.part("box", g => { g.rect(-68, -70, 260, 140, "inside"); g.text(-64, -65, "box side (fixed)", "lblS"); }, false);
+    c.part("gears", g => {
+      g.poly(rot(g1.pts, a1), "k2"); g.poly(rot(g2.pts, a2, cd, 0), "k");
+      if (!c.o.ghost) { g.circle(0, 0, g1.r, "pitch"); g.circle(cd, 0, g2.r, "pitch"); }
+      g.line(0, 0, (g1.r - 6) * Math.cos(a1), (g1.r - 6) * Math.sin(a1), "tickY");
+      g.line(cd, 0, cd + (g2.r - 6) * Math.cos(a2 - Math.PI - Math.PI / p.N2), (g2.r - 6) * Math.sin(a2 - Math.PI - Math.PI / p.N2), "tickB");
+      g.glue(6 * Math.cos(a1 + 1.6), 6 * Math.sin(a1 + 1.6)); g.glue(cd + 6 * Math.cos(a2 + 1.6), 6 * Math.sin(a2 + 1.6));
+    });
+    c.part("shaft", g => { g.shaft(0, 0, th); g.shaft(cd, 0, a2 / RAD); });
+    crankArm(c, 0, 0, th, Math.min(26, g1.rf - 4));
+    c.labels(g => {
+      g.arc(0, 0, g1.ra + 6, 200, 250, "mi"); g.text(-g1.ra + 2, g1.ra + 6, "input", "lblY", "middle");
+      g.arc(cd, 0, g2.ra + 6, 290, 340, "mo"); g.arc(cd, 0, g2.ra + 6, 110, 160, "mo");
+      g.text(cd + g2.ra * 0.7, g2.ra + 6, "output (opposite way)", "lblBl", "middle");
+      g.text(-g1.ra * 0.2, -g1.ra - 14, `${p.N1} teeth`, "lblB", "middle"); g.text(cd, -g2.ra - 8, `${p.N2} teeth`, "lblB", "middle");
+      g.callout(g1.r, 0, g1.r + 2, -g1.ra - 4 > -64 ? -50 : -50, "pitch circles touch", "middle");
+    });
+  },
+  check(th, p) {
+    // no tooth of gear 2 may sit inside gear 1 (allowing card tolerance of 0.05 mm)
+    const g1 = gearOutline(p.N1, this.m), g2 = gearOutline(p.N2, this.m), cd = this.cd(p);
+    const P1 = rot(g1.pts, th * RAD), P2 = rot(g2.pts, this.a2(th, p), cd, 0);
+    let bad = 0;
+    for (const q of P2) if (Math.hypot(q[0], q[1]) < g1.ra && inPoly(q[0], q[1], P1)) bad++;
+    for (const q of P1) if (Math.hypot(q[0] - cd, q[1]) < g2.ra && inPoly(q[0], q[1], P2)) bad++;
+    return bad;
+  },
+};
+
+/* ---------- cam timing: several cams on one shaft ---------- */
+M.timing = {
+  title: "Three cams on one shaft", fs: 1.2, view: "FRONT VIEW · shaft runs left–right  +  SIDE VIEWS of each cam below", box: [-38, -160, 236, 296], drag: null,
+  R: 22, e: 9,
+  params: [
+    { id: "n", type: "choice", label: "Cams", value: "3", options: [["2", "Two"], ["3", "Three"]] },
+    { id: "ph2", type: "range", label: "Cam 2 phase", min: 0, max: 345, step: 15, value: 180, unit: "°" },
+    { id: "ph3", type: "range", label: "Cam 3 phase", min: 0, max: 345, step: 15, value: 90, unit: "°" },
+    { id: "pre", type: "preset", label: "Try", options: [["Together", { ph2: 0, ph3: 0 }], ["Alternating", { ph2: 180, ph3: 0 }], ["0° · 90° · 180°", { ph2: 90, ph3: 180 }]] },
+  ],
+  cams(p) { const xs = p.n === "2" ? [55, 125] : [40, 90, 140]; const ph = [0, p.ph2, p.ph3]; return xs.map((x, i) => ({ x, ph: ph[i], col: [BLUE, GREEN, PURPLE][i], name: ["leg 1", "leg 2", "head"][i] })); },
+  lift(th, ph) { return this.e * (1 + Math.sin((th + ph) * RAD)); },
+  readout(th, p) {
+    const cs = this.cams(p), r = [["Crank angle θ", `${Math.round(mod360(th))}°`]];
+    for (let i = 0; i < 3; i++) r.push([`Cam ${i + 1} lift`, cs[i] ? `${fmt(this.lift(th, cs[i].ph))} mm` : "—"]);
+    return r;
+  },
+  plot: {
+    yLabel: "lift (mm)", range: () => [0, 20],
+    series: [{ name: "cam 1", color: BLUE }, { name: "cam 2", color: GREEN }, { name: "cam 3", color: PURPLE }],
+    f(th, p) { return M.timing.cams(p).map(cm => M.timing.lift(th, cm.ph)); },
+  },
+  draw(c, th, p) {
+    const { R, e } = this, cs = this.cams(p);
+    // front view box: walls at x=0 and x=180
+    c.part("box", g => {
+      g.rect(0, -48, 180, 98, "inside");
+      g.rect(-4, -52, 4, 106, "fxk"); g.rect(180, -52, 4, 106, "fxk"); g.rect(0, -52, 180, 4, "fxk");
+      let x = 0; for (const cm of cs) { g.rect(x, 50, cm.x - 3.5 - x, 4, "fxk"); x = cm.x + 3.5; } g.rect(x, 50, 180 - x, 4, "fxk");
+    }, false);
+    c.part("shaft", g => { g.rect(-24, -3, 214, 6, "dwF"); });
+    c.part("bearing", g => { g.rect(-6, -4.6, 8, 9.2, "straw"); g.rect(178, -4.6, 8, 9.2, "straw"); }, false);
+    c.part("crank", g => { const hy = 26 * Math.sin(th * RAD); g.rect(-15, Math.min(0, hy) - 3, 5, Math.abs(hy) + 6, "crk"); g.rect(-30, hy - 3, 16, 6, "crkH"); });
+    c.part("cams", g => {
+      for (const cm of cs) {
+        const cy = e * Math.sin((th + cm.ph) * RAD), top = cy + R, rod = top + 3 + 66;
+        g.rect(cm.x - 10, -4.5, 4, 9, "k"); g.rect(cm.x + 6, -4.5, 4, 9, "k");       // spacer collars
+        g.rect(cm.x - 3, cy - R, 6, 2 * R, "k2");
+        g.rect(cm.x - 11, top, 22, 3, "k"); g.strip(cm.x, top + 3, cm.x, rod, 4, "dw");
+        if (cm.name === "head") CH.head(g, cm.x, rod); else CH.foot(g, cm.x, rod);
+      }
+    });
+    c.part("guide", g => { for (const cm of cs) g.rect(cm.x - 3.5, 44, 7, 20, "straw"); }, false);
+    // side views of each cam (end-on), same moment
+    c.part("ends", g => {
+      for (const cm of cs) {
+        const ox = cm.x, oy = -98, s = 0.62, a = (th + cm.ph) * RAD;
+        g.circle(ox + e * s * Math.cos(a), oy + e * s * Math.sin(a), R * s, "k2");
+        g.line(ox, oy, ox + (e + R * 0.8) * s * Math.cos(a), oy + (e + R * 0.8) * s * Math.sin(a), "tick");
+        g.shaft(ox, oy, th + cm.ph, 2.2);
+        g.rect(ox - 10, oy + (R + e * Math.sin(a)) * s, 20, 2, "k");
+      }
+    });
+    c.labels(g => {
+      g.line(-30, -70, 195, -70, "sep");
+      for (const cm of cs) {
+        g.text(cm.x, -128, `cam ${cs.indexOf(cm) + 1} · ${cm.ph}°`, "lblS", "middle", { style: `fill:${cm.col}` });
+        g.arrow(cm.x + 16, 100, cm.x + 16, 122, "mo", true);
+        g.text(cm.x, 150, cm.name, "lblS", "middle");
+      }
+      g.text(-32, 30, "crank", "lblY", "start");
+      g.callout(cs[0].x - 8, 0, 20, -34, "spacers (glued)", "middle");
+      g.text(90, -66, "side views (looking along the shaft), same moment", "lblS", "middle");
+    });
+  },
+  check(th, p) {
+    // followers must stay below the lid and the cams must not touch the floor
+    for (const cm of this.cams(p)) { const cy = this.e * Math.sin((th + cm.ph) * RAD); if (cy + this.R + 3 > 44 || cy - this.R < -48) return 99; }
+    return 0;
+  },
+};
+
+/* ================= viewer component ================= */
+const viewers = [];
+const ICON = {
+  in: `<svg viewBox="0 0 22 12"><path d="M3 9 A7 7 0 0 1 17 6" fill="none" stroke="${Y}" stroke-width="2.2"/><path d="M14 2 L19 6 L14 9 Z" fill="${Y}"/></svg>`,
+  out: `<svg viewBox="0 0 22 12"><line x1="2" y1="6" x2="16" y2="6" stroke="${BLUE}" stroke-width="2.2"/><path d="M14 1.5 L21 6 L14 10.5 Z" fill="${BLUE}"/></svg>`,
+  fx: `<svg viewBox="0 0 22 12"><rect x="1" y="1" width="20" height="10" fill="url(#hatchK)" stroke="#6b4a24"/></svg>`,
+  pv: `<svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.6" fill="#121214" stroke="#f3f1ea" stroke-width="1.6"/><circle cx="11" cy="6" r="1.6" fill="#f3f1ea"/></svg>`,
+  gl: `<svg viewBox="0 0 22 12"><rect x="7.5" y="2.5" width="7" height="7" fill="${AMBER}" transform="rotate(45 11 6)"/></svg>`,
+};
+const LEGEND = `<div class="vlegend" aria-label="Diagram key"><span>${ICON.in}input (crank)</span><span>${ICON.out}output motion</span><span>${ICON.fx}fixed to the box</span><span>${ICON.pv}free joint: turns</span><span>${ICON.gl}glued: no turning</span></div>`;
+
+function Viewer(host, model) {
+  const st = { th: 0, play: !REDUCED, speed: 1, ghost: REDUCED, p: {} };
+  const defaults = () => { (model.params || []).forEach(q => { if (q.type !== "preset") st.p[q.id] = q.value; }); };
+  defaults();
+  host.classList.add("viewer");
+  host.innerHTML = `
+    <div class="vz"><div class="vtag">${model.view}</div>
+      <svg class="vsvg" viewBox="${model.box.join(" ")}" role="img" aria-label="${model.title}" style="--fs:${model.fs || 1}"></svg>
+      <div class="vsim">Idealized simulation: real cardboard bends, slips and rubs. Prototype with your own materials.</div></div>
+    <div class="vctl">
+      <div class="vrow"><button class="btn vplay" type="button"></button><button class="btn vreset" type="button">↺ Reset</button></div>
+      <label class="vfield"><span>Crank angle <output class="vang"></output></span><input class="vangle" type="range" min="0" max="360" step="1" aria-label="Crank angle in degrees"></label>
+      <label class="vfield"><span>Speed <output class="vspd"></output></span><input class="vspeed" type="range" min="0.25" max="3" step="0.25" aria-label="Animation speed"></label>
+      <div class="vparams"></div>
+      <label class="vchk"><input type="checkbox" class="vghost"> Show 4 positions (0°, 90°, 180°, 270°)</label>
+      <dl class="vread"></dl>
+      ${model.plot ? `<svg class="vplot" viewBox="0 0 340 186" role="img" aria-label="${model.plot.yLabel} against crank angle"></svg>` : ""}
+    </div>${LEGEND}`;
+  const q = s => host.querySelector(s);
+  const svg = q(".vsvg"), plot = q(".vplot"), bPlay = q(".vplay"), ang = q(".vangle"), spd = q(".vspeed"), ghost = q(".vghost");
+  const ctrls = {};
+  for (const par of model.params || []) {
+    const wrap = document.createElement("div"); wrap.className = "vfield";
+    if (par.type === "range") {
+      wrap.innerHTML = `<label><span>${par.label} <output></output></span><input type="range" min="${par.min}" max="${par.max}" step="${par.step}"></label>`;
+      const inp = wrap.querySelector("input"), out = wrap.querySelector("output");
+      inp.addEventListener("input", () => { st.p[par.id] = +inp.value; changed(); });
+      ctrls[par.id] = { sync() { inp.value = st.p[par.id]; out.textContent = st.p[par.id] + (par.unit ? " " + par.unit : ""); } };
+    } else {
+      wrap.innerHTML = `<span class="vlab">${par.label}</span><div class="seg" role="group" aria-label="${par.label}"></div>`;
+      const seg = wrap.querySelector(".seg");
+      const btns = par.options.map(([v, lab]) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.textContent = par.type === "preset" ? v : lab;
+        b.addEventListener("click", () => { if (par.type === "preset") Object.assign(st.p, lab); else st.p[par.id] = v; changed(); });
+        seg.appendChild(b); return [v, b];
+      });
+      if (par.type !== "preset") ctrls[par.id] = { sync() { btns.forEach(([v, b]) => { b.classList.toggle("on", v === st.p[par.id]); b.setAttribute("aria-pressed", v === st.p[par.id]); }); } };
+    }
+    q(".vparams").appendChild(wrap);
+  }
+  function changed() { if (model.fix) model.fix(st.p); syncUI(); render(); }
+  function syncUI() {
+    bPlay.textContent = st.play ? "❚❚ Pause" : "▶ Play"; bPlay.classList.toggle("on", st.play); bPlay.setAttribute("aria-pressed", st.play);
+    ang.value = Math.round(mod360(st.th)); q(".vang").textContent = Math.round(mod360(st.th)) + "°";
+    spd.value = st.speed; q(".vspd").textContent = st.speed + "×";
+    ghost.checked = st.ghost;
+    for (const k in ctrls) ctrls[k].sync();
+  }
+  function render() {
+    svg.textContent = "";
+    const pen = new Pen(svg);
+    if (st.ghost) { const gp = pen.group("ghost"); for (const a of [0, 90, 180, 270]) model.draw(Ctx(gp.group(), { ghost: true }), a, st.p); }
+    model.draw(Ctx(pen.group()), st.th, st.p);
+    const rows = model.readout(st.th, st.p);
+    q(".vread").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+    if (plot) drawPlot(plot, model.plot, st.th, st.p);
+    ang.value = Math.round(mod360(st.th)); q(".vang").textContent = Math.round(mod360(st.th)) + "°";
+    svg.setAttribute("aria-label", `${model.title}, crank at ${Math.round(mod360(st.th))} degrees. ` + rows.slice(1).map(r => r.join(" ")).join(", "));
+  }
+  bPlay.addEventListener("click", () => { st.play = !st.play; syncUI(); });
+  q(".vreset").addEventListener("click", () => { st.th = 0; st.speed = 1; defaults(); changed(); });
+  ang.addEventListener("input", () => { st.th = +ang.value; st.play = false; syncUI(); render(); });
+  spd.addEventListener("input", () => { st.speed = +spd.value; syncUI(); });
+  ghost.addEventListener("change", () => { st.ghost = ghost.checked; render(); });
+  // drag the crank directly
+  if (model.drag) {
+    let drag = false;
+    const toAng = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const m = pt.matrixTransform(svg.getScreenCTM().inverse()); return mod360(Math.atan2(-m.y - model.drag[1], m.x - model.drag[0]) / RAD); };
+    svg.addEventListener("pointerdown", ev => { drag = true; svg.setPointerCapture(ev.pointerId); st.play = false; st.th = toAng(ev); syncUI(); render(); });
+    svg.addEventListener("pointermove", ev => { if (drag) { st.th = toAng(ev); render(); } });
+    svg.addEventListener("pointerup", () => { drag = false; });
+    svg.classList.add("draggable");
+  }
+  const chapter = host.closest("section.chapter")?.id;
+  const v = { host, model, st, chapter, render, tick(dt) { if (st.play) { st.th = mod360(st.th + dt * 60 * st.speed); render(); } }, pause() { st.play = false; syncUI(); } };
+  viewers.push(v);
+  syncUI(); render();
+  return v;
+}
+
+function drawPlot(svg, pl, th, p) {
+  svg.textContent = "";
+  const W = 340, H = 186, L = 50, R = 12, T = 26, B = 36, [y0, y1] = pl.range(p);
+  const X = t => L + t / 360 * (W - L - R), Yv = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const g = (tag, a) => svgEl(tag, a, svg);
+  g("rect", { x: L, y: T, width: W - L - R, height: H - T - B, class: "plBg" });
+  for (const t of [0, 90, 180, 270, 360]) { g("line", { x1: X(t), y1: T, x2: X(t), y2: H - B, class: "plGrid" }); const tx = g("text", { x: X(t), y: H - B + 15, class: "plT", "text-anchor": "middle" }); tx.textContent = t + "°"; }
+  for (const v of [y0, (y0 + y1) / 2, y1]) { g("line", { x1: L, y1: Yv(v), x2: W - R, y2: Yv(v), class: "plGrid" }); const tx = g("text", { x: L - 6, y: Yv(v) + 4, class: "plT", "text-anchor": "end" }); tx.textContent = fmt(v, 0); }
+  const xl = g("text", { x: (L + W - R) / 2, y: H - 4, class: "plT", "text-anchor": "middle" }); xl.textContent = "crank angle θ";
+  const yl = g("text", { x: 13, y: (T + H - B) / 2, class: "plT", "text-anchor": "middle", transform: `rotate(-90 13 ${(T + H - B) / 2})` }); yl.textContent = pl.yLabel;
+  const vals = []; for (let t = 0; t <= 360; t += 3) vals.push([t, pl.f(t, p)]);
+  const n = vals[0][1].length;
+  for (let s = 0; s < n; s++) {
+    const se = pl.series[s];
+    g("polyline", { points: vals.map(([t, v]) => `${r2(X(t))},${r2(Yv(v[s]))}`).join(" "), fill: "none", stroke: se.color, "stroke-width": se.dash ? 1.5 : 2.4, "stroke-dasharray": se.dash ? "4 4" : null });
+  }
+  const tt = mod360(th), now = pl.f(tt, p);
+  g("line", { x1: X(tt), y1: T, x2: X(tt), y2: H - B, stroke: Y, "stroke-width": 1.5 });
+  for (let s = 0; s < n; s++) if (!pl.series[s].dash) g("circle", { cx: X(tt), cy: Yv(now[s]), r: 4, fill: pl.series[s].color, stroke: "#121214", "stroke-width": 1.5 });
+  let lx = L + 4;
+  for (let s = 0; s < n; s++) { const se = pl.series[s]; g("rect", { x: lx, y: 8, width: 12, height: 4, fill: se.color }); const tx = g("text", { x: lx + 16, y: 14, class: "plT" }); tx.textContent = se.name; lx += 26 + se.name.length * 6.8; }
+}
+
+/* ================= build-step figures (static, drawn from the same model) ================= */
+function stepFigures() {
+  document.querySelectorAll("ol.steps[data-mech]").forEach(ol => {
+    const model = M[ol.dataset.mech], p = {};
+    (model.params || []).forEach(q => { if (q.type !== "preset") p[q.id] = q.value; });
+    const th = +(ol.dataset.angle || 60);
+    ol.querySelectorAll("li[data-parts]").forEach(li => {
+      const fig = document.createElement("div"); fig.className = "stepfig";
+      const svg = svgEl("svg", { viewBox: model.box.join(" "), role: "img", "aria-label": "Build step illustration" }, fig);
+      model.draw(Ctx(new Pen(svg), { parts: li.dataset.parts.split(","), hl: li.dataset.hl, nolabels: true }), th, p);
+      li.prepend(fig);
+    });
+  });
+}
+
+/* ================= exploded front views (static) ================= */
+// joint badges: free (turns), glued, slide, fixed
+function badge(g, x, y, type) {
+  if (type === "free") g.pivot(x, y, 2.6);
+  else if (type === "glued") g.glue(x, y, 3.6);
+  else if (type === "slide") g.arrow(x, y - 4, x, y + 4, "mo", true);
+}
+const F = {   // front-view part shapes (shaft runs left–right at y = 0)
+  wall(g, x, h = 70, cy = 0) { g.rect(x - 2, cy - h / 2, 4, h, "fxk"); },
+  straw(g, x, w = 10) { g.rect(x - w / 2, -4.6, w, 9.2, "straw"); },
+  collar(g, x) { g.rect(x - 1.5, -9, 3, 18, "k"); },
+  disk(g, x, R, w = 6, cls = "k2", cy = 0) { g.rect(x - w / 2, cy - R, w, 2 * R, cls); },
+  dowel(g, x0, x1, y = 0) { g.rect(x0, y - 3, x1 - x0, 6, "dwF"); },
+  crank(g, x, r = 32) { g.rect(x - 2, -4, 4, r + 8, "crk"); g.rect(x - 16, r - 3, 14, 6, "crkH"); },
+  lead(g, x0, x1, y = 0) { g.line(x0, y, x1, y, "explode"); },
+};
+const DIAGRAMS = {
+  base(pen) {
+    const g = pen;
+    F.dowel(g, -10, 190, -40);
+    g.text(90, -52, "6 mm dowel shaft, about 200 mm long: slides in from the crank side", "lblS", "middle");
+    F.crank(g, 0); F.collar(g, 30); F.wall(g, 45); F.straw(g, 45); F.collar(g, 60); F.collar(g, 150); F.wall(g, 165); F.straw(g, 165); F.collar(g, 180);
+    F.lead(g, -16, 196);
+    g.arrow(90, -34, 90, -10, "mm");
+    const L = [[0, "crank + handle", "glued"], [30, "collar", "glued"], [45, "wall + bearing", "free"], [60, "collar", "glued"], [150, "collar", "glued"], [165, "wall + bearing", "free"], [180, "collar", "glued"]];
+    L.forEach(([x, s, j], i) => { badge(g, x, 46 + (i % 2) * 14, j); g.text(x, 52 + (i % 2) * 14, s, "lblS", "middle"); g.line(x, 40 + (i % 2) * 14, x, 10, "lead"); });
+  },
+  cam(pen) {
+    const g = pen;
+    F.dowel(g, -10, 190);
+    F.crank(g, 0); F.wall(g, 30); F.straw(g, 30); F.collar(g, 70); F.disk(g, 90, 22, 9); F.collar(g, 110); F.wall(g, 160); F.straw(g, 160);
+    g.rect(78, 30, 24, 3, "k"); g.rect(88, 33, 4, 50, "dw"); g.rect(86, 52, 8, 18, "straw"); g.rect(40, 58, 110, 4, "fxk");
+    g.arrow(110, 40, 110, 56, "mo", true);
+    const L = [[0, "crank", "glued"], [30, "straw bearing", "free"], [70, "collar", "glued"], [90, "cam: 3 disks glued", "glued"], [110, "collar", "glued"], [160, "straw bearing", "free"]];
+    L.forEach(([x, s, j], i) => { badge(g, x, -38 - (i % 2) * 14, j); g.text(x, -48 - (i % 2) * 14, s, "lblS", "middle"); g.line(x, -32 - (i % 2) * 14, x, -24, "lead"); });
+    g.callout(94, 61, 125, 82, "guide straw, glued into the lid"); g.callout(92, 40, 125, 30, "follower slides up and down");
+  },
+  slider(pen) {
+    const g = pen;
+    F.dowel(g, -10, 190); F.crank(g, 0); F.wall(g, 30); F.straw(g, 30); F.collar(g, 70);
+    g.rect(84, -24, 6, 48, "k2"); g.rect(92, 4, 5, 60, "k"); g.circle(94.5, 10, 2.4, "pv"); g.circle(94.5, 58, 2.4, "pv");
+    g.rect(93, 60, 4, 50, "dw"); g.rect(91, 88, 8, 18, "straw"); g.rect(40, 94, 110, 4, "fxk");
+    F.collar(g, 105); F.wall(g, 160); F.straw(g, 160);
+    const L = [[0, "crank", "glued"], [30, "straw bearing", "free"], [70, "collar", "glued"], [87, "crank disk", "glued"], [105, "collar", "glued"], [160, "straw bearing", "free"]];
+    L.forEach(([x, s, j], i) => { badge(g, x, -40 - (i % 2) * 14, j); g.text(x, -50 - (i % 2) * 14, s, "lblS", "middle"); g.line(x, -34 - (i % 2) * 14, x, -26, "lead"); });
+    g.callout(97, 10, 128, 22, "crank pin: brad, free"); g.callout(97, 58, 128, 64, "rod-to-slider joint: free"); g.callout(99, 100, 128, 108, "slider in straw guide");
+  },
+  lever(pen) {
+    // front view of the pivot: two posts, the lever seen edge-on between them, the skewer pulled out
+    const g = pen;
+    g.rect(0, -34, 150, 4, "fxk"); g.text(75, -42, "lid (fixed)", "lblS", "middle");
+    for (const x of [36, 100]) { g.rect(x, -30, 8, 40, "fxk"); g.circle(x + 4, 0, 2.2, "cutHole"); }
+    g.rect(68, -14, 8, 38, "k"); g.circle(72, 0, 2.2, "cutHole");
+    F.lead(g, 14, 128);
+    g.rect(128, -1.8, 34, 3.6, "dw"); g.arrow(126, 6, 112, 6, "mm");
+    g.callout(40, 8, 14, 30, "post (glued)", "start"); g.callout(104, 8, 106, 30, "post (glued)", "start");
+    g.callout(72, 24, 80, 40, "lever, edge-on (2 layers)", "start");
+    g.callout(150, 1.8, 146, 20, "skewer pivot", "middle");
+    badge(g, 72, -20, "free");
+  },
+  pulley(pen) {
+    const g = pen;
+    // exploded pulley stack: flange, core, core, flange along the shaft
+    F.dowel(g, -10, 120);
+    [[20, 26, "flange", "k"], [42, 18, "core", "k2"], [56, 18, "core", "k2"], [78, 26, "flange", "k"]].forEach(([x, R, s, cls], i) => { F.disk(g, x, R, 5, cls); g.text(x, -R - 8 - (i % 2) * 7, s, "lblS", "middle"); });
+    F.lead(g, -14, 124);
+    g.arrow(6, 34, 26, 34, "mm"); g.arrow(98, 34, 82, 34, "mm"); g.text(49, 38, "push together and glue", "lblS", "middle");
+    g.rect(150, -26, 5, 52, "k"); g.rect(155, -18, 9, 36, "k2"); g.rect(164, -26, 5, 52, "k"); g.rect(146, -3, 28, 6, "dwF");
+    g.rect(155, 18, 9, 4, "belt");
+    g.text(159, -34, "assembled (cut through)", "lblS", "middle"); g.callout(162, 20, 184, 34, "belt in the groove", "end");
+  },
+  gears(pen) {
+    // front view: input shaft below, output shaft above, gears lined up in one plane
+    const g = pen;
+    F.wall(g, 10, 150, 36); F.wall(g, 140, 150, 36);
+    F.dowel(g, -12, 150, 0); F.dowel(g, -12, 150, 72);
+    g.rect(-6, -4, 4, 30, "crk"); g.rect(-20, 23, 14, 6, "crkH");
+    g.rect(60, -28, 9, 56, "k2"); g.rect(60, 20, 9, 104, "k");
+    F.collar(g, 54); F.collar(g, 75); g.rect(52.5, 63, 3, 18, "k"); g.rect(73.5, 63, 3, 18, "k");
+    F.straw(g, 10); F.straw(g, 140); g.rect(5, 67.4, 10, 9.2, "straw"); g.rect(135, 67.4, 10, 9.2, "straw");
+    g.dimV(100, 0, 72, "72 mm + ≈1", 1);
+    g.callout(64, -20, 30, -52, "12-tooth input gear (glued)", "end");
+    g.callout(64, 118, 30, 124, "24-tooth output gear (glued)", "end");
+    g.callout(140, -4, 150, -52, "straw bearings: shafts turn", "start");
+    g.text(64, -64, "both gears in the same plane: line them up before gluing", "lblS", "middle");
+  },
+  timing(pen) {
+    const g = pen;
+    F.dowel(g, -10, 190); F.crank(g, 0); F.wall(g, 18); F.straw(g, 18); F.wall(g, 172); F.straw(g, 172);
+    [[45, 0], [90, 180], [135, 90]].forEach(([x, ph], i) => {
+      F.collar(g, x - 10); F.disk(g, x, 22, 7, "k2", 9 * Math.cos(ph * RAD)); F.collar(g, x + 10);
+      g.text(x, -40, `cam ${i + 1}: ${ph}°`, "lblS", "middle");
+    });
+    g.text(90, 42, "turn each cam to its phase first, then glue it and its two collars", "lblS", "middle");
+  },
+};
+function diagrams() {
+  document.querySelectorAll("[data-diagram]").forEach(el => {
+    const [x, y, w, h] = el.dataset.box.split(" ").map(Number);
+    const svg = svgEl("svg", { viewBox: `${x} ${y} ${w} ${h}`, role: "img", "aria-label": el.dataset.label || "Assembly diagram", style: `--fs:${el.dataset.fs || 1}` }, el);
+    DIAGRAMS[el.dataset.diagram](new Pen(svg));
+  });
+}
+
+/* ================= cutout templates (actual size when printed) ================= */
+function cutouts() {
+  document.querySelectorAll("[data-cutouts]").forEach(el => {
+    const pieces = JSON.parse(el.dataset.cutouts), gap = 16, maxW = 178;
+    let x = 0, y = 0, rowH = 0; const placed = [];
+    for (const pc of pieces) {
+      const bw = pc.t === "disk" ? pc.d : pc.t === "gear" ? pc.m * pc.N + 2 * pc.m : pc.w, bh = pc.t === "rect" ? pc.h : bw;
+      if (x + bw > maxW && x > 0) { x = 0; y += rowH + 34; rowH = 0; }
+      placed.push({ pc, x, y, bw, bh }); x += bw + gap; rowH = Math.max(rowH, bh);
+    }
+    const H = y + rowH + 30;
+    const svg = svgEl("svg", { viewBox: `-4 -8 ${maxW + 8} ${H + 22}`, role: "img", "aria-label": "Cutout shapes with dimensions in millimetres", "data-mm": maxW + 8 }, el);
+    const g = new Pen(svg), top = 0;
+    for (const { pc, x, y: py, bw, bh } of placed) {
+      const Y0 = -(py + bh);           // pen uses y up: place rows downward
+      if (pc.t === "disk") {
+        const cx = x + pc.d / 2, cy = Y0 + pc.d / 2;
+        g.circle(cx, cy, pc.d / 2, "cut");
+        for (const hl of pc.holes || (pc.hole ? [pc.hole] : [])) {
+          g.circle(cx + (hl.off || 0), cy, hl.d / 2, "cutHole");
+          if (hl.off) { g.line(cx, cy, cx + hl.off, cy, "dim"); g.circle(cx, cy, 0.8, "leadDot"); g.text(cx + hl.off / 2, cy - hl.d / 2 - 5, `${hl.off} off-center`, "dimT", "middle"); }
+        }
+        if (pc.core) g.circle(cx, cy, pc.core / 2, "cutInner");
+        g.dimH(x, x + pc.d, Y0 - 5, `⌀ ${pc.d}`);
+      } else if (pc.t === "rect") {
+        g.rect(x, Y0, pc.w, pc.h, "cut", Math.min(pc.round || 0, pc.w / 2));
+        (pc.holes || []).forEach(hh => g.circle(x + hh[0], Y0 + pc.h - hh[1], hh[2] / 2, "cutHole"));
+        if (pc.holes && pc.holes.length >= 2 && pc.span) g.dimV(x + pc.w + 3, Y0 + pc.h - pc.holes[0][1], Y0 + pc.h - pc.holes[1][1], `${pc.span}`);
+        g.dimH(x, x + pc.w, Y0 - 5, `${pc.w}`);
+        if (!pc.span) g.dimV(x + pc.w + 3, Y0, Y0 + pc.h, `${pc.h}`);
+      } else if (pc.t === "gear") {
+        const G = gearOutline(pc.N, pc.m), cx = x + bw / 2, cy = Y0 + bw / 2;
+        g.poly(G.pts.map(q => [q[0] + cx, q[1] + cy]), "cut"); g.circle(cx, cy, G.r, "pitch"); g.circle(cx, cy, 3, "cutHole");
+        g.dimH(x, x + bw, Y0 - 5, `⌀ ${fmt(bw, 0)} tips · ${pc.N} teeth`);
+      }
+      g.text(x, Y0 - 17, pc.name + (pc.qty > 1 ? `  × ${pc.qty}` : ""), "cutT");
+      if (pc.note) g.text(x, Y0 - 22.5, pc.note, "cutN");
+    }
+    g.rect(0, -(H + 8), 50, 3, "scaleBar"); g.text(54, -(H + 8), "50 mm check bar: print at 100% scale", "cutN");
+    void top;
+  });
+}
+
+/* ================= planner (design challenge) ================= */
+function planner() {
+  const form = $("plan"); if (!form) return;
+  const KEY = "aai101-automata-plan";
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
+  form.querySelectorAll("[name]").forEach(f => {
+    if (f.type === "checkbox") f.checked = !!saved[f.name + ":" + f.value]; else if (saved[f.name] != null) f.value = saved[f.name];
+    f.addEventListener("input", () => {
+      const o = {}; form.querySelectorAll("[name]").forEach(x => { if (x.type === "checkbox") o[x.name + ":" + x.value] = x.checked; else o[x.name] = x.value; });
+      try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
+    });
+  });
+  $("planPrint")?.addEventListener("click", () => printChapter());
+  $("planClear")?.addEventListener("click", () => { form.reset(); try { localStorage.removeItem(KEY); } catch {} });
+}
+
+/* ================= chapters, table of contents, navigation ================= */
+const chapters = [...document.querySelectorAll("section.chapter")];
+let current = null;
+function addChapterNav() {
+  chapters.forEach((ch, i) => {
+    const nav = document.createElement("nav"); nav.className = "chapnav"; nav.setAttribute("aria-label", "Chapter navigation");
+    const prev = chapters[i - 1], next = chapters[i + 1];
+    nav.innerHTML = `${prev ? `<a class="pn prev" href="#${prev.id}"><span>← Previous</span>${prev.dataset.title}</a>` : "<span></span>"}
+      <button class="btn sm printOne" type="button">⎙ Print this chapter</button>
+      ${next ? `<a class="pn next" href="#${next.id}"><span>Next →</span>${next.dataset.title}</a>` : "<span></span>"}`;
+    ch.appendChild(nav);
+    nav.querySelector(".printOne").addEventListener("click", printChapter);
+  });
+}
+function show(hash) {
+  let id = hash.replace(/^#/, ""), target = null;
+  let ch = chapters.find(c => c.id === id);
+  if (!ch && id) { target = document.getElementById(id); ch = target?.closest("section.chapter"); }
+  ch = ch || chapters[0];
+  const changed = current !== ch;
+  chapters.forEach(c => { c.hidden = c !== ch; });
+  document.querySelectorAll("#toc a").forEach(a => { const on = a.getAttribute("href") === "#" + ch.id; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  current = ch;
+  // step figures can only be measured once their chapter is visible: fit each one to its drawing
+  // (one shared frame per step list, so the zoom stays the same from step to step)
+  ch.querySelectorAll("ol.steps:not([data-fit])").forEach(ol => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const svgs = [...ol.querySelectorAll(".stepfig svg")];
+    for (const svg of svgs) { const b = svg.getBBox(); if (!b.width) continue; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+    if (x1 < x0) return;
+    const pad = 6, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad, W = Math.max(w, h * 4 / 3), H = Math.max(h, w * 3 / 4);
+    const vb = `${r2((x0 + x1) / 2 - W / 2)} ${r2((y0 + y1) / 2 - H / 2)} ${r2(W)} ${r2(H)}`;
+    svgs.forEach(svg => svg.setAttribute("viewBox", vb));
+    ol.dataset.fit = "1";
+  });
+  document.title = `AAI101 · Cardboard Automata · ${ch.dataset.title}`;
+  document.body.classList.remove("menu-open"); $("menuBtn")?.setAttribute("aria-expanded", "false");
+  if (target) target.scrollIntoView(); else if (changed) { window.scrollTo(0, 0); ch.querySelector("h1, h2")?.focus({ preventScroll: true }); }
+}
+function printChapter() {
+  document.body.classList.add("print-one");
+  window.print();
+  setTimeout(() => document.body.classList.remove("print-one"), 500);
+}
+addEventListener("beforeprint", () => { document.querySelectorAll("[data-cutouts] svg").forEach(s => { s.style.width = s.dataset.mm + "mm"; }); });
+addEventListener("afterprint", () => { document.querySelectorAll("[data-cutouts] svg").forEach(s => { s.style.width = ""; }); document.body.classList.remove("print-one"); });
+
+/* ================= start ================= */
+document.querySelectorAll("[data-mech]:not(ol)").forEach(el => Viewer(el, M[el.dataset.mech]));
+stepFigures(); diagrams(); cutouts(); planner(); addChapterNav();
+$("menuBtn")?.addEventListener("click", () => { const open = document.body.classList.toggle("menu-open"); $("menuBtn").setAttribute("aria-expanded", open); });
+addEventListener("hashchange", () => show(location.hash));
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-open")) { document.body.classList.remove("menu-open"); $("menuBtn").setAttribute("aria-expanded", "false"); $("menuBtn").focus(); } });
+show(location.hash);
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!document.hidden) for (const v of viewers) if (v.chapter === current?.id) v.tick(dt);
+  requestAnimationFrame(loop);
+}
+document.addEventListener("visibilitychange", () => { last = performance.now(); });
+requestAnimationFrame(loop);
+
+// for automated checks: run every mechanism through 360° at its parameter extremes
+window.AutomataCheck = () => {
+  const report = {};
+  for (const [name, m] of Object.entries(M)) {
+    const sets = [{}];
+    (m.params || []).forEach(q => {
+      const vals = q.type === "range" ? [q.min, q.value, q.max] : q.type === "choice" ? q.options.map(o => o[0]) : [null];
+      const next = []; for (const s of sets) for (const v of vals) next.push(v === null ? s : { ...s, [q.id]: v }); sets.length = 0; sets.push(...next);
+    });
+    let worst = 0, at = null;
+    for (const s0 of sets) {
+      const p = { ...s0 }; if (m.fix) m.fix(p);
+      for (let t = 0; t < 360; t += 1) { const e = m.check(t, p); if (!(e <= worst)) { worst = e; at = { ...p, th: t }; } }
+    }
+    report[name] = { cases: sets.length, worst: +worst.toFixed(4), at };
+  }
+  return report;
+};
+window.AutomataModels = M;
+})();
