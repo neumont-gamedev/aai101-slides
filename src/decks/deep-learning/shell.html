@@ -786,16 +786,16 @@
         <h2 class="rise" style="--i:0"><span class="n">TEXT TO IMAGE</span>From prompt to <span class="y">picture</span></h2>
         <p class="rise" style="--i:1">The model starts from static. At every denoising step, the <b class="y">text prompt</b> steers it toward something that matches the words.</p>
         <p class="rise" style="--i:2">Tools like <b>Stable Diffusion</b> work this way.</p>
-        <div class="tabs rise" style="--i:3" id="pmTabs"><button data-k="llama">llama</button><button data-k="cow">cow</button><button data-k="student">student</button></div>
+        <div class="tabs rise" style="--i:3" id="pmTabs"><button data-k="llama">llama</button><button data-k="cow">cow</button><button data-k="s1">student 1</button><button data-k="s2">student 2</button></div>
         <div class="row rise" style="--i:4"><button class="btn on" id="pmGo" style="min-width:180px">Generate ▶</button><span class="mono" id="pmStep" style="font-size:18px;color:var(--mute)"></span></div>
       </div>
       <div class="stack rise" style="--i:2;gap:14px">
         <div class="prompt" id="pmText" style="height:64px;white-space:nowrap;overflow:hidden"></div>
         <div class="pmImg" id="pmImg">
           <div class="wait" id="pmWait">press Generate</div>
+          <div class="cap" id="pmNote" style="opacity:0;transition:opacity .3s">illustration: noise added to a real photo, removed step by step</div>
           <img data-k="llama" src="{{IMG:llama0.jpg}}" alt="Pure noise"><img data-k="llama" src="{{IMG:llama1.jpg}}" alt="Noise with a faint llama shape"><img data-k="llama" src="{{IMG:llama2.jpg}}" alt="A noisy llama in a field"><img data-k="llama" src="{{IMG:llama3.jpg}}" alt="A llama standing in a green field">
           <img data-k="cow" src="{{IMG:cow0.jpg}}" alt="Pure noise"><img data-k="cow" src="{{IMG:cow1.jpg}}" alt="A very noisy cow in a field"><img data-k="cow" src="{{IMG:cow2.jpg}}" alt="A noisy cow in a field"><img data-k="cow" src="{{IMG:cow3.jpg}}" alt="A slightly noisy cow"><img data-k="cow" src="{{IMG:cow4.jpg}}" alt="A brown and white cow in a field under a blue sky">
-          <img data-k="student" src="{{IMG:student0.jpg}}" alt="Pure noise"><img data-k="student" src="{{IMG:student1.jpg}}" alt="Noise with a dark blur"><img data-k="student" src="{{IMG:student2.jpg}}" alt="A blurry figure of a person"><img data-k="student" src="{{IMG:student3.jpg}}" alt="A clear portrait of a young man with glasses"><img data-k="student" src="{{IMG:student4.jpg}}" alt="A portrait of a smiling young man with glasses">
         </div>
       </div>
     </div>

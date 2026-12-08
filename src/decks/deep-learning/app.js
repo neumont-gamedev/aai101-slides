@@ -617,19 +617,27 @@ $("rcChips").innerHTML=["deep learning","hidden layers","token · subword","toke
 
 /* ---------- prompt → picture: step through denoising frames ---------- */
 (() => {
-  const P={llama:"Create an image of a llama in a field.",cow:"Create an image of a brown cow in a field.",student:"Create an image of a student."}, keys=Object.keys(P);
+  const P={llama:"Create an image of a llama in a field.",cow:"Create an image of a brown cow in a field.",s1:"Create an image of a student.",s2:"Create an image of a student."}, keys=Object.keys(P);
+  // student frames: the real photo mixed with seeded noise, from pure static to clear
+  function stuFrames(k,src){ const box=$("pmImg"), mk=()=>{ const w=src.naturalWidth, h=src.naturalHeight, o=document.createElement("canvas"); o.width=w; o.height=h; const ox=o.getContext("2d"); ox.drawImage(src,0,0);
+      const base=ox.getImageData(0,0,w,h).data, r=srand(k==="s1"?21:22), nz=new Float32Array(w*h*3); for(let i=0;i<nz.length;i++) nz[i]=gauss(r);
+      [0,.08,.3,.65,1].forEach(ab=>{ const a=Math.sqrt(ab), b=Math.sqrt(1-ab), id=ox.createImageData(w,h), d=id.data;
+        for(let p=0,q=0;p<w*h;p++){ for(let c=0;c<3;c++,q++) d[p*4+c]=clamp(((base[p*4+c]/127.5-1)*a+nz[q]*b*.8+1)*127.5,0,255); d[p*4+3]=255; }
+        ox.putImageData(id,0,0); const im=document.createElement("img"); im.dataset.k=k; im.alt=ab===1?"A student portrait":"A noisy frame"; im.src=o.toDataURL("image/jpeg",.85); box.appendChild(im); }); imgs.push(...box.querySelectorAll(`img[data-k="${k}"]`)); };
+    if(src.complete&&src.naturalWidth) mk(); else src.addEventListener("load",mk,{once:true}); }
   const imgs=[...$("pmImg").querySelectorAll("img")];
+  stuFrames("s1",$("cnS1")); stuFrames("s2",$("cnS2"));
   let key="llama", fi=-1, play=false, acc=0, typed=0;
   const fr=()=>imgs.filter(i=>i.dataset.k===key);
   function draw(){ const f=fr(); imgs.forEach(i=>i.classList.remove("on")); if(fi>=0) f[fi].classList.add("on");
-    $("pmWait").style.opacity=fi<0?1:0;
+    $("pmWait").style.opacity=fi<0?1:0; $("pmNote").style.opacity=(key==="s1"||key==="s2")&&fi>=0?1:0;
     $("pmStep").textContent=fi<0?"":fi===0?"start: random static":fi<f.length-1?`denoising step ${fi} of ${f.length-1}`:"done ✓";
     $("pmGo").textContent=play?"Generating…":fi>=f.length-1?"Again ▶":"Generate ▶"; }
   const setTab=tabs($("pmTabs"),k=>pick(k));
   function pick(k){ key=k; setTab(k); fi=-1; play=false; typed=0; draw(); }
   const go=()=>{ fi=0; play=true; acc=0; draw(); };
   $("pmGo").onclick=go;
-  A.prompt={ enter(dir){ pick(dir<0?"student":"llama"); if(dir<0){ typed=99; fi=fr().length-1; draw(); } },
+  A.prompt={ enter(dir){ pick(dir<0?"s2":"llama"); if(dir<0){ typed=99; fi=fr().length-1; draw(); } },
     step(){ const n=fr().length; if(fi<0){ typed=99; go(); return true; } if(fi<n-1){ fi=n-1; play=false; draw(); return true; }
       const i=keys.indexOf(key); if(i<keys.length-1){ pick(keys[i+1]); return true; } return false; },
     back(){ if(fi>=0){ fi=-1; play=false; draw(); return true; } const i=keys.indexOf(key); if(i>0){ pick(keys[i-1]); typed=99; fi=fr().length-1; draw(); return true; } return false; },
