@@ -338,6 +338,14 @@
   .lyr span.done{border-color:rgba(95,214,138,.5);color:var(--green)}
   .shTarget{display:flex;gap:20px;align-items:center}
   .shTarget canvas{width:120px;height:120px;border-radius:12px;background:#0d0d0f;border:2px solid var(--y);flex:none}
+  /* architecture dividers */
+  .divS{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px;border-left:6px solid var(--c);padding-left:54px}
+  .divS .k{font-size:17px;color:var(--c)}
+  .divS .ab{font-size:168px;font-weight:700;letter-spacing:-.04em;line-height:.9;color:var(--c)}
+  .divS .full{font-size:46px;font-weight:500;color:var(--ink)}
+  .divS .ds{font-size:32px;line-height:1.4;color:#d6d3cb;max-width:1150px}
+  .divS .bf{font-family:var(--mono);font-size:20px;color:var(--mute)}
+  .divS .bf b{color:var(--c);font-weight:600}
   /* prompt → picture */
   .pmImg{position:relative;height:560px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
   .pmImg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
@@ -483,6 +491,17 @@
     </div>
   </section>
 
+  <!-- divider: RNN -->
+  <section class="slide" data-id="d-rnn" style="--c:#ffc20e">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 1 OF 6</div>
+      <div class="ab rise" style="--i:1">RNN</div>
+      <div class="full rise" style="--i:2">Recurrent Neural Network</div>
+      <div class="ds rise" style="--i:3">Reads a sequence <b>one step at a time</b>, carrying a memory of what came before.</div>
+      <div class="bf rise" style="--i:4">best for: <b>text, speech, anything that comes in order</b></div>
+    </div>
+  </section>
+
   <!-- rnn -->
   <section class="slide" data-id="rnn">
     <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:44px">
@@ -525,6 +544,17 @@
         <div class="mmLayer" id="mmS"></div>
         <div class="mmLayer" id="mmQ" style="opacity:0"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- divider: LSTM -->
+  <section class="slide" data-id="d-lstm" style="--c:#3ed6c5">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 2 OF 6</div>
+      <div class="ab rise" style="--i:1">LSTM</div>
+      <div class="full rise" style="--i:2">Long Short-Term Memory</div>
+      <div class="ds rise" style="--i:3">An RNN with <b>gates</b> that choose what to remember, what to forget and what to use.</div>
+      <div class="bf rise" style="--i:4">best for: <b>longer sequences, where early details matter later</b></div>
     </div>
   </section>
 
@@ -603,6 +633,17 @@
     </div>
   </section>
 
+  <!-- divider: Transformer -->
+  <section class="slide" data-id="d-transformer" style="--c:#5fd68a">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 3 OF 6</div>
+      <div class="ab rise" style="--i:1">Transformer</div>
+      
+      <div class="ds rise" style="--i:3">Reads <b>every word at once</b> and uses attention to see how the words relate.</div>
+      <div class="bf rise" style="--i:4">best for: <b>language: ChatGPT, Claude, translation</b></div>
+    </div>
+  </section>
+
   <!-- rnn vs transformer race -->
   <section class="slide" data-id="race">
     <div class="row" style="justify-content:space-between;align-items:flex-end">
@@ -624,6 +665,17 @@
     <div class="itBox rise" style="--i:3;margin-top:20px"><svg id="itSvg"></svg><div class="itWords" id="itWords"></div></div>
     <div class="row rise" style="--i:4;margin-top:18px;gap:16px;flex-wrap:nowrap"><span style="font-size:24px;width:380px;flex:none" id="itAsk"></span><div class="row" id="itCh"></div></div>
     <div class="msg card pad rise" style="--i:4;margin-top:14px;height:74px" id="itWhy"></div>
+  </section>
+
+  <!-- divider: CNN -->
+  <section class="slide" data-id="d-cnn" style="--c:#6ab8ff">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 4 OF 6</div>
+      <div class="ab rise" style="--i:1">CNN</div>
+      <div class="full rise" style="--i:2">Convolutional Neural Network</div>
+      <div class="ds rise" style="--i:3">Slides small filters across an image to find <b>edges, then shapes, then objects</b>.</div>
+      <div class="bf rise" style="--i:4">best for: <b>images and video</b></div>
+    </div>
   </section>
 
   <!-- cnn features -->
@@ -664,6 +716,17 @@
     </div>
   </section>
 
+  <!-- divider: GAN -->
+  <section class="slide" data-id="d-gan" style="--c:#ff8a1f">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 5 OF 6</div>
+      <div class="ab rise" style="--i:1">GAN</div>
+      <div class="full rise" style="--i:2">Generative Adversarial Network</div>
+      <div class="ds rise" style="--i:3">Two networks <b>compete</b>: one makes fakes, the other tries to catch them.</div>
+      <div class="bf rise" style="--i:4">best for: <b>realistic generated images</b></div>
+    </div>
+  </section>
+
   <!-- gan -->
   <section class="slide" data-id="gan">
     <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
@@ -681,6 +744,17 @@
         <div class="row" style="flex-wrap:nowrap"><button class="btn on" id="gnBtn" style="min-width:200px">Check ✓</button><div class="msg" id="gnMsg" style="flex:1;height:60px;font-size:19px"></div></div>
         <div class="stage-box" style="height:190px"><canvas id="gnCv"></canvas><div class="cap tr">simplified: here the fakes improve on a schedule</div></div>
       </div>
+    </div>
+  </section>
+
+  <!-- divider: Diffusion -->
+  <section class="slide" data-id="d-diffusion" style="--c:#b18cff">
+    <div class="divS">
+      <div class="k rise" style="--i:0">ARCHITECTURE 6 OF 6</div>
+      <div class="ab rise" style="--i:1">Diffusion</div>
+      <div class="full rise" style="--i:2">Diffusion model</div>
+      <div class="ds rise" style="--i:3">Learns to <b>remove noise</b> step by step, then turns pure static into a new image.</div>
+      <div class="bf rise" style="--i:4">best for: <b>text-to-image tools</b></div>
     </div>
   </section>
 
@@ -737,7 +811,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 1:06 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 1:13 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
