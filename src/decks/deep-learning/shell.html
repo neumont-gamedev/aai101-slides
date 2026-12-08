@@ -269,11 +269,11 @@
   /* toolbox table */
   table.tb td{font-family:var(--sans);font-size:19px;text-align:left;vertical-align:top;line-height:1.35;color:#d6d3cb}
   table.tb td:first-child{font-weight:700;color:var(--ink);width:300px}
-  table.tb td .fn{font-weight:400;color:#d6d3cb} table.tb tr.you .fn{color:var(--mute)}
-  table.tb td.cBl{color:var(--blue)} table.tb td.y{color:var(--y)} table.tb td.cG{color:var(--green)} table.tb td.cP{color:#b18cff}
+  table.tb td .fn{font-weight:400;color:#d6d3cb}
+  table.tb td.aMlp{color:#ff7eb6} table.tb td.aCnn{color:var(--blue)} table.tb td.aRnn{color:var(--y)} table.tb td.aLstm{color:#3ed6c5}
+  table.tb td.aTr{color:var(--green)} table.tb td.aGan{color:var(--amber)} table.tb td.aDf{color:#b18cff}
   table.tb td:last-child{color:var(--mute);font-size:17px}
   table.tb tr.off td{opacity:.07}
-  table.tb tr.you td{color:var(--mute)}
   /* memory activity */
   .mmBox{position:relative;height:640px}
   .mmLayer{position:absolute;inset:30px 32px;display:flex;flex-direction:column;gap:16px;transition:opacity .5s}
@@ -470,13 +470,13 @@
       </div>
       <div class="card tbl rise" style="--i:2">
         <table class="dt tb" id="tbT"><thead><tr><th class="l">architecture</th><th class="l">how it works</th><th class="l">used for</th></tr></thead><tbody>
-          <tr class="you"><td>MLP <span class="fn">– Multi-Layer Perceptron</span></td><td>Layers of neurons, every one connected to the next (the Neural Networks deck)</td><td>classifying, predicting numbers</td></tr>
-          <tr><td class="cBl">CNN <span class="fn">– Convolutional Neural Network</span></td><td>Slides small filters across an image to find patterns</td><td>photos, video, self-driving cars</td></tr>
-          <tr><td class="y">RNN <span class="fn">– Recurrent Neural Network</span></td><td>Reads a sequence one step at a time, with a memory</td><td>speech, early translation</td></tr>
-          <tr><td class="y">LSTM <span class="fn">– Long Short-Term Memory</span></td><td>An RNN with gates that decide what to remember</td><td>text, translation</td></tr>
-          <tr><td class="cG">Transformer</td><td>Looks at every word at once, using attention</td><td>ChatGPT, Claude, translation</td></tr>
-          <tr><td style="color:var(--amber)">GAN <span class="fn">– Generative Adversarial Network</span></td><td>Two networks compete: a generator and a discriminator</td><td>realistic fake images</td></tr>
-          <tr><td class="cP">Diffusion <span class="fn">model</span></td><td>Learns to remove noise, step by step</td><td>text-to-image tools</td></tr>
+          <tr><td class="aMlp">MLP <span class="fn">– Multi-Layer Perceptron</span></td><td>Layers of neurons, every one connected to the next (the Neural Networks deck)</td><td>classifying, predicting numbers</td></tr>
+          <tr><td class="aCnn">CNN <span class="fn">– Convolutional Neural Network</span></td><td>Slides small filters across an image to find patterns</td><td>photos, video, self-driving cars</td></tr>
+          <tr><td class="aRnn">RNN <span class="fn">– Recurrent Neural Network</span></td><td>Reads a sequence one step at a time, with a memory</td><td>speech, early translation</td></tr>
+          <tr><td class="aLstm">LSTM <span class="fn">– Long Short-Term Memory</span></td><td>An RNN with gates that decide what to remember</td><td>text, translation</td></tr>
+          <tr><td class="aTr">Transformer</td><td>Looks at every word at once, using attention</td><td>ChatGPT, Claude, translation</td></tr>
+          <tr><td class="aGan">GAN <span class="fn">– Generative Adversarial Network</span></td><td>Two networks compete: a generator and a discriminator</td><td>realistic fake images</td></tr>
+          <tr><td class="aDf">Diffusion <span class="fn">model</span></td><td>Learns to remove noise, step by step</td><td>text-to-image tools</td></tr>
         </tbody></table>
       </div>
     </div>
