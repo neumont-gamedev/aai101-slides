@@ -688,11 +688,13 @@
           <div class="it"><h3 class="y">Middle layers</h3><p>textures and parts: stripes, wheels, eyes</p></div>
           <div class="it"><h3 class="cP">Deep layers</h3><p>whole objects: a car, a face</p></div>
         </div>
-        <div class="tabs rise" style="--i:3" id="cnTabs"><button data-k="car">car</button><button data-k="face">faces</button></div>
+        <div class="tabs rise" style="--i:3" id="cnTabs"><button data-k="car">car</button><button data-k="face">faces</button><button data-k="s1">student 1</button><button data-k="s2">student 2</button></div>
       </div>
       <div class="imgcard rise" style="--i:2;height:540px">
         <img id="cnCar" src="{{IMG:features-car.jpg}}" alt="A car photo feeding low-level, mid-level and high-level feature maps, then a trainable classifier">
         <img id="cnFace" src="{{IMG:features-faces.jpg}}" alt="Feature maps in a CNN: edges, then face parts, then whole faces">
+        <canvas id="cnCv" style="position:absolute;inset:0;width:100%;height:100%;background:#0d0d0f;opacity:0;transition:opacity .4s"></canvas>
+        <img id="cnS1" src="{{IMG:david.jpg}}" alt="" style="display:none"><img id="cnS2" src="{{IMG:brooklyn.jpg}}" alt="" style="display:none">
       </div>
     </div>
   </section>

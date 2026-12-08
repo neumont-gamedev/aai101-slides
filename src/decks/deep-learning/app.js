@@ -451,7 +451,29 @@ $("rcChips").innerHTML=["deep learning","hidden layers","token · subword","toke
 
 /* ---------- cnn feature layers ---------- */
 (() => { const items=[...$("cnList").children]; let k=0;
-  const img=v=>{ $("cnCar").style.opacity=v==="car"?1:0; $("cnFace").style.opacity=v==="face"?1:0; };
+  // student photos: the photo, then what two real early-layer edge filters find in it
+  const cv=$("cnCv"), cache={};
+  function edges(im){ const w=im.naturalWidth, h=im.naturalHeight, o=document.createElement("canvas"); o.width=w; o.height=h; const ox=o.getContext("2d"); ox.drawImage(im,0,0);
+    const d=ox.getImageData(0,0,w,h).data, g=new Float32Array(w*h); for(let i=0;i<w*h;i++) g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;
+    const out=[0,1].map(()=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; });
+    const V=new Float32Array(w*h), H=new Float32Array(w*h); let mv=1e-6, mh=1e-6;
+    for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const p=y*w+x, a=k=>g[p+k];
+      const vx=(a(-w+1)+2*a(1)+a(w+1))-(a(-w-1)+2*a(-1)+a(w-1)), hy=(a(w-1)+2*a(w)+a(w+1))-(a(-w-1)+2*a(-w)+a(-w+1));
+      V[p]=Math.abs(vx); H[p]=Math.abs(hy); if(V[p]>mv) mv=V[p]; if(H[p]>mh) mh=H[p]; }
+    [[V,mv],[H,mh]].forEach(([A_,m],k)=>{ const c=out[k].getContext("2d"), id=c.createImageData(w,h), q=id.data;
+      for(let i=0;i<w*h;i++){ const v=Math.min(1,A_[i]/m*2.2); q[i*4]=255*v; q[i*4+1]=194*v; q[i*4+2]=14*v; q[i*4+3]=255; } c.putImageData(id,0,0); });
+    return out; }
+  function drawStu(k){ const im=$(k==="s1"?"cnS1":"cnS2"); fitCanvas(cv); const x=ctxOf(cv), W=cv.offsetWidth, Hh=cv.offsetHeight; x.clearRect(0,0,W,Hh);
+    if(!im.complete||!im.naturalWidth){ im.onload=()=>drawStu(k); return; }
+    if(!cache[k]) cache[k]=edges(im);
+    const ph=Hh-90, pw=ph*im.naturalWidth/im.naturalHeight, eh=(ph-20)/2, ew=eh*im.naturalWidth/im.naturalHeight;
+    const x0=(W-(pw+40+ew))/2, y0=50;
+    label(x,"the photo",x0,y0-14,INK,15); x.drawImage(im,x0,y0,pw,ph);
+    const ex=x0+pw+40;
+    label(x,"early layer: vertical edges",ex,y0-14,Y,15); x.drawImage(cache[k][0],ex,y0,ew,eh);
+    label(x,"early layer: horizontal edges",ex,y0+eh+20-4+0,Y,15); x.drawImage(cache[k][1],ex,y0+eh+30,ew,eh-10);
+    label(x,"real edge filters run on this photo · bright = edge found",W/2,Hh-14,MUTE,14,"center"); }
+  const img=v=>{ $("cnCar").style.opacity=v==="car"?1:0; $("cnFace").style.opacity=v==="face"?1:0; const st=v==="s1"||v==="s2"; cv.style.opacity=st?1:0; if(st) drawStu(v); };
   const setTab=tabs($("cnTabs"),img);
   const show=()=>{ items.forEach((it,i)=>it.classList.toggle("on",i===k-1)); $("cnList").classList.toggle("dim",k>0); };
   A.cnn={ enter(dir){ setTab("car"); img("car"); k=dir<0?3:0; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>0){ k--; show(); return true; } return false; } };
