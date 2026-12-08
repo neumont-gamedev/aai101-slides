@@ -249,15 +249,6 @@
   .imgcard img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain;transition:opacity .4s}
   .imgcard figcaption{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.85);padding:4px 10px;border-radius:7px}
   .btn.ok{border-color:var(--green);color:var(--green)} .btn.bad{border-color:var(--red);color:var(--red)}
-  /* training vs inference */
-  .tvi{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
-  .tvi .card{padding:24px 28px;display:flex;flex-direction:column;gap:18px;border-top:4px solid var(--c);transition:opacity .5s,transform .5s}
-  .tvi .card.off{opacity:.08;transform:translateY(10px)}
-  .tvi h3{font-size:34px} .tvi .k{color:var(--c)}
-  .flow{display:flex;align-items:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px}
-  .flow .fb{flex:1;text-align:center;font-size:20px;line-height:1.3;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
-  .flow .fb small{display:block;font-family:var(--mono);font-size:13px;color:var(--mute);margin-top:4px}
-  .flow .ar{color:var(--mute);font-size:24px}
   /* tokens */
   .tks{display:flex;flex-wrap:wrap;gap:8px}
   .tk{display:inline-block;font:500 24px var(--sans);padding:7px 13px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);transition:transform .7s cubic-bezier(.2,.7,.2,1),color .3s,border-color .3s}
@@ -396,47 +387,9 @@
     </div>
   </section>
 
-  <!-- recap: images become numbers -->
-  <section class="slide" data-id="pixels">
-    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
-      <div class="stack" style="gap:18px">
-        <h2 class="rise" style="--i:0"><span class="n">RECAP · NEURAL NETWORKS</span>Images become <span class="cIn">numbers</span></h2>
-        <ul class="bul rise" style="--i:1">
-          <li>An MNIST digit is <b>28 × 28</b> pixels</li>
-          <li>28 × 28 = <b class="cIn">784 input numbers</b>, one per pixel (0 = black, 255 = white)</li>
-          <li>MNIST has <b>70,000</b> handwritten digits to learn from</li>
-        </ul>
-        <div class="callout rise" style="--i:2">The more examples a model trains on, the more accurate it gets. Deep learning is <b class="y">hungry for data</b>.</div>
-        <div class="row rise" style="--i:3;gap:8px" id="pxDigits"></div>
-        <div class="msg card pad rise" style="--i:4;height:68px;white-space:nowrap" id="pxMsg">Hover a pixel to read its number.</div>
-      </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="pxCv"></canvas></div>
-    </div>
-  </section>
-
-  <!-- recap: training vs inference -->
-  <section class="slide" data-id="infer" style="cursor:pointer">
-    <h2 class="rise" style="--i:0"><span class="n">RECAP · MACHINE LEARNING</span>Training vs. <span class="y">inference</span></h2>
-    <div class="tvi rise" style="--i:1" id="tvRow">
-      <div class="card" style="--c:var(--blue)">
-        <div class="k">step 1 · training</div>
-        <h3>Studying</h3>
-        <div class="flow"><div class="fb">🐱 “cat” 🐶 “dog”<small>labeled examples</small></div><span class="ar">→</span><div class="fb">network<small>weights change</small></div><span class="ar">→</span><div class="fb">error ↓<small>repeat, repeat</small></div></div>
-        <ul class="bul tight"><li>Learns a new skill from existing data</li><li>Slow and expensive: days or weeks on many GPUs</li><li>Done <b>once</b>, or now and then</li></ul>
-      </div>
-      <div class="card" style="--c:var(--y)">
-        <div class="k">step 2 · inference</div>
-        <h3>Taking the test</h3>
-        <div class="flow"><div class="fb">📷 new photo<small>never seen before</small></div><span class="ar">→</span><div class="fb">trained network<small>weights frozen 🔒</small></div><span class="ar">→</span><div class="fb"><span class="y">“cat”</span><small>prediction</small></div></div>
-        <ul class="bul tight"><li>Uses the skill on new data</li><li>Fast: a fraction of a second</li><li>Done <b>every time</b> someone uses the app</li></ul>
-      </div>
-    </div>
-    <div class="callout keyIdea" id="tvIdea" style="margin-top:26px"><b>Inference</b>: using a trained model to make predictions <b class="y">without changing</b> what it has learned.</div>
-  </section>
-
   <!-- subword tokens -->
   <section class="slide" data-id="subword">
-    <h2 class="rise" style="--i:0"><span class="n">RECAP · AI HISTORY, ONE LEVEL DEEPER</span>Words split into <span class="y">pieces</span></h2>
+    <h2 class="rise" style="--i:0"><span class="n">NATURAL LANGUAGE PROCESSING</span>Words split into <span class="y">pieces</span></h2>
     <p class="rise" style="--i:1;margin-top:14px;max-width:1300px">Text becomes <b>tokens</b>. Most tokens are whole words or punctuation, but rare or long words are split into <b class="y">subwords</b>.</p>
     <div class="card pad rise" style="--i:2;margin-top:22px">
       <div class="k" style="margin-bottom:12px">“The computer can learn how to read and write words.” → 11 tokens</div>
@@ -764,7 +717,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 12:06 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 12:20 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -885,7 +838,7 @@ function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
   return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
     tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
 A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
-$("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","training vs. inference","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
@@ -916,38 +869,6 @@ $("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","t
       const x0=pos[1][0][0], x1=pos[L-2][0][0];
       x.strokeStyle=Y; x.lineWidth=2; x.beginPath(); x.moveTo(x0-22,by-8); x.lineTo(x0-22,by); x.lineTo(x1+22,by); x.lineTo(x1+22,by-8); x.stroke();
       label(x,`${n} hidden layer${n>1?"s":""}`,(x0+x1)/2,by+40,Y,17,"center"); } };
-})();
-
-/* ---------- recap: an image is 784 numbers ---------- */
-(() => {
-  const cv=$("pxCv"); let D=[], hov=-1, dg=6;
-  const off=document.createElement("canvas"); off.width=off.height=28;
-  function make(d){ const o=off.getContext("2d"); o.fillStyle="#000"; o.fillRect(0,0,28,28); o.fillStyle="#fff"; o.font='700 25px "Space Grotesk",sans-serif'; o.textAlign="center"; o.textBaseline="middle"; o.fillText(String(d),14,15);
-    const im=o.getImageData(0,0,28,28).data; D=[]; for(let i=0;i<784;i++) D.push(im[i*4]); }
-  const btns=$("pxDigits");
-  for(let d=0;d<10;d++){ const b=document.createElement("button"); b.className="btn"; b.textContent=d; b.style.cssText="padding:8px 0;width:46px;font-family:var(--mono)"; b.onclick=()=>{ dg=d; make(d); sel(); draw(); }; btns.appendChild(b); }
-  const sel=()=>[...btns.children].forEach((b,i)=>b.classList.toggle("on",i===dg));
-  function geo(){ const W=cv.offsetWidth, c=18; return {W,c,gx:(W-c*28)/2,gy:84}; }
-  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); const cx=Math.floor((mx-g.gx)/g.c), cy=Math.floor((my-g.gy)/g.c); const h=cx>=0&&cx<28&&cy>=0&&cy<28?cy*28+cx:-1; if(h!==hov){ hov=h; draw(); } };
-  cv.onmouseleave=()=>{ hov=-1; draw(); };
-  function draw(){ const x=ctxOf(cv), g=geo(), H=cv.offsetHeight; x.clearRect(0,0,g.W,H);
-    for(let i=0;i<784;i++){ const v=D[i], cx=i%28, cy=(i/28)|0; x.fillStyle=`rgb(${v},${v},${v})`; x.fillRect(g.gx+cx*g.c,g.gy+cy*g.c,g.c-1,g.c-1); }
-    label(x,"a typed digit, drawn the MNIST way",30,34,MUTE,14); label(x,"28 pixels wide × 28 pixels tall",g.gx+14*g.c,g.gy-14,MUTE,15,"center");
-    const sy=g.gy+28*g.c+48, bw=(g.W-60)/784;
-    label(x,"flattened: one row of 784 input numbers",30,sy-12,BLUE,15);
-    for(let i=0;i<784;i++){ const v=D[i]; x.fillStyle=v>0?`rgba(106,184,255,${.2+.8*v/255})`:"#24242a"; x.fillRect(30+i*bw,sy,Math.max(1,bw),40); }
-    if(hov>=0){ const cx=hov%28, cy=(hov/28)|0; x.strokeStyle=Y; x.lineWidth=2; x.strokeRect(g.gx+cx*g.c-1,g.gy+cy*g.c-1,g.c+1,g.c+1);
-      x.fillStyle=Y; x.fillRect(30+hov*bw-1,sy-5,3,50);
-      $("pxMsg").innerHTML=`pixel <b>#${hov+1}</b> of 784 (row ${cy+1}, column ${cx+1}) = <b>${D[hov]}</b>`; }
-    else $("pxMsg").innerHTML="Hover a pixel to read its number."; }
-  A.pixels={ enter(){ dg=6; make(6); sel(); hov=-1; draw(); } };
-})();
-
-/* ---------- recap: training vs inference ---------- */
-(() => { const cs=[...$("tvRow").children]; let k=1;
-  const show=()=>{ cs.forEach((c,i)=>c.classList.toggle("off",i>=k)); $("tvIdea").classList.toggle("on",k>=3); };
-  A.infer={ enter(dir){ k=dir<0?3:1; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
-  $("tvRow").closest(".slide").addEventListener("click",()=>{ if(k<3){ k++; show(); } });
 })();
 
 /* ---------- subword tokens: click a word to split it ---------- */

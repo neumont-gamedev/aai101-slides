@@ -113,7 +113,7 @@ function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
   return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
     tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
 A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
-$("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","training vs. inference","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
@@ -144,38 +144,6 @@ $("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","t
       const x0=pos[1][0][0], x1=pos[L-2][0][0];
       x.strokeStyle=Y; x.lineWidth=2; x.beginPath(); x.moveTo(x0-22,by-8); x.lineTo(x0-22,by); x.lineTo(x1+22,by); x.lineTo(x1+22,by-8); x.stroke();
       label(x,`${n} hidden layer${n>1?"s":""}`,(x0+x1)/2,by+40,Y,17,"center"); } };
-})();
-
-/* ---------- recap: an image is 784 numbers ---------- */
-(() => {
-  const cv=$("pxCv"); let D=[], hov=-1, dg=6;
-  const off=document.createElement("canvas"); off.width=off.height=28;
-  function make(d){ const o=off.getContext("2d"); o.fillStyle="#000"; o.fillRect(0,0,28,28); o.fillStyle="#fff"; o.font='700 25px "Space Grotesk",sans-serif'; o.textAlign="center"; o.textBaseline="middle"; o.fillText(String(d),14,15);
-    const im=o.getImageData(0,0,28,28).data; D=[]; for(let i=0;i<784;i++) D.push(im[i*4]); }
-  const btns=$("pxDigits");
-  for(let d=0;d<10;d++){ const b=document.createElement("button"); b.className="btn"; b.textContent=d; b.style.cssText="padding:8px 0;width:46px;font-family:var(--mono)"; b.onclick=()=>{ dg=d; make(d); sel(); draw(); }; btns.appendChild(b); }
-  const sel=()=>[...btns.children].forEach((b,i)=>b.classList.toggle("on",i===dg));
-  function geo(){ const W=cv.offsetWidth, c=18; return {W,c,gx:(W-c*28)/2,gy:84}; }
-  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); const cx=Math.floor((mx-g.gx)/g.c), cy=Math.floor((my-g.gy)/g.c); const h=cx>=0&&cx<28&&cy>=0&&cy<28?cy*28+cx:-1; if(h!==hov){ hov=h; draw(); } };
-  cv.onmouseleave=()=>{ hov=-1; draw(); };
-  function draw(){ const x=ctxOf(cv), g=geo(), H=cv.offsetHeight; x.clearRect(0,0,g.W,H);
-    for(let i=0;i<784;i++){ const v=D[i], cx=i%28, cy=(i/28)|0; x.fillStyle=`rgb(${v},${v},${v})`; x.fillRect(g.gx+cx*g.c,g.gy+cy*g.c,g.c-1,g.c-1); }
-    label(x,"a typed digit, drawn the MNIST way",30,34,MUTE,14); label(x,"28 pixels wide × 28 pixels tall",g.gx+14*g.c,g.gy-14,MUTE,15,"center");
-    const sy=g.gy+28*g.c+48, bw=(g.W-60)/784;
-    label(x,"flattened: one row of 784 input numbers",30,sy-12,BLUE,15);
-    for(let i=0;i<784;i++){ const v=D[i]; x.fillStyle=v>0?`rgba(106,184,255,${.2+.8*v/255})`:"#24242a"; x.fillRect(30+i*bw,sy,Math.max(1,bw),40); }
-    if(hov>=0){ const cx=hov%28, cy=(hov/28)|0; x.strokeStyle=Y; x.lineWidth=2; x.strokeRect(g.gx+cx*g.c-1,g.gy+cy*g.c-1,g.c+1,g.c+1);
-      x.fillStyle=Y; x.fillRect(30+hov*bw-1,sy-5,3,50);
-      $("pxMsg").innerHTML=`pixel <b>#${hov+1}</b> of 784 (row ${cy+1}, column ${cx+1}) = <b>${D[hov]}</b>`; }
-    else $("pxMsg").innerHTML="Hover a pixel to read its number."; }
-  A.pixels={ enter(){ dg=6; make(6); sel(); hov=-1; draw(); } };
-})();
-
-/* ---------- recap: training vs inference ---------- */
-(() => { const cs=[...$("tvRow").children]; let k=1;
-  const show=()=>{ cs.forEach((c,i)=>c.classList.toggle("off",i>=k)); $("tvIdea").classList.toggle("on",k>=3); };
-  A.infer={ enter(dir){ k=dir<0?3:1; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
-  $("tvRow").closest(".slide").addEventListener("click",()=>{ if(k<3){ k++; show(); } });
 })();
 
 /* ---------- subword tokens: click a word to split it ---------- */

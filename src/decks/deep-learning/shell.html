@@ -248,15 +248,6 @@
   .imgcard img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain;transition:opacity .4s}
   .imgcard figcaption{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.85);padding:4px 10px;border-radius:7px}
   .btn.ok{border-color:var(--green);color:var(--green)} .btn.bad{border-color:var(--red);color:var(--red)}
-  /* training vs inference */
-  .tvi{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
-  .tvi .card{padding:24px 28px;display:flex;flex-direction:column;gap:18px;border-top:4px solid var(--c);transition:opacity .5s,transform .5s}
-  .tvi .card.off{opacity:.08;transform:translateY(10px)}
-  .tvi h3{font-size:34px} .tvi .k{color:var(--c)}
-  .flow{display:flex;align-items:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px}
-  .flow .fb{flex:1;text-align:center;font-size:20px;line-height:1.3;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
-  .flow .fb small{display:block;font-family:var(--mono);font-size:13px;color:var(--mute);margin-top:4px}
-  .flow .ar{color:var(--mute);font-size:24px}
   /* tokens */
   .tks{display:flex;flex-wrap:wrap;gap:8px}
   .tk{display:inline-block;font:500 24px var(--sans);padding:7px 13px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);transition:transform .7s cubic-bezier(.2,.7,.2,1),color .3s,border-color .3s}
@@ -395,47 +386,9 @@
     </div>
   </section>
 
-  <!-- recap: images become numbers -->
-  <section class="slide" data-id="pixels">
-    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
-      <div class="stack" style="gap:18px">
-        <h2 class="rise" style="--i:0"><span class="n">RECAP · NEURAL NETWORKS</span>Images become <span class="cIn">numbers</span></h2>
-        <ul class="bul rise" style="--i:1">
-          <li>An MNIST digit is <b>28 × 28</b> pixels</li>
-          <li>28 × 28 = <b class="cIn">784 input numbers</b>, one per pixel (0 = black, 255 = white)</li>
-          <li>MNIST has <b>70,000</b> handwritten digits to learn from</li>
-        </ul>
-        <div class="callout rise" style="--i:2">The more examples a model trains on, the more accurate it gets. Deep learning is <b class="y">hungry for data</b>.</div>
-        <div class="row rise" style="--i:3;gap:8px" id="pxDigits"></div>
-        <div class="msg card pad rise" style="--i:4;height:68px;white-space:nowrap" id="pxMsg">Hover a pixel to read its number.</div>
-      </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="pxCv"></canvas></div>
-    </div>
-  </section>
-
-  <!-- recap: training vs inference -->
-  <section class="slide" data-id="infer" style="cursor:pointer">
-    <h2 class="rise" style="--i:0"><span class="n">RECAP · MACHINE LEARNING</span>Training vs. <span class="y">inference</span></h2>
-    <div class="tvi rise" style="--i:1" id="tvRow">
-      <div class="card" style="--c:var(--blue)">
-        <div class="k">step 1 · training</div>
-        <h3>Studying</h3>
-        <div class="flow"><div class="fb">🐱 “cat” 🐶 “dog”<small>labeled examples</small></div><span class="ar">→</span><div class="fb">network<small>weights change</small></div><span class="ar">→</span><div class="fb">error ↓<small>repeat, repeat</small></div></div>
-        <ul class="bul tight"><li>Learns a new skill from existing data</li><li>Slow and expensive: days or weeks on many GPUs</li><li>Done <b>once</b>, or now and then</li></ul>
-      </div>
-      <div class="card" style="--c:var(--y)">
-        <div class="k">step 2 · inference</div>
-        <h3>Taking the test</h3>
-        <div class="flow"><div class="fb">📷 new photo<small>never seen before</small></div><span class="ar">→</span><div class="fb">trained network<small>weights frozen 🔒</small></div><span class="ar">→</span><div class="fb"><span class="y">“cat”</span><small>prediction</small></div></div>
-        <ul class="bul tight"><li>Uses the skill on new data</li><li>Fast: a fraction of a second</li><li>Done <b>every time</b> someone uses the app</li></ul>
-      </div>
-    </div>
-    <div class="callout keyIdea" id="tvIdea" style="margin-top:26px"><b>Inference</b>: using a trained model to make predictions <b class="y">without changing</b> what it has learned.</div>
-  </section>
-
   <!-- subword tokens -->
   <section class="slide" data-id="subword">
-    <h2 class="rise" style="--i:0"><span class="n">RECAP · AI HISTORY, ONE LEVEL DEEPER</span>Words split into <span class="y">pieces</span></h2>
+    <h2 class="rise" style="--i:0"><span class="n">NATURAL LANGUAGE PROCESSING</span>Words split into <span class="y">pieces</span></h2>
     <p class="rise" style="--i:1;margin-top:14px;max-width:1300px">Text becomes <b>tokens</b>. Most tokens are whole words or punctuation, but rare or long words are split into <b class="y">subwords</b>.</p>
     <div class="card pad rise" style="--i:2;margin-top:22px">
       <div class="k" style="margin-bottom:12px">“The computer can learn how to read and write words.” → 11 tokens</div>
