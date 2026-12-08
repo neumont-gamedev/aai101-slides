@@ -137,13 +137,21 @@ $("rcChips").innerHTML=["deep learning","hidden layers","token · subword","toke
   sl.oninput=()=>set(+sl.value);
   A.deep={ enter(dir){ f.reset(); set(dir<0?6:1); }, step(){ if(n<6){ set(n+1); return true; } return false; }, back(){ if(n>1){ set(n-1); return true; } return false; },
     tick(dt,now){ const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
-      const s=sizes(), L=s.length, pos=netPos(s,80,W-80,70,H-150,100);
-      f.draw(x,s,pos,dt,now,{every:180,r:16,base:.5,edge:"rgba(255,255,255,.09)",speed:600});
-      const by=H-110;
-      label(x,"input",pos[0][0][0],by+40,BLUE,17,"center"); label(x,"output",pos[L-1][0][0],by+40,PURPLE,17,"center");
-      const x0=pos[1][0][0], x1=pos[L-2][0][0];
-      x.strokeStyle=Y; x.lineWidth=2; x.beginPath(); x.moveTo(x0-22,by-8); x.lineTo(x0-22,by); x.lineTo(x1+22,by); x.lineTo(x1+22,by-8); x.stroke();
-      label(x,`${n} hidden layer${n>1?"s":""}`,(x0+x1)/2,by+40,Y,17,"center"); } };
+      // layers stacked top to bottom: input at the top, output at the bottom, fixed spacing so each layer adds depth
+      const s=sizes(), L=s.length, top=60, gap=Math.min(62,(H-110)/(L-1)), cx=W/2;
+      const pos=s.map((m,l)=>Array.from({length:m},(_,j)=>[cx+(j-(m-1)/2)*88,top+l*gap]));
+      f.draw(x,s,pos,dt,now,{every:180,r:15,base:.5,edge:"rgba(255,255,255,.09)",speed:520});
+      const lx=cx+2*88+40;
+      label(x,"input",lx,pos[0][0][1]+6,BLUE,16); label(x,"output",lx,pos[L-1][0][1]+6,PURPLE,16);
+      label(x,"↓ signals flow down",lx,pos[0][0][1]+30,MUTE,13);
+      // depth gauge down the left side, one tick per hidden layer
+      const gx=90, y0=pos[1][0][1], y1=pos[L-2][0][1];
+      label(x,"DEPTH",gx,top-24,Y,14,"center");
+      x.strokeStyle=hexA(Y,.6); x.lineWidth=3; x.beginPath(); x.moveTo(gx,top); x.lineTo(gx,y1); x.stroke();
+      for(let l=1;l<L-1;l++){ const yy=pos[l][0][1]; x.strokeStyle=Y; x.lineWidth=2; x.beginPath(); x.moveTo(gx-12,yy); x.lineTo(gx+12,yy); x.stroke(); label(x,String(l),gx-22,yy+5,Y,15,"right"); }
+      dot(x,gx,top,5,BLUE); dot(x,gx,pos[L-1][0][1],5,PURPLE);
+      x.strokeStyle=hexA(Y,.3); x.lineWidth=3; x.beginPath(); x.moveTo(gx,y1); x.lineTo(gx,pos[L-1][0][1]); x.stroke();
+      label(x,`depth: ${n} hidden layer${n>1?"s":""}`,gx-50,Math.min(H-14,pos[L-1][0][1]+40),Y,17); } };
 })();
 
 /* ---------- subword tokens: click a word to split it ---------- */
