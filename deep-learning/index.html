@@ -270,6 +270,7 @@
   /* toolbox table */
   table.tb td{font-family:var(--sans);font-size:19px;text-align:left;vertical-align:top;line-height:1.35;color:#d6d3cb}
   table.tb td:first-child{font-weight:700;white-space:nowrap;color:var(--ink)}
+  table.tb td.cBl{color:var(--blue)} table.tb td.y{color:var(--y)} table.tb td.cG{color:var(--green)} table.tb td.cP{color:#b18cff}
   table.tb td:last-child{color:var(--mute);font-size:17px}
   table.tb tr.off td{opacity:.07}
   table.tb tr.you td{color:var(--mute)}
@@ -461,11 +462,10 @@
 
   <!-- the toolbox -->
   <section class="slide" data-id="toolbox">
-    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:36px">
+    <div class="two" style="grid-template-columns:.6fr 1.4fr;gap:40px">
       <div class="stack" style="gap:16px">
         <h2 class="rise" style="--i:0"><span class="n">THE TOOLBOX</span>Deep learning <span class="y">architectures</span></h2>
         <p class="rise" style="--i:1">An architecture is the <b>shape</b> of a network: how its layers are arranged and connected. Each shape suits a different kind of data.</p>
-        <img class="rise" style="--i:2;width:100%;border-radius:14px;display:block" src="img/toolbox.jpg" alt="Diagram of five deep learning algorithms: MLP, CNN, RNN, GAN and LSTM">
         <p class="hint rise" style="--i:3">press → to add each row</p>
       </div>
       <div class="card tbl rise" style="--i:2">
@@ -751,7 +751,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 12:44 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 12:53 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
