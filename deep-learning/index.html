@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="deck-id" content="deep-learning">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAI101 · Deep Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121214; --panel:#1c1c20; --panel2:#24242a; --line:#2e2e35;
+    --ink:#f3f1ea; --mute:#9b988f; --y:#ffc20e; --amber:#ff8a1f; --red:#ff5a4e; --green:#5fd68a; --blue:#6ab8ff;
+    --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--bg);overflow:hidden}
+
+  .slide{position:absolute;inset:0;padding:100px 110px 90px;opacity:0;visibility:hidden;transform:scale(1.015);
+    transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s}
+  .rise{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .rise{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+
+  .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,18,20,.5) 0%,rgba(18,18,20,.88) 60%,var(--bg) 100%);pointer-events:none}
+  .content{position:relative;z-index:1;height:100%}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+  .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
+  h1{font-size:118px;line-height:.98;font-weight:700;letter-spacing:-.03em;margin:22px 0 34px}
+  h1 span,h2 span.y{color:var(--y)}
+  h2{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.06}
+  h2 .n{font-family:var(--mono);font-size:21px;color:var(--y);font-weight:600;display:block;letter-spacing:.12em;margin-bottom:12px}
+  .lede{font-size:31px;line-height:1.4;color:#d6d3cb;max-width:1100px}
+  p{font-size:25px;line-height:1.45;color:#d6d3cb}
+  b,strong{color:var(--ink)}
+  i.t{font-style:italic;color:var(--ink)}
+  .y{color:var(--y)} .mono{font-family:var(--mono)} .muted{color:var(--mute)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+
+  .bul{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .bul li{font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:26px}
+  .bul li::before{content:"";position:absolute;left:0;top:.5em;width:11px;height:11px;background:var(--y);border-radius:3px}
+  .num{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:14px}
+  .num li{counter-increment:n;font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:44px}
+  .num li::before{content:counter(n);position:absolute;left:0;top:.18em;font-family:var(--mono);font-size:16px;line-height:1.4;color:var(--bg);background:var(--y);border-radius:6px;padding:0 9px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:100%;align-items:center}
+  .two.wide-r{grid-template-columns:.85fr 1.15fr}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  .stage-box{position:relative;height:620px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#0d0d0f}
+  .stage-box canvas,.stage-box svg{position:absolute;inset:0;width:100%;height:100%}
+  .cap.tr{left:auto;right:18px;top:12px;bottom:auto}
+  .cap{position:absolute;left:18px;bottom:14px;font-family:var(--mono);font-size:15px;color:var(--mute);background:rgba(13,13,15,.8);padding:6px 10px;border-radius:8px;z-index:2}
+  .callout{border-left:4px solid var(--y);padding:14px 20px;background:rgba(255,194,14,.07);border-radius:0 12px 12px 0;font-size:22px;line-height:1.45;color:#e5e2da}
+  .linkchip{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:17px;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;text-decoration:none;width:max-content}
+  .linkchip:hover{border-color:var(--y);color:var(--y)}
+  .linkchip::before{content:"↗";color:var(--y)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:500 19px var(--sans);padding:10px 20px;border-radius:10px;cursor:pointer}
+  .btn:hover{border-color:var(--y);color:var(--y)}
+  .btn.on{background:var(--y);color:var(--bg);border-color:var(--y)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:15px;padding:4px 10px;border-radius:6px;font-weight:600;letter-spacing:.04em}
+  .t-red{background:rgba(255,90,78,.15);color:var(--red)} .t-green{background:rgba(95,214,138,.15);color:var(--green)} .t-blue{background:rgba(106,184,255,.15);color:var(--blue)} .t-y{background:rgba(255,194,14,.15);color:var(--y)}
+
+  /* chrome */
+  #chrome{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:18px;padding:0 32px;z-index:10;font-family:var(--mono);font-size:16px;color:var(--mute);pointer-events:none}
+  #chrome button{pointer-events:auto}
+  #chrome .sp{flex:1}
+  #brand{position:absolute;left:32px;top:28px;z-index:10;font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+  #brand b{color:var(--y);font-weight:600}
+  #logo{position:absolute;right:32px;top:22px;height:44px;z-index:10;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+  #progress{position:absolute;left:0;bottom:0;height:4px;background:var(--y);transition:width .5s cubic-bezier(.2,.7,.2,1);z-index:11}
+  .nbtn{background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;width:40px;height:34px;border-radius:8px;cursor:pointer}
+  .nbtn:hover{border-color:var(--y);color:var(--y)}
+
+  /* live class sync */
+  #livewrap{position:absolute;left:32px;bottom:11px;z-index:12;display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:15px}
+  #livebar,#liveauth{display:flex;gap:12px;align-items:center}
+  #liveauth:empty,#livebar:empty{display:none}
+  .lv{display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 14px;font:inherit}
+  button.lv{cursor:pointer} button.lv:hover{border-color:var(--y)}
+  .lv.on{border-color:var(--y);color:var(--y)}
+  .lv .dot{width:9px;height:9px;border-radius:50%;background:#55534d}
+  .lv.on .dot{background:var(--red);box-shadow:0 0 0 0 rgba(255,90,78,.6);animation:lvp 1.6s infinite}
+  @keyframes lvp{70%{box-shadow:0 0 0 8px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+  .lvc{color:var(--mute)}
+  .nbtn:disabled{opacity:.25;cursor:not-allowed;border-color:var(--line);color:var(--ink)}
+  #toast{position:absolute;left:50%;bottom:76px;z-index:20;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--y);color:var(--ink);font-size:20px;padding:12px 22px;border-radius:12px;transition:opacity .3s,transform .3s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* ---------- shared deck bits ---------- */
+  .keyIdea{opacity:0;transform:translateY(12px);transition:opacity .6s ease .5s,transform .6s cubic-bezier(.2,.7,.2,1) .5s}
+  .keyIdea.on{opacity:1;transform:none}
+  .tight .bul li{font-size:21px} .tight .bul{gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .pad{padding:22px 24px}
+  .k{font-family:var(--mono);font-size:14px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+  code,.code{font-family:var(--mono);color:var(--y)}
+  .hint{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  /* terminology */
+  .termS{display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px;max-width:1250px}
+  .termS .word{font-size:132px;font-weight:700;letter-spacing:-.035em;line-height:.95;color:var(--ink)}
+  .termS .word span{color:var(--y)}
+  .termS .meta{display:flex;gap:22px;align-items:baseline;font-family:var(--mono);font-size:24px;color:var(--mute)}
+  .termS .meta i{font-family:var(--sans);font-style:italic;color:var(--blue)}
+  .termS .def{font-size:36px;line-height:1.38;color:#e5e2da;border-left:5px solid var(--y);padding-left:28px}
+  .termS .def b{color:var(--y)}
+  .termBg{position:absolute;right:-40px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:15px;line-height:1.5;color:rgba(255,194,14,.08);white-space:pre;pointer-events:none;text-align:right}
+
+  /* data tables */
+  table.dt{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:19px;width:100%}
+  table.dt th,table.dt td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--line);transition:background .35s,color .35s,opacity .35s}
+  table.dt th{color:var(--mute);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid var(--line)}
+  table.dt td{color:var(--ink)}
+  table.dt td.l,table.dt th.l{text-align:left}
+  table.dt .hF{background:rgba(106,184,255,.13);color:var(--blue)}
+  table.dt .hL{background:rgba(255,194,14,.15);color:var(--y)}
+  table.dt .bad{background:rgba(255,90,78,.18);color:var(--red);font-weight:600}
+  table.dt .ok{background:rgba(95,214,138,.16);color:var(--green);font-weight:600}
+  table.dt tr.gone td,table.dt .gone{opacity:.18;text-decoration:line-through}
+  table.dt .pop{animation:cellpop .6s ease}
+  @keyframes cellpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .tbl{padding:12px 18px;overflow:hidden}
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:18px 22px;white-space:pre;overflow:hidden}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .s{color:var(--amber)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--mute);font:500 16px var(--sans);padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  .tabs button:hover{border-color:var(--y);color:var(--ink)}
+  .tabs button.on{background:var(--y);border-color:var(--y);color:var(--bg)}
+  .tabs button.done::after{content:"✓";color:var(--green);font-weight:700}
+  .tabs button.on.done::after{color:var(--bg)}
+  .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
+  .prompt::before{content:"› ";color:var(--y)}
+  .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* words → numbers */
+  .wdIn{width:100%;font:500 24px var(--mono);color:var(--ink);background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:12px 16px;outline:none}
+  .wdIn:focus{border-color:var(--y)}
+  .wdBox{display:flex;flex-direction:column;gap:18px;height:680px;justify-content:center}
+  .wdStep{display:flex;flex-direction:column;gap:10px;transition:opacity .45s}
+  .wdStep .k b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--y);color:var(--bg);margin-right:8px;font-size:13px}
+  .wdStep.off{opacity:.12}
+  .wdStep.off .wdRow,.wdStep.off .wdNote{visibility:hidden}
+  .wdRow{display:grid;gap:10px}
+  .wdRow>div{min-width:0;text-align:center;border-radius:10px;border:1px solid var(--line);background:#0d0d0f;font-family:var(--mono);padding:10px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #wdTok>div{font-size:22px;color:var(--y);font-family:var(--sans);font-weight:500}
+  #wdId>div{font-size:26px;color:var(--ink)}
+  #wdId>div small{display:block;font-size:12px;color:var(--mute)}
+  #wdVec>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px}
+  .wdV{font-size:19px;line-height:1.35}
+  .wdBr{font-size:18px;color:var(--mute);line-height:1}
+  .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wdNote b{color:var(--y);font-weight:600}
+  /* word clustering activity */
+  #clBox{background:radial-gradient(circle at 50% 50%,#15151a 0%,#0d0d0f 70%);touch-action:none}
+  #clSvg{pointer-events:none}
+  .clW{position:absolute;transform:translate(-50%,-50%);font:500 23px var(--sans);color:var(--ink);background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:9px 20px;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;transition:border-color .3s,background .3s,box-shadow .2s;z-index:1}
+  .clW:hover{border-color:var(--mute)}
+  .clW.drag{cursor:grabbing;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.5);border-color:var(--y)}
+  .clW.ok{border-color:var(--green)} .clW.bad{border-color:var(--red)}
+  .clW.g0{background:linear-gradient(rgba(106,184,255,.16),rgba(106,184,255,.16)),#1c1c20;border-color:var(--blue)}
+  .clW.g1{background:linear-gradient(rgba(95,214,138,.16),rgba(95,214,138,.16)),#1c1c20;border-color:var(--green)}
+  .clW.g2{background:linear-gradient(rgba(255,138,31,.16),rgba(255,138,31,.16)),#1c1c20;border-color:var(--amber)}
+  .clW.g01{background:linear-gradient(90deg,rgba(106,184,255,.22),rgba(95,214,138,.22)),#1c1c20;border-color:var(--y)}
+  /* data patterns */
+  .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+  .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
+  .dsCard canvas{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#0d0d0f}
+  .dsCap{font-family:var(--mono);font-size:16px;height:22px;color:var(--mute);transition:opacity .4s}
+  .dsCap b{font-weight:600}
+  .dsKey{font-family:var(--mono);font-size:15px;color:var(--mute);display:inline-flex;align-items:center;gap:8px}
+  .dsKey i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  #dsBtn{min-width:300px}
+  /* three kinds of ai */
+  .aiRow{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr);align-items:stretch;margin-top:30px}
+  .aiCol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;transition:opacity .5s,transform .5s}
+  .aiCol .k{color:var(--c)}
+  .aiCol h3{font-size:30px;font-weight:700;letter-spacing:-.01em}
+  .aiVis{height:104px;display:flex;align-items:center;justify-content:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:12px}
+  .aiCode{font-family:var(--mono);font-size:17px;line-height:1.5;color:#d6d3cb}
+  .aiCode .kw{color:var(--amber)} .aiCode .n{color:var(--y)}
+  .aiFeat{display:flex;flex-direction:column;gap:5px}
+  .aiFeat span{font-family:var(--mono);font-size:14px;color:var(--blue);border:1px solid rgba(106,184,255,.4);border-radius:6px;padding:2px 8px;text-align:center}
+  .aiTo{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  .aiOut{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--ink)}
+  .aiCol ul{list-style:none;display:flex;flex-direction:column;gap:9px;flex:1}
+  .aiCol li{font-size:21px;line-height:1.25;color:#e5e2da;padding-left:20px;position:relative}
+  .aiCol li::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .aiCol li small{display:block;font-size:15px;color:var(--mute);font-family:var(--mono)}
+  .aiNeed{font-family:var(--mono);font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+  .aiArrow{display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--mute);transition:opacity .5s}
+  .aiRow .off{opacity:.08;transform:translateY(10px)}
+  .aiRow .aiArrow.off{transform:none}
+  .sp3{padding:22px;display:flex;flex-direction:column;gap:10px}
+  .sp3 h3{font-size:28px}
+  .sp3 .pct{font-family:var(--mono);font-size:44px;font-weight:600}
+  .sp3 p{font-size:18px;line-height:1.45}
+  .sp3 .an{font-size:16px;color:var(--mute);font-style:italic;border-top:1px solid var(--line);padding-top:10px}
+  .bar3{display:flex;height:34px;border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:15px;font-weight:600}
+  .bar3 div{display:grid;place-items:center;color:var(--bg)}
+  input[type=range]{accent-color:var(--y);width:100%;cursor:pointer}
+  .ctl{display:grid;grid-template-columns:150px 1fr 96px;gap:14px;align-items:center}
+  .ctl span{font-family:var(--mono);font-size:17px;color:var(--mute)}
+  .ctl b{font-family:var(--mono);font-size:20px;text-align:right}
+  .ctls{display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .meter{display:flex;flex-direction:column;gap:6px}
+  .meter .trk{height:14px;border-radius:7px;background:var(--panel2);overflow:hidden}
+  .meter .fill{height:100%;background:var(--y);border-radius:7px;transition:width .2s}
+  .big{font-family:var(--mono);font-size:30px;font-weight:600}
+  .eq{font-family:var(--mono);font-size:34px;color:var(--ink)}
+  .eq .v{color:var(--y)}
+
+  /* ---------- neural network deck ---------- */
+  .cIn{color:var(--blue)} .cHid{color:var(--y)} .cOut{color:#b18cff} .cW{color:var(--green)} .cB{color:var(--amber)}
+  .t-purple{background:rgba(177,140,255,.15);color:#b18cff}
+  .chk{display:inline-flex;gap:10px;align-items:center;font-size:19px;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none}
+  .chk input{accent-color:var(--y);width:18px;height:18px}
+  .vid{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .vid video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+  .vid figcaption{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.8);padding:4px 9px;border-radius:7px;pointer-events:none}
+  .msg{font-size:20px;line-height:1.45;color:#d6d3cb;overflow:hidden}
+  .msg b{color:var(--y)}
+
+  /* nest ML > NN > DL */
+  .ndef{padding:14px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .4s;opacity:.25}
+  .ndef > b{font-family:var(--mono);font-size:16px;letter-spacing:.08em}
+  .ndef p{font-size:20px;margin-top:4px}
+  .ndef.on{opacity:1}
+  .ndef.hi{border-color:var(--y);background:rgba(255,194,14,.06)}
+
+  /* hover parts */
+  .part{cursor:pointer}
+  .plist{display:flex;flex-direction:column;gap:10px}
+  .plist .it{padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .3s;cursor:pointer}
+  .plist .it h3{font-size:21px} .plist .it p{font-size:17px;margin-top:2px;line-height:1.4}
+  .plist .it.on{border-color:var(--y);background:rgba(255,194,14,.07)}
+  .plist.dim .it:not(.on){opacity:.45}
+
+  /* ---------- deep learning deck ---------- */
+  .cG{color:var(--green)} .cR{color:var(--red)} .cBl{color:var(--blue)} .cP{color:#b18cff}
+  .imgcard{position:relative;background:#fff;border-radius:16px;overflow:hidden}
+  .imgcard img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain;transition:opacity .4s}
+  .imgcard figcaption{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.85);padding:4px 10px;border-radius:7px}
+  .btn.ok{border-color:var(--green);color:var(--green)} .btn.bad{border-color:var(--red);color:var(--red)}
+  /* training vs inference */
+  .tvi{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:30px}
+  .tvi .card{padding:24px 28px;display:flex;flex-direction:column;gap:18px;border-top:4px solid var(--c);transition:opacity .5s,transform .5s}
+  .tvi .card.off{opacity:.08;transform:translateY(10px)}
+  .tvi h3{font-size:34px} .tvi .k{color:var(--c)}
+  .flow{display:flex;align-items:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .flow .fb{flex:1;text-align:center;font-size:20px;line-height:1.3;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+  .flow .fb small{display:block;font-family:var(--mono);font-size:13px;color:var(--mute);margin-top:4px}
+  .flow .ar{color:var(--mute);font-size:24px}
+  /* tokens */
+  .tks{display:flex;flex-wrap:wrap;gap:8px}
+  .tk{display:inline-block;font:500 24px var(--sans);padding:7px 13px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);transition:transform .7s cubic-bezier(.2,.7,.2,1),color .3s,border-color .3s}
+  .tk.y{color:var(--y);border-color:rgba(255,194,14,.55)}
+  .swCards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .swC{padding:20px 22px;display:flex;flex-direction:column;gap:14px;cursor:pointer;transition:border-color .3s}
+  .swC:hover{border-color:var(--mute)} .swC.on{border-color:var(--y)}
+  .swC .w{display:flex;gap:8px;height:56px;align-items:center}
+  .swC .w .tk{font-size:30px}
+  .swC .note{font-family:var(--mono);font-size:16px;color:var(--mute);height:22px;opacity:0;transition:opacity .4s}
+  .swC.on .note{opacity:1}
+  /* sequential vs not */
+  .sqT{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:21px}
+  .sqT td,.sqT th{padding:9px 12px;border-bottom:1px solid var(--line);text-align:center}
+  .sqT th{font-size:13px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+  .sqT tbody tr{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .sqWords{display:flex;gap:12px;height:205px;align-items:center;justify-content:center}
+  .sqWords .tk{font-size:38px;padding:12px 20px}
+  /* toolbox table */
+  table.tb td{font-family:var(--sans);font-size:19px;text-align:left;vertical-align:top;line-height:1.35;color:#d6d3cb}
+  table.tb td:first-child{font-weight:700;white-space:nowrap;color:var(--ink)}
+  table.tb td:last-child{color:var(--mute);font-size:17px}
+  table.tb tr.off td{opacity:.07}
+  table.tb tr.you td{color:var(--mute)}
+  /* memory activity */
+  .mmBox{position:relative;height:640px}
+  .mmLayer{position:absolute;inset:30px 32px;display:flex;flex-direction:column;gap:16px;transition:opacity .5s}
+  .mmS{font-size:30px;padding:14px 20px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+  .mmS.on{opacity:1;transform:none}
+  .mmQ{padding:14px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;opacity:0;transition:opacity .4s,border-color .3s}
+  .mmQ.on{opacity:1} .mmQ.show{border-color:var(--y)}
+  .mmQ .q{font-size:28px} .mmQ .a{font-size:24px;color:var(--y);height:32px;margin-top:4px;visibility:hidden}
+  .mmQ.show .a{visibility:visible}
+  .mmWait{font-family:var(--mono);font-size:20px;color:var(--mute);text-align:center;margin-top:220px}
+  /* lstm */
+  .lmG{transition:opacity .3s}
+  .lmG.dim{opacity:.22}
+  .lmG.fire{filter:drop-shadow(0 0 12px rgba(255,255,255,.4))}
+  .lmMem{display:flex;flex-wrap:wrap;gap:8px;height:92px;align-content:flex-start;overflow:hidden}
+  .lmChip{font:500 17px var(--sans);padding:5px 13px;border-radius:999px;border:2px solid var(--y);background:rgba(255,194,14,.08);color:var(--ink)}
+  .lmChip.new{border-color:var(--green);animation:cellpop .6s ease}
+  .lmChip.gone{border-color:var(--red);text-decoration:line-through}
+  .lmChip.out{background:var(--blue);color:var(--bg);border-color:var(--blue);font-weight:700}
+  /* reading a paragraph */
+  #slText span{padding:1px 4px;border-radius:5px;transition:opacity .25s}
+  /* gpu bars */
+  .gbar{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center}
+  .gbar .nm{font-size:24px;font-weight:700} .gbar .dt{font-family:var(--mono);font-size:14px;color:var(--mute)}
+  .gbar .trk{height:56px;border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+  .gbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:12px;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+  .gbar .lb{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:22px;font-weight:600;color:var(--ink);white-space:nowrap}
+  /* attention: what does "it" mean */
+  .itBox{position:relative;height:300px;background:#0d0d0f;border:1px solid var(--line);border-radius:20px}
+  .itBox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .itWords{position:absolute;left:0;right:0;top:200px;display:flex;justify-content:center;gap:6px}
+  .itW{font:500 28px var(--sans);padding:6px 10px;border-radius:10px;color:#d6d3cb;border:1px solid transparent;transition:color .3s,background .3s,border-color .3s}
+  .itW.f{background:var(--y);color:var(--bg)}
+  .itW.hot{color:var(--y);border-color:rgba(255,194,14,.4)}
+  #itTabs button{width:60px;justify-content:center}
+  #itCh{height:50px;flex-wrap:nowrap}
+  #itCh .btn{width:310px;height:48px;white-space:nowrap}
+  /* gan */
+  .gnGrid{display:grid;grid-template-columns:repeat(4,150px);gap:16px;justify-content:center}
+  .gnC{position:relative;width:150px;height:150px;border-radius:14px;border:3px solid var(--line);background:#0d0d0f;cursor:pointer;overflow:hidden;transition:border-color .2s}
+  .gnC:hover{border-color:var(--mute)}
+  .gnC canvas{position:absolute;inset:8px;width:128px;height:128px;display:block}
+  .gnC.pick{border-color:var(--red)}
+  .gnC .lb{position:absolute;left:6px;top:6px;font-family:var(--mono);font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;opacity:0;transition:opacity .3s;z-index:1}
+  .gnC.rv .lb{opacity:1}
+  .gnC .pk{position:absolute;right:6px;top:6px;font-family:var(--mono);font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--red);color:var(--bg);opacity:0;z-index:1}
+  .gnC.pick .pk{opacity:1}
+  /* prompt → picture */
+  .pmImg{position:relative;height:560px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
+  .pmImg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
+  .pmImg img.on{opacity:1}
+  .pmImg .wait{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:20px;color:var(--mute);transition:opacity .4s}
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="data:image/png;base64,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" alt="Neumont University">
+  <a id="brand" href="../" title="All slide decks" style="text-decoration:none">← <b>AAI101</b> &nbsp;·&nbsp; Deep Learning</a>
+
+  <!-- title -->
+  <section class="slide" data-id="title">
+    <canvas class="bg" id="bgDL"></canvas>
+    <div class="vignette"></div>
+    <div class="content center">
+      <div class="eyebrow rise" style="--i:0">AAI101 · Introduction to Artificial Intelligence</div>
+      <h1 class="rise" style="--i:1">Deep <span>Learning</span></h1>
+      <p class="lede rise" style="--i:2">Neural networks with <b class="y">many layers</b> that learn their own features from raw pixels, words and sounds.</p>
+    </div>
+  </section>
+
+  <!-- ml > nn > dl -->
+  <section class="slide" data-id="nest" style="cursor:pointer">
+    <div class="two" style="grid-template-columns:1fr .95fr;gap:50px">
+      <div class="stage-box rise" style="--i:1;height:680px"><svg id="nestSvg" viewBox="0 0 760 680"></svg></div>
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">WHERE WE ARE</span>ML ⊃ NN ⊃ <span class="y">DL</span></h2>
+        <div class="defs rise" style="--i:2;display:flex;flex-direction:column;gap:12px" id="nestDefs">
+          <div class="ndef"><b style="color:var(--blue)">MACHINE LEARNING</b><p>AI that <b>learns patterns from data</b> and improves over time without being explicitly programmed.</p></div>
+          <div class="ndef"><b class="y">NEURAL NETWORKS</b><p>A type of machine learning <b>inspired by the brain</b>: layers of connected nodes that learn complex patterns.</p></div>
+          <div class="ndef"><b style="color:var(--green)">DEEP LEARNING</b><p>Neural networks with <b>many layers</b>, trained on large datasets.</p></div>
+        </div>
+        <div class="callout keyIdea" id="nestIdea">Today we zoom into the smallest circle: <b style="color:var(--green)">deep learning</b>.</div>
+        <p class="hint rise" style="--i:3">press → or click to step in</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-deep">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">deep <span>learn</span>·ing</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">Machine learning with neural networks that have <b>many layers</b>. Each layer builds on the one before, so the network <b>learns its own features</b> from raw data instead of people picking them by hand.</div>
+    </div>
+  </section>
+
+  <!-- why deep -->
+  <section class="slide" data-id="deep">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">WHY “DEEP”?</span>Count the <span class="y">hidden layers</span></h2>
+        <p class="rise" style="--i:1">The “deep” in deep learning is the number of <b class="y">hidden layers</b> between the input and the output.</p>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span>hidden layers</span><input type="range" id="dpL" min="1" max="8" step="1" value="1"><b class="y" id="dpLv">1</b></div>
+          <div class="row" style="justify-content:space-between"><span class="k">connections (weights)</span><b class="mono" id="dpConn" style="font-size:22px">–</b></div>
+          <div class="row" style="justify-content:space-between"><span class="k">this network is</span><span class="tag" id="dpTag" style="font-size:18px;min-width:110px;text-align:center">–</span></div>
+        </div>
+        <p class="rise" style="--i:3;font-size:22px">Each layer builds on the one before: <b>edges → shapes → objects</b>. AlexNet (2012) had 8 layers. ResNet (2015) had <b class="y">152</b>.</p>
+        <p class="hint rise" style="--i:4">press → or drag the slider to add layers</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="dpCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- recap: images become numbers -->
+  <section class="slide" data-id="pixels">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">RECAP · NEURAL NETWORKS</span>Images become <span class="cIn">numbers</span></h2>
+        <ul class="bul rise" style="--i:1">
+          <li>An MNIST digit is <b>28 × 28</b> pixels</li>
+          <li>28 × 28 = <b class="cIn">784 input numbers</b>, one per pixel (0 = black, 255 = white)</li>
+          <li>MNIST has <b>70,000</b> handwritten digits to learn from</li>
+        </ul>
+        <div class="callout rise" style="--i:2">The more examples a model trains on, the more accurate it gets. Deep learning is <b class="y">hungry for data</b>.</div>
+        <div class="row rise" style="--i:3;gap:8px" id="pxDigits"></div>
+        <div class="msg card pad rise" style="--i:4;height:68px;white-space:nowrap" id="pxMsg">Hover a pixel to read its number.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="pxCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- recap: training vs inference -->
+  <section class="slide" data-id="infer" style="cursor:pointer">
+    <h2 class="rise" style="--i:0"><span class="n">RECAP · MACHINE LEARNING</span>Training vs. <span class="y">inference</span></h2>
+    <div class="tvi rise" style="--i:1" id="tvRow">
+      <div class="card" style="--c:var(--blue)">
+        <div class="k">step 1 · training</div>
+        <h3>Studying</h3>
+        <div class="flow"><div class="fb">🐱 “cat” 🐶 “dog”<small>labeled examples</small></div><span class="ar">→</span><div class="fb">network<small>weights change</small></div><span class="ar">→</span><div class="fb">error ↓<small>repeat, repeat</small></div></div>
+        <ul class="bul tight"><li>Learns a new skill from existing data</li><li>Slow and expensive: days or weeks on many GPUs</li><li>Done <b>once</b>, or now and then</li></ul>
+      </div>
+      <div class="card" style="--c:var(--y)">
+        <div class="k">step 2 · inference</div>
+        <h3>Taking the test</h3>
+        <div class="flow"><div class="fb">📷 new photo<small>never seen before</small></div><span class="ar">→</span><div class="fb">trained network<small>weights frozen 🔒</small></div><span class="ar">→</span><div class="fb"><span class="y">“cat”</span><small>prediction</small></div></div>
+        <ul class="bul tight"><li>Uses the skill on new data</li><li>Fast: a fraction of a second</li><li>Done <b>every time</b> someone uses the app</li></ul>
+      </div>
+    </div>
+    <div class="callout keyIdea" id="tvIdea" style="margin-top:26px"><b>Inference</b>: using a trained model to make predictions <b class="y">without changing</b> what it has learned.</div>
+  </section>
+
+  <!-- subword tokens -->
+  <section class="slide" data-id="subword">
+    <h2 class="rise" style="--i:0"><span class="n">RECAP · AI HISTORY, ONE LEVEL DEEPER</span>Words split into <span class="y">pieces</span></h2>
+    <p class="rise" style="--i:1;margin-top:14px;max-width:1300px">Text becomes <b>tokens</b>. Most tokens are whole words or punctuation, but rare or long words are split into <b class="y">subwords</b>.</p>
+    <div class="card pad rise" style="--i:2;margin-top:22px">
+      <div class="k" style="margin-bottom:12px">“The computer can learn how to read and write words.” → 11 tokens</div>
+      <div class="tks" id="swSent"></div>
+    </div>
+    <div class="swCards rise" style="--i:3;margin-top:22px" id="swCards"></div>
+    <div class="callout keyIdea" id="swIdea" style="margin-top:22px">Pieces let a model handle a word it has <b>never seen</b>, built from parts it already knows.</div>
+  </section>
+
+  <section class="slide" data-id="t-token">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">to·<span>ken</span></div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The basic unit of text a model reads. Often a whole word, but it can also be a <b>piece of a word</b>, a single character or a punctuation mark.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-tokenize">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">to·ken·i·<span>za</span>·tion</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">Breaking text into tokens. It is the <b>first step</b> in most language tasks: once text is tokens, each token can become numbers.</div>
+    </div>
+  </section>
+
+  <!-- recap: word embeddings (same map as the Neural Networks deck) -->
+  <section class="slide" data-id="embed">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">RECAP · NEURAL NETWORKS</span>Word <span class="y">embeddings</span></h2>
+        <p class="rise" style="--i:1">Each token becomes a list of numbers: a position in “meaning space”. Words with similar meanings end up <b>close together</b>.</p>
+        <p class="rise hint" style="--i:2">Real embeddings have hundreds of dimensions. This map is a hand-made 2D sketch.</p>
+        <a class="linkchip rise" style="--i:3" href="https://www.cs.cmu.edu/~dst/WordEmbeddingDemo/" target="_blank" rel="noopener">Word Embedding Demo (Carnegie Mellon)</a>
+        <div class="msg card pad rise" style="--i:4;height:110px" id="emMsg">Hover a word to see its nearest neighbors.</div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="emCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- sequential vs non-sequential -->
+  <section class="slide" data-id="seq">
+    <h2 class="rise" style="--i:0"><span class="n">TWO KINDS OF DATA</span>Does the <span class="y">order</span> matter?</h2>
+    <div class="grid2 rise" style="--i:1;margin-top:28px">
+      <div class="card pad stack" style="gap:14px">
+        <div class="k" style="color:var(--blue)">non-sequential data</div>
+        <h3 style="font-size:30px">Each example stands alone</h3>
+        <table class="sqT" id="sqTbl"><thead><tr><th>sq ft</th><th>bedrooms</th><th>price</th></tr></thead><tbody>
+          <tr><td>1,400</td><td>3</td><td>$310k</td></tr>
+          <tr><td>2,100</td><td>4</td><td>$455k</td></tr>
+          <tr><td>950</td><td>2</td><td>$228k</td></tr>
+          <tr><td>1,750</td><td>3</td><td>$372k</td></tr>
+        </tbody></table>
+        <p class="muted" style="font-size:19px">photos, spreadsheet rows, measurements</p>
+      </div>
+      <div class="card pad stack" style="gap:14px">
+        <div class="k" style="color:var(--y)">sequential data</div>
+        <h3 style="font-size:30px">Each step depends on the ones before</h3>
+        <div class="sqWords" id="sqWords"><span class="tk">The</span><span class="tk">dog</span><span class="tk">bit</span><span class="tk">the</span><span class="tk">man</span></div>
+        <p class="muted" style="font-size:19px">sentences, speech, music, video, stock prices</p>
+      </div>
+    </div>
+    <div class="row rise" style="--i:2;margin-top:22px;flex-wrap:nowrap"><button class="btn on" id="sqBtn" style="min-width:230px">Shuffle the order</button><div class="msg" id="sqMsg" style="height:64px;flex:1;padding-top:6px"></div></div>
+    <div class="callout keyIdea" id="sqIdea" style="margin-top:12px">Sequential data needs a network with <b class="y">memory</b>: one that remembers what came before.</div>
+  </section>
+
+  <!-- the toolbox -->
+  <section class="slide" data-id="toolbox">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:36px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">THE TOOLBOX</span>Deep learning <span class="y">architectures</span></h2>
+        <p class="rise" style="--i:1">An architecture is the <b>shape</b> of a network: how its layers are arranged and connected. Each shape suits a different kind of data.</p>
+        <img class="rise" style="--i:2;width:100%;border-radius:14px;display:block" src="img/toolbox.jpg" alt="Diagram of five deep learning algorithms: MLP, CNN, RNN, GAN and LSTM">
+        <p class="hint rise" style="--i:3">press → to add each row</p>
+      </div>
+      <div class="card tbl rise" style="--i:2">
+        <table class="dt tb" id="tbT"><thead><tr><th class="l">architecture</th><th class="l">how it works</th><th class="l">used for</th></tr></thead><tbody>
+          <tr class="you"><td>MLP</td><td>Layers of neurons, every one connected to the next (the Neural Networks deck)</td><td>classifying, predicting numbers</td></tr>
+          <tr><td class="cBl">CNN</td><td>Slides small filters across an image to find patterns</td><td>photos, video, self-driving cars</td></tr>
+          <tr><td class="y">RNN</td><td>Reads a sequence one step at a time, with a memory</td><td>speech, early translation</td></tr>
+          <tr><td class="y">LSTM</td><td>An RNN with gates that decide what to remember</td><td>text, translation</td></tr>
+          <tr><td class="cG">Transformer</td><td>Looks at every word at once, using attention</td><td>ChatGPT, Claude, translation</td></tr>
+          <tr><td style="color:var(--amber)">GAN</td><td>Two networks compete: a generator and a discriminator</td><td>realistic fake images</td></tr>
+          <tr><td class="cP">Diffusion</td><td>Learns to remove noise, step by step</td><td>text-to-image tools</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- rnn -->
+  <section class="slide" data-id="rnn">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">RECURRENT NEURAL NETWORK · RNN</span>A loop that <span class="y">remembers</span></h2>
+        <p class="rise" style="--i:1">An RNN reads <b class="cIn">one word at a time</b>. After each word it updates its <b class="y">hidden state</b>: a small memory it passes on to the next step.</p>
+        <ul class="bul tight rise" style="--i:2"><li><b class="cIn">input</b>: the current word</li><li><b class="y">hidden state</b>: what it remembers so far</li><li>new memory = old memory blended with the new word</li></ul>
+        <div class="row rise" style="--i:3"><button class="btn on" id="rnNext" style="min-width:190px">Next word ▶</button><button class="btn" id="rnReset">Reset</button></div>
+        <div class="msg card pad rise" style="--i:4;height:100px" id="rnMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="rnCv"></canvas><div class="cap tr">a simplified illustration</div></div>
+    </div>
+  </section>
+
+  <!-- rnns in nlp -->
+  <section class="slide" data-id="rnnlp">
+    <h2 class="rise" style="--i:0"><span class="n">WHERE RNNs WORKED</span>Language, one word <span class="y">after another</span></h2>
+    <p class="rise" style="--i:1;margin-top:14px;max-width:1250px">Text is a sequence, so RNNs were the go-to network for language for years. The hidden state carries the <b>context</b> from earlier words.</p>
+    <div class="grid4 rise" style="--i:2;margin-top:30px">
+      <div class="card pad stack" style="gap:10px"><div style="font-size:44px">⌨️</div><h3 style="font-size:24px">Next-word suggestions</h3><p style="font-size:19px">“I’ll see you …” → <b class="y">tomorrow</b> · later · soon</p></div>
+      <div class="card pad stack" style="gap:10px"><div style="font-size:44px">🎙️</div><h3 style="font-size:24px">Speech to text</h3><p style="font-size:19px">Sound is a sequence too: a sound wave, slice by slice.</p></div>
+      <div class="card pad stack" style="gap:10px"><div style="font-size:44px">🌍</div><h3 style="font-size:24px">Translation</h3><p style="font-size:19px">Read a whole sentence, then write it out in another language.</p></div>
+      <div class="card pad stack" style="gap:10px"><div style="font-size:44px">🙂</div><h3 style="font-size:24px">Sentiment</h3><p style="font-size:19px">“not bad at all” → <b class="cG">positive</b>. The word <b>not</b> changes what comes after it.</p></div>
+    </div>
+    <div class="callout rise" style="--i:3;margin-top:30px">Their weak spot: the memory is <b class="y">short</b>. By the end of a long passage, the start has faded.</div>
+  </section>
+
+  <!-- memory activity -->
+  <section class="slide" data-id="memory">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">YOUR TURN</span>Be the <span class="y">memory</span></h2>
+        <p class="rise" style="--i:1">Six short sentences will appear one at a time, like words going into an RNN. Then they disappear.</p>
+        <p class="rise" style="--i:2">Remember what you can. <b>No writing!</b></p>
+        <div class="row rise" style="--i:3"><button class="btn on" id="mmGo" style="min-width:220px">Start reading ▶</button><button class="btn" id="mmReset">Reset</button></div>
+        <div class="meter rise" style="--i:3"><div class="trk"><div class="fill" id="mmBar" style="width:0;transition:none"></div></div></div>
+        <div class="callout keyIdea" id="mmIdea">You kept what mattered (umbrella, platform), <b>updated</b> what changed, and let the rest go. An <b class="y">LSTM</b> learns to do the same.</div>
+      </div>
+      <div class="card mmBox rise" style="--i:2">
+        <div class="mmLayer" id="mmS"></div>
+        <div class="mmLayer" id="mmQ" style="opacity:0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- lstm -->
+  <section class="slide" data-id="lstm">
+    <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">LONG SHORT-TERM MEMORY · LSTM</span>An RNN with <span class="y">gates</span></h2>
+        <p class="rise" style="--i:1">A <b class="y">memory cell</b> carries information across many steps. Three gates control it:</p>
+        <div class="plist rise" style="--i:2" id="lmParts">
+          <div class="it" data-p="f"><h3 class="cR">Forget gate</h3><p>what to throw away</p></div>
+          <div class="it" data-p="i"><h3 class="cG">Input gate</h3><p>what new information to store</p></div>
+          <div class="it" data-p="o"><h3 class="cBl">Output gate</h3><p>what to use right now</p></div>
+        </div>
+        <div class="row rise" style="--i:3"><button class="btn on" id="lmNext" style="min-width:230px">Next sentence ▶</button><button class="btn" id="lmReset">Reset</button></div>
+        <p class="hint rise" style="--i:4">hover a gate · a simplified illustration</p>
+      </div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="prompt" id="lmSent" style="height:64px;white-space:nowrap;overflow:hidden"></div>
+        <div class="stage-box" style="height:350px"><svg id="lmSvg" viewBox="0 0 860 350"></svg></div>
+        <div class="card pad" style="height:196px;display:flex;flex-direction:column;gap:10px"><div class="k">the memory cell holds</div><div class="lmMem" id="lmMem"></div><div class="msg" id="lmMsg" style="height:28px;font-size:18px;white-space:nowrap"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- the problem with rnns -->
+  <section class="slide" data-id="slow">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:46px">
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">THE PROBLEM</span>One word <span class="y">at a time</span></h2>
+        <ul class="bul rise" style="--i:1">
+          <li>An RNN can’t start word 2 until word 1 is done. Training on long text is <b class="y">slow</b>, and most of a GPU sits waiting.</li>
+          <li>Even with gates, words far back are <b>hard to connect</b> to words far ahead.</li>
+        </ul>
+        <div class="callout rise" style="--i:2">What if a network could read <b class="y">every word at once</b>?</div>
+      </div>
+      <div class="card pad rise" style="--i:2;height:620px;display:flex;flex-direction:column;gap:18px">
+        <div class="row" style="justify-content:space-between"><span class="k">an RNN reading a paragraph</span><b class="mono" id="slStep" style="font-size:20px"></b></div>
+        <div id="slText" style="font-size:26px;line-height:1.65"></div>
+        <p class="hint" style="margin-top:auto">The answer, <b class="y">umbrella</b>, was 50 steps back. By now it has almost faded.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- gpus -->
+  <section class="slide" data-id="gpu">
+    <h2 class="rise" style="--i:0"><span class="n">THE HARDWARE</span>Gaming GPU vs. <span class="y">AI GPU</span></h2>
+    <div class="two" style="grid-template-columns:.6fr 1.4fr;gap:40px;height:auto;margin-top:26px;align-items:start">
+      <div class="stack rise" style="--i:1;gap:16px">
+        <figure class="imgcard" style="height:262px"><img src="img/gpu-h100.jpg" alt="NVIDIA H100 data-center GPU board"><figcaption>NVIDIA H100 · data center</figcaption></figure>
+        <figure class="imgcard" style="height:262px"><img src="img/gpu-rtx4090.jpg" alt="NVIDIA GeForce RTX 4090 graphics card"><figcaption>GeForce RTX 4090 · gaming</figcaption></figure>
+      </div>
+      <div class="stack rise" style="--i:2;gap:22px">
+        <div class="tabs" id="gpTabs"><button data-k="cuda">CUDA cores</button><button data-k="tensor">Tensor cores</button><button data-k="mem">Memory</button><button data-k="bw">Memory speed</button></div>
+        <div class="stack" id="gpBars" style="gap:18px"></div>
+        <div class="msg card pad" id="gpMsg" style="height:132px"></div>
+        <p class="hint">H100 SXM (2022), RTX 4090 (2022), RTX 3070 (2020). Newer chips raise every number.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- cuda -->
+  <section class="slide" data-id="cuda">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:46px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">NVIDIA · 2007</span><span class="y">CUDA</span></h2>
+        <p class="rise" style="--i:1">CUDA lets ordinary programs run on a GPU’s thousands of cores. The program splits its work into many small pieces that all run <b class="y">at the same time</b>.</p>
+        <p class="rise" style="--i:2">Deep learning libraries use CUDA for you. In Python (PyTorch), moving a model onto the GPU is one line:</p>
+        <pre class="src rise" style="--i:3">model = model.<span class="fn">to</span>(<span class="s">"cuda"</span>)</pre>
+        <div class="card pad rise ctls" style="--i:4">
+          <div class="ctl"><span>cores</span><input type="range" id="cuK" min="0" max="4" step="1" value="0"><b class="y" id="cuKv">1</b></div>
+          <div class="row"><button class="btn on" id="cuRun" style="min-width:150px">Run ▶</button><span class="mono" id="cuT" style="font-size:20px"></span></div>
+        </div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="cuCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- rnn vs transformer race -->
+  <section class="slide" data-id="race">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <h2 class="rise" style="--i:0"><span class="n">TRANSFORMER · 2017</span>All the words <span class="y">at once</span></h2>
+      <div class="row rise" style="--i:1"><div class="tabs" id="raTabs"><button data-k="s">short sentence</button><button data-k="l">long sentence</button></div><button class="btn on" id="raGo" style="min-width:140px">Race ▶</button></div>
+    </div>
+    <p class="rise" style="--i:1;margin-top:12px;max-width:1300px">A transformer reads the whole sequence in parallel. Every word can look straight at every other word, using <b class="y">attention</b>.</p>
+    <div class="stage-box rise" style="--i:2;height:420px;margin-top:20px"><canvas id="raCv"></canvas><div class="cap">a simplified illustration: one step = one round of work</div></div>
+    <div class="callout keyIdea" id="raIdea" style="margin-top:16px">Parallel means <b>much faster training</b> on GPUs, so transformers could learn from far more text. They power ChatGPT, Claude and Gemini.</div>
+  </section>
+
+  <!-- attention: what does "it" mean -->
+  <section class="slide" data-id="itmeans">
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <h2 class="rise" style="--i:0"><span class="n">ATTENTION</span>What does <span class="y">it</span> mean?</h2>
+      <div class="tabs rise" style="--i:1" id="itTabs"></div>
+    </div>
+    <p class="rise" style="--i:2;margin-top:12px;max-width:1300px">Attention gives every word a <b class="y">weight</b> for every other word: how much that word matters for understanding this one.</p>
+    <div class="itBox rise" style="--i:3;margin-top:20px"><svg id="itSvg"></svg><div class="itWords" id="itWords"></div></div>
+    <div class="row rise" style="--i:4;margin-top:18px;gap:16px;flex-wrap:nowrap"><span style="font-size:24px;width:380px;flex:none" id="itAsk"></span><div class="row" id="itCh"></div></div>
+    <div class="msg card pad rise" style="--i:4;margin-top:14px;height:74px" id="itWhy"></div>
+  </section>
+
+  <!-- cnn features -->
+  <section class="slide" data-id="cnn">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">CONVOLUTIONAL NEURAL NETWORK · CNN</span>From edges to <span class="y">objects</span></h2>
+        <p class="rise" style="--i:1">A CNN learns to see in stages. Each layer combines what the layer before it found.</p>
+        <div class="plist rise" style="--i:2" id="cnList">
+          <div class="it"><h3 class="cIn">Early layers</h3><p>edges, corners, blobs of color</p></div>
+          <div class="it"><h3 class="y">Middle layers</h3><p>textures and parts: stripes, wheels, eyes</p></div>
+          <div class="it"><h3 class="cP">Deep layers</h3><p>whole objects: a car, a face</p></div>
+        </div>
+        <div class="tabs rise" style="--i:3" id="cnTabs"><button data-k="car">car</button><button data-k="face">faces</button></div>
+      </div>
+      <div class="imgcard rise" style="--i:2;height:540px">
+        <img id="cnCar" src="img/features-car.jpg" alt="A car photo feeding low-level, mid-level and high-level feature maps, then a trainable classifier">
+        <img id="cnFace" src="img/features-faces.jpg" alt="Feature maps in a CNN: edges, then face parts, then whole faces">
+      </div>
+    </div>
+  </section>
+
+  <!-- kernel -->
+  <section class="slide" data-id="kernel">
+    <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">HOW A CNN LOOKS</span>A <span class="y">kernel</span> slides across the image</h2>
+        <p class="rise" style="--i:1">A kernel is a tiny grid of weights (here 3 × 3). At each spot it multiplies, adds up, and writes <b>one number</b> to the <b class="y">feature map</b>.</p>
+        <p class="rise" style="--i:2">Bright = “my pattern is here”. A CNN <b>learns</b> hundreds of kernels.</p>
+        <div class="tabs rise" style="--i:3" id="knTabs"><button data-k="v">vertical edges</button><button data-k="h">horizontal edges</button></div>
+        <div class="row rise" style="--i:4"><button class="btn on" id="knPlay" style="min-width:140px">Play ▶</button><button class="btn" id="knReset">Reset</button></div>
+        <p class="hint rise" style="--i:5">click a square in the feature map to jump there</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="knCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- gan -->
+  <section class="slide" data-id="gan">
+    <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">GAN · IAN GOODFELLOW, 2014</span>The forger and the <span class="y">detective</span></h2>
+        <p class="rise" style="--i:1">A <b>Generative Adversarial Network</b> is two networks that compete:</p>
+        <div class="card pad rise" style="--i:2;border-left:4px solid var(--amber);font-size:20px;line-height:1.4"><b style="color:var(--amber)">Generator</b> (the forger) turns random noise into fakes and tries to fool the detective.</div>
+        <div class="card pad rise" style="--i:2;border-left:4px solid var(--blue);font-size:20px;line-height:1.4"><b class="cIn">Discriminator</b> (the detective) looks at real and fake images and says “real” or “fake”.</div>
+        <p class="rise" style="--i:3;font-size:22px">You are the discriminator. Click the faces you think are <b class="cR">fake</b>.</p>
+        <div class="callout keyIdea" id="gnIdea">They improve <b>together</b>. Training ends when the detective can only guess: <b class="y">50/50</b>.</div>
+      </div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="row" style="justify-content:space-between"><span class="k" id="gnRound"></span><span class="k">generator skill <b class="mono" id="gnSkill" style="color:var(--amber)"></b></span></div>
+        <div class="gnGrid" id="gnGrid"></div>
+        <div class="row" style="flex-wrap:nowrap"><button class="btn on" id="gnBtn" style="min-width:200px">Check ✓</button><div class="msg" id="gnMsg" style="flex:1;height:60px;font-size:19px"></div></div>
+        <div class="stage-box" style="height:190px"><canvas id="gnCv"></canvas><div class="cap tr">simplified: here the fakes improve on a schedule</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- diffusion -->
+  <section class="slide" data-id="diffusion">
+    <div class="two" style="grid-template-columns:.75fr 1.25fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">DIFFUSION MODELS</span>Add noise, then learn to <span class="y">remove</span> it</h2>
+        <ol class="num rise tight" style="--i:1">
+          <li><b class="cR">Forward:</b> take a real image and add a little random noise, again and again, until it is pure static.</li>
+          <li><b class="cG">Reverse:</b> the model learns to remove a little noise at each step.</li>
+          <li>To make a <b class="y">new</b> image, start from fresh static and run the reverse steps.</li>
+        </ol>
+        <div class="card pad rise ctls" style="--i:2">
+          <div class="ctl"><span>noise step</span><input type="range" id="dfT" min="0" max="10" step="1" value="0"><b id="dfTv">0</b></div>
+          <div class="row"><button class="btn" id="dfFwd" style="min-width:180px">Add noise ▶</button><button class="btn" id="dfRev" style="min-width:200px">◀ Remove noise</button></div>
+        </div>
+        <div class="msg card pad rise" style="--i:3;height:124px" id="dfMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="dfCv"></canvas><img id="dfImg" src="img/llama3.jpg" alt="" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- prompt to picture -->
+  <section class="slide" data-id="prompt">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:44px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">TEXT TO IMAGE</span>From prompt to <span class="y">picture</span></h2>
+        <p class="rise" style="--i:1">The model starts from static. At every denoising step, the <b class="y">text prompt</b> steers it toward something that matches the words.</p>
+        <p class="rise" style="--i:2">Tools like <b>Stable Diffusion</b> work this way.</p>
+        <div class="tabs rise" style="--i:3" id="pmTabs"><button data-k="llama">llama</button><button data-k="cow">cow</button><button data-k="student">student</button></div>
+        <div class="row rise" style="--i:4"><button class="btn on" id="pmGo" style="min-width:180px">Generate ▶</button><span class="mono" id="pmStep" style="font-size:18px;color:var(--mute)"></span></div>
+      </div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="prompt" id="pmText" style="height:64px;white-space:nowrap;overflow:hidden"></div>
+        <div class="pmImg" id="pmImg">
+          <div class="wait" id="pmWait">press Generate</div>
+          <img data-k="llama" src="img/llama0.jpg" alt="Pure noise"><img data-k="llama" src="img/llama1.jpg" alt="Noise with a faint llama shape"><img data-k="llama" src="img/llama2.jpg" alt="A noisy llama in a field"><img data-k="llama" src="img/llama3.jpg" alt="A llama standing in a green field">
+          <img data-k="cow" src="img/cow0.jpg" alt="Pure noise"><img data-k="cow" src="img/cow1.jpg" alt="A very noisy cow in a field"><img data-k="cow" src="img/cow2.jpg" alt="A noisy cow in a field"><img data-k="cow" src="img/cow3.jpg" alt="A slightly noisy cow"><img data-k="cow" src="img/cow4.jpg" alt="A brown and white cow in a field under a blue sky">
+          <img data-k="student" src="img/student0.jpg" alt="Pure noise"><img data-k="student" src="img/student1.jpg" alt="Noise with a dark blur"><img data-k="student" src="img/student2.jpg" alt="A blurry figure of a person"><img data-k="student" src="img/student3.jpg" alt="A clear portrait of a young man with glasses"><img data-k="student" src="img/student4.jpg" alt="A portrait of a smiling young man with glasses">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- recap -->
+  <section class="slide" data-id="recap">
+    <canvas class="bg" id="bgRecap"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Recap</div>
+      <h2 class="rise" style="--i:1;font-size:84px">Layers that learn their own <span class="y">features</span>.</h2>
+      <div class="rise" style="--i:2;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1300px" id="rcChips"></div>
+    </div>
+  </section>
+
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 11:56 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="progress"></div>
+  <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
+  <div id="toast" role="status"></div>
+</div>
+<script>
+(() => {
+"use strict";
+const Y="#ffc20e", BLUE="#6ab8ff", GREEN="#5fd68a", RED="#ff5a4e", AMBER="#ff8a1f", PURPLE="#b18cff", INK="#f3f1ea", MUTE="#9b988f", LINE="#2e2e35";
+const stage=document.getElementById("stage");
+const slides=[...document.querySelectorAll(".slide")];
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const svgEl=(tag,attrs={},parent)=>{ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; };
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+// seeded random, so demos look the same every class
+function srand(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const gauss=r=>{ let u=0,v=0; while(!u) u=r(); while(!v) v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const fmt=(v,d=2)=>{ const s=(+v).toFixed(d); return s.replace(/\.?0+$/,"")||"0"; };
+let cur=-1;
+
+/* ---------- stage + canvas sizing ---------- */
+function fitStage(){
+  const s=Math.min(innerWidth/1600,innerHeight/900);
+  stage.style.transform=`translate(-50%,-50%) scale(${s})`;
+  document.querySelectorAll("canvas").forEach(fitCanvas);
+}
+function fitCanvas(c){
+  if(!c.offsetWidth) return;
+  const r=c.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  c._k=c.width/c.offsetWidth;
+}
+function ctxOf(c){ const x=c.getContext("2d"); x.setTransform(c._k||1,0,0,c._k||1,0,0); return x; }
+// pointer position in an element's own (unscaled) pixels
+function localXY(e,el){ const r=el.getBoundingClientRect(), k=r.width/el.offsetWidth; return [(e.clientX-r.left)/k,(e.clientY-r.top)/k]; }
+function svgXY(e,svg){ const p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; const q=p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x,q.y]; }
+function tabs(el,cb){ el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ set(b.dataset.k); cb(b.dataset.k); }); function set(k){ el.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); } return set; }
+const A={};
+
+/* shared canvas helpers */
+function axes(x,L,T,R,B){ x.strokeStyle=LINE; x.lineWidth=2; x.beginPath(); x.moveTo(L,T); x.lineTo(L,B); x.lineTo(R,B); x.stroke(); }
+function label(x,t,px,py,col=MUTE,size=14,align="left",font="JetBrains Mono"){ x.fillStyle=col; x.font=`${size}px "${font}",monospace`; x.textAlign=align; x.fillText(t,px,py); x.textAlign="left"; }
+function dot(x,px,py,r,fill,stroke){ x.beginPath(); x.arc(px,py,r,0,7); if(fill){ x.fillStyle=fill; x.fill(); } if(stroke){ x.strokeStyle=stroke; x.lineWidth=2; x.stroke(); } }
+
+/* ---------- shared network helpers ---------- */
+// node positions for layers of sizes[] between x0..x1, centered in y0..y1
+function netPos(sizes,x0,x1,y0,y1,maxGap=110){
+  return sizes.map((n,i)=>{ const x=sizes.length>1?x0+(x1-x0)*i/(sizes.length-1):x0;
+    const gap=n>1?Math.min(maxGap,(y1-y0)/(n-1)):0, tot=gap*(n-1);
+    return Array.from({length:n},(_,j)=>[x,(y0+y1)/2-tot/2+j*gap]); });
+}
+const layerCol=(i,L)=>i===0?BLUE:i===L-1?PURPLE:Y;
+const relu=z=>Math.max(0,z), sig=z=>1/(1+Math.exp(-z));
+function hexA(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function plot(cv,xr,yr,pad=[70,30,30,60]){
+  const W=cv.offsetWidth, H=cv.offsetHeight, [L,T,R,B]=[pad[0],pad[1],W-pad[2],H-pad[3]];
+  const px=v=>L+(v-xr[0])/(xr[1]-xr[0])*(R-L), py=v=>B-(v-yr[0])/(yr[1]-yr[0])*(B-T);
+  const ix=p=>xr[0]+(p-L)/(R-L)*(xr[1]-xr[0]), iy=p=>yr[0]+(B-p)/(B-T)*(yr[1]-yr[0]);
+  return {W,H,L,T,R,B,px,py,ix,iy,xr,yr};
+}
+function frame(x,P,xt,yt,xl,yl,xf=v=>v,yf=v=>v){
+  x.lineWidth=1; x.strokeStyle="rgba(255,255,255,.05)";
+  for(const v of xt){ x.beginPath(); x.moveTo(P.px(v),P.T); x.lineTo(P.px(v),P.B); x.stroke(); }
+  for(const v of yt){ x.beginPath(); x.moveTo(P.L,P.py(v)); x.lineTo(P.R,P.py(v)); x.stroke(); }
+  axes(x,P.L,P.T,P.R,P.B);
+  for(const v of xt) label(x,xf(v),P.px(v),P.B+22,MUTE,14,"center");
+  for(const v of yt) label(x,yf(v),P.L-10,P.py(v)+5,MUTE,14,"right");
+  if(xl) label(x,xl,(P.L+P.R)/2,P.H-12,INK,16,"center");
+  if(yl){ x.save(); x.translate(18,(P.T+P.B)/2); x.rotate(-Math.PI/2); label(x,yl,0,0,INK,16,"center"); x.restore(); }
+}
+// zero lines through the origin, for plots that cross it
+function zeroAxes(x,P){ x.strokeStyle="rgba(255,255,255,.18)"; x.lineWidth=1.5; x.beginPath();
+  if(P.yr[0]<0&&P.yr[1]>0){ x.moveTo(P.L,P.py(0)); x.lineTo(P.R,P.py(0)); }
+  if(P.xr[0]<0&&P.xr[1]>0){ x.moveTo(P.px(0),P.T); x.lineTo(P.px(0),P.B); } x.stroke(); }
+function dashed(x,x1,y1,x2,y2,col,w=1.5,d=[5,5]){ x.save(); x.strokeStyle=col; x.lineWidth=w; x.setLineDash(d); x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke(); x.restore(); }
+function curve(x,P,f,col,w=3,n=300){ x.strokeStyle=col; x.lineWidth=w; x.beginPath();
+  for(let i=0;i<=n;i++){ const v=P.xr[0]+(P.xr[1]-P.xr[0])*i/n, y=clamp(P.py(f(v)),P.T-2000,P.B+2000); i?x.lineTo(P.px(v),y):x.moveTo(P.px(v),y); } x.stroke(); }
+function clipTo(x,P){ x.save(); x.beginPath(); x.rect(P.L,P.T,P.R-P.L,P.B-P.T); x.clip(); }
+const ARROW=`<marker id="__ID__" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>`;
+function defs(svg,id){ const d=svgEl("defs",{},svg); d.innerHTML=ARROW.replace("__ID__",id); return d; }
+
+/* ---------- small canvas helpers for this deck ---------- */
+function rrect(x,X,Y,w,h,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+w,Y,X+w,Y+h,r); x.arcTo(X+w,Y+h,X,Y+h,r); x.arcTo(X,Y+h,X,Y,r); x.arcTo(X,Y,X+w,Y,r); x.closePath(); }
+function arrow(x,x1,y1,x2,y2,col,w=2,head=9){ x.strokeStyle=col; x.fillStyle=col; x.lineWidth=w; x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke();
+  const a=Math.atan2(y2-y1,x2-x1); x.beginPath(); x.moveTo(x2,y2); x.lineTo(x2-head*Math.cos(a-.45),y2-head*Math.sin(a-.45)); x.lineTo(x2-head*Math.cos(a+.45),y2-head*Math.sin(a+.45)); x.closePath(); x.fill(); }
+function chip(x,t,cx,cy,col,fill,size=20,font="Space Grotesk"){ x.font=`500 ${size}px "${font}",sans-serif`; const w=x.measureText(t).width+22, h=size+16;
+  rrect(x,cx-w/2,cy-h/2,w,h,9); x.fillStyle=fill||"#24242a"; x.fill(); x.strokeStyle=col; x.lineWidth=1.5; x.stroke();
+  x.fillStyle=col; x.textAlign="center"; x.textBaseline="middle"; x.fillText(t,cx,cy+1); x.textAlign="left"; x.textBaseline="alphabetic"; return w; }
+
+/* ---------- pulses flowing through a layered network (title, recap, why-deep) ---------- */
+function flowNet(){
+  let P=[], glow=[], last=0, r=srand(7), key="";
+  return {
+    reset(){ P=[]; last=0; r=srand(7); key=""; },
+    draw(x,sizes,pos,dt,now,o={}){
+      const k=sizes.join(","), L=sizes.length; if(k!==key){ key=k; P=[]; glow=sizes.map(n=>Array(n).fill(0)); }
+      if(now-last>(o.every||260)){ last=now; P.push({l:0,i:(r()*sizes[0])|0,j:(r()*sizes[1])|0,t:0}); }
+      x.lineWidth=1; x.strokeStyle=o.edge||"rgba(255,255,255,.06)";
+      for(let l=0;l<L-1;l++) for(const a of pos[l]) for(const b of pos[l+1]){ x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); }
+      const nx=[];
+      for(const p of P){ p.t+=dt/(o.speed||900); const a=pos[p.l][p.i], b=pos[p.l+1][p.j], c=layerCol(p.l+1,L);
+        if(p.t>=1){ glow[p.l+1][p.j]=1; if(p.l+2<L){ const n=r()<.6?2:1; for(let q=0;q<n;q++) nx.push({l:p.l+1,i:p.j,j:(r()*sizes[p.l+2])|0,t:0}); } continue; }
+        const e=p.t, px=lerp(a[0],b[0],e), py=lerp(a[1],b[1],e);
+        x.strokeStyle=hexA(c,.35); x.lineWidth=2; x.beginPath(); x.moveTo(lerp(a[0],b[0],Math.max(0,e-.15)),lerp(a[1],b[1],Math.max(0,e-.15))); x.lineTo(px,py); x.stroke();
+        dot(x,px,py,3.5,c); nx.push(p); }
+      P=nx.slice(-(o.max||140));
+      const R=o.r||15;
+      pos.forEach((Lr,l)=>Lr.forEach(([a,b],j)=>{ const g=glow[l][j]; glow[l][j]=Math.max(0,g-dt/700); const c=layerCol(l,L);
+        x.globalAlpha=(o.base||.25)+g*(1-(o.base||.25)); dot(x,a,b,R+g*4,"#1c1c20",c); x.globalAlpha=1; if(g>0){ x.globalAlpha=g*.5; dot(x,a,b,R*.55,c); x.globalAlpha=1; } }));
+    }
+  };
+}
+function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
+  return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
+    tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
+A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
+$("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","training vs. inference","token · subword","tokenization","word embedding","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+  .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
+
+/* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
+(() => {
+  const svg=$("nestSvg"), defsEl=[...$("nestDefs").children]; let k=1;
+  const R=[[380,350,300,BLUE,"MACHINE LEARNING",100],[400,400,205,Y,"NEURAL NETWORKS",240],[410,450,105,GREEN,"DEEP LEARNING",458]];
+  const G=R.map(([cx,cy,r,c,t,ty])=>{ const g=svgEl("g",{style:"transition:opacity .5s"},svg);
+    svgEl("circle",{cx,cy,r,fill:hexA(c,.07),stroke:c,"stroke-width":3},g);
+    const tx=svgEl("text",{x:cx,y:ty,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":20,"font-weight":600,"letter-spacing":"2"},g); tx.textContent=t; return g; });
+  function draw(){ G.forEach((g,i)=>g.style.opacity=i<k?1:0); defsEl.forEach((d,i)=>{ d.classList.toggle("on",i<k); d.classList.toggle("hi",i===k-1); }); $("nestIdea").classList.toggle("on",k===3); }
+  svg.closest(".slide").addEventListener("click",e=>{ if(e.target.closest("button,a")) return; k=k<3?k+1:1; draw(); });
+  A.nest={ enter(dir){ k=dir<0?3:1; draw(); }, step(){ if(k<3){ k++; draw(); return true; } return false; }, back(){ if(k>1){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- why "deep": add hidden layers ---------- */
+(() => {
+  const cv=$("dpCv"), sl=$("dpL"), f=flowNet(); let n=1;
+  const sizes=()=>[4,...Array(n).fill(5),2];
+  function set(v){ n=v; sl.value=v; const s=sizes(); let c=0; for(let i=0;i<s.length-1;i++) c+=s[i]*s[i+1];
+    $("dpLv").textContent=n; $("dpConn").textContent=c; const t=$("dpTag"); t.textContent=n>=2?"deep":"shallow"; t.className="tag "+(n>=2?"t-y":"t-blue"); }
+  sl.oninput=()=>set(+sl.value);
+  A.deep={ enter(dir){ f.reset(); set(dir<0?6:1); }, step(){ if(n<6){ set(n+1); return true; } return false; }, back(){ if(n>1){ set(n-1); return true; } return false; },
+    tick(dt,now){ const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+      const s=sizes(), L=s.length, pos=netPos(s,80,W-80,70,H-150,100);
+      f.draw(x,s,pos,dt,now,{every:180,r:16,base:.5,edge:"rgba(255,255,255,.09)",speed:600});
+      const by=H-110;
+      label(x,"input",pos[0][0][0],by+40,BLUE,17,"center"); label(x,"output",pos[L-1][0][0],by+40,PURPLE,17,"center");
+      const x0=pos[1][0][0], x1=pos[L-2][0][0];
+      x.strokeStyle=Y; x.lineWidth=2; x.beginPath(); x.moveTo(x0-22,by-8); x.lineTo(x0-22,by); x.lineTo(x1+22,by); x.lineTo(x1+22,by-8); x.stroke();
+      label(x,`${n} hidden layer${n>1?"s":""}`,(x0+x1)/2,by+40,Y,17,"center"); } };
+})();
+
+/* ---------- recap: an image is 784 numbers ---------- */
+(() => {
+  const cv=$("pxCv"); let D=[], hov=-1, dg=6;
+  const off=document.createElement("canvas"); off.width=off.height=28;
+  function make(d){ const o=off.getContext("2d"); o.fillStyle="#000"; o.fillRect(0,0,28,28); o.fillStyle="#fff"; o.font='700 25px "Space Grotesk",sans-serif'; o.textAlign="center"; o.textBaseline="middle"; o.fillText(String(d),14,15);
+    const im=o.getImageData(0,0,28,28).data; D=[]; for(let i=0;i<784;i++) D.push(im[i*4]); }
+  const btns=$("pxDigits");
+  for(let d=0;d<10;d++){ const b=document.createElement("button"); b.className="btn"; b.textContent=d; b.style.cssText="padding:8px 0;width:46px;font-family:var(--mono)"; b.onclick=()=>{ dg=d; make(d); sel(); draw(); }; btns.appendChild(b); }
+  const sel=()=>[...btns.children].forEach((b,i)=>b.classList.toggle("on",i===dg));
+  function geo(){ const W=cv.offsetWidth, c=18; return {W,c,gx:(W-c*28)/2,gy:84}; }
+  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); const cx=Math.floor((mx-g.gx)/g.c), cy=Math.floor((my-g.gy)/g.c); const h=cx>=0&&cx<28&&cy>=0&&cy<28?cy*28+cx:-1; if(h!==hov){ hov=h; draw(); } };
+  cv.onmouseleave=()=>{ hov=-1; draw(); };
+  function draw(){ const x=ctxOf(cv), g=geo(), H=cv.offsetHeight; x.clearRect(0,0,g.W,H);
+    for(let i=0;i<784;i++){ const v=D[i], cx=i%28, cy=(i/28)|0; x.fillStyle=`rgb(${v},${v},${v})`; x.fillRect(g.gx+cx*g.c,g.gy+cy*g.c,g.c-1,g.c-1); }
+    label(x,"a typed digit, drawn the MNIST way",30,34,MUTE,14); label(x,"28 pixels wide × 28 pixels tall",g.gx+14*g.c,g.gy-14,MUTE,15,"center");
+    const sy=g.gy+28*g.c+48, bw=(g.W-60)/784;
+    label(x,"flattened: one row of 784 input numbers",30,sy-12,BLUE,15);
+    for(let i=0;i<784;i++){ const v=D[i]; x.fillStyle=v>0?`rgba(106,184,255,${.2+.8*v/255})`:"#24242a"; x.fillRect(30+i*bw,sy,Math.max(1,bw),40); }
+    if(hov>=0){ const cx=hov%28, cy=(hov/28)|0; x.strokeStyle=Y; x.lineWidth=2; x.strokeRect(g.gx+cx*g.c-1,g.gy+cy*g.c-1,g.c+1,g.c+1);
+      x.fillStyle=Y; x.fillRect(30+hov*bw-1,sy-5,3,50);
+      $("pxMsg").innerHTML=`pixel <b>#${hov+1}</b> of 784 (row ${cy+1}, column ${cx+1}) = <b>${D[hov]}</b>`; }
+    else $("pxMsg").innerHTML="Hover a pixel to read its number."; }
+  A.pixels={ enter(){ dg=6; make(6); sel(); hov=-1; draw(); } };
+})();
+
+/* ---------- recap: training vs inference ---------- */
+(() => { const cs=[...$("tvRow").children]; let k=1;
+  const show=()=>{ cs.forEach((c,i)=>c.classList.toggle("off",i>=k)); $("tvIdea").classList.toggle("on",k>=3); };
+  A.infer={ enter(dir){ k=dir<0?3:1; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+  $("tvRow").closest(".slide").addEventListener("click",()=>{ if(k<3){ k++; show(); } });
+})();
+
+/* ---------- subword tokens: click a word to split it ---------- */
+(() => {
+  const S=["The","computer","can","learn","how","to","read","and","write","words","."];
+  $("swSent").innerHTML=S.map(t=>`<span class="tk">${t}</span>`).join("");
+  const W=[["un","happy","the prefix is its own token"],["sun","flower","a compound word, split in two"],["quick","ly","the suffix is its own token"]];
+  const box=$("swCards"); let on=[false,false,false], idea=false;
+  box.innerHTML=W.map(([,,n])=>`<div class="card swC"><div class="k">click to split</div><div class="w"></div><div class="note">${n}</div></div>`).join("");
+  const cards=[...box.children];
+  function draw(){ cards.forEach((c,i)=>{ const [a,b]=W[i]; c.classList.toggle("on",on[i]);
+      c.querySelector(".w").innerHTML=on[i]?`<span class="tk y">${a}</span><span class="tk y">${b}</span>`:`<span class="tk">${a+b}</span>`; });
+    $("swIdea").classList.toggle("on",idea); }
+  cards.forEach((c,i)=>c.onclick=()=>{ on[i]=!on[i]; if(on.every(Boolean)) idea=true; draw(); });
+  A.subword={ enter(dir){ const v=dir<0; on=[v,v,v]; idea=v; draw(); },
+    step(){ const i=on.indexOf(false); if(i>=0){ on[i]=true; draw(); return true; } if(!idea){ idea=true; draw(); return true; } return false; },
+    back(){ if(idea){ idea=false; draw(); return true; } const i=on.lastIndexOf(true); if(i>=0){ on[i]=false; draw(); return true; } return false; } };
+})();
+
+/* ---------- word embeddings (same map as the Neural Networks deck) ---------- */
+(() => {
+  const cv=$("emCv"); let hov=-1;
+  const G=[[BLUE,"animals",[["dog",.18,.22],["puppy",.12,.3],["cat",.27,.17],["kitten",.31,.26],["horse",.2,.1],["cow",.28,.07]]],
+    [Y,"royalty",[["king",.72,.16],["queen",.83,.2],["prince",.7,.28],["princess",.82,.31],["man",.62,.22],["woman",.74,.08]]],
+    [GREEN,"food",[["pizza",.16,.72],["burger",.24,.8],["taco",.1,.84],["apple",.3,.64],["banana",.36,.72]]],
+    [AMBER,"vehicles",[["car",.7,.7],["truck",.78,.76],["bus",.86,.68],["bike",.66,.82],["boat",.8,.88]]],
+    [PURPLE,"feelings",[["happy",.48,.46],["joyful",.53,.52],["sad",.44,.56],["angry",.56,.42]]]];
+  const Wd=G.flatMap(([c,g,ws])=>ws.map(([w,x,y])=>({w,x,y,c,g})));
+  const geo=()=>{ const W=cv.offsetWidth, H=cv.offsetHeight; return {X:v=>40+v*(W-80),Y:v=>40+v*(H-80)}; };
+  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); let b=-1, bd=40; Wd.forEach((p,i)=>{ const d=Math.hypot(g.X(p.x)-mx,g.Y(p.y)-my); if(d<bd){ bd=d; b=i; } }); if(b!==hov){ hov=b; draw(); } };
+  cv.onmouseleave=()=>{ hov=-1; draw(); };
+  function near(i){ const p=Wd[i]; return Wd.map((q,j)=>[j,Math.hypot(q.x-p.x,q.y-p.y)]).filter(a=>a[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,3).map(a=>a[0]); }
+  function draw(){ const c=ctxOf(cv), g=geo(), W=cv.offsetWidth, H=cv.offsetHeight; c.clearRect(0,0,W,H);
+    c.strokeStyle="rgba(255,255,255,.04)"; for(let i=1;i<10;i++){ c.beginPath(); c.moveTo(i*W/10,0); c.lineTo(i*W/10,H); c.moveTo(0,i*H/10); c.lineTo(W,i*H/10); c.stroke(); }
+    const nb=hov>=0?near(hov):[];
+    if(hov>=0) nb.forEach(j=>{ c.strokeStyle=hexA(Wd[hov].c,.7); c.lineWidth=2; c.beginPath(); c.moveTo(g.X(Wd[hov].x),g.Y(Wd[hov].y)); c.lineTo(g.X(Wd[j].x),g.Y(Wd[j].y)); c.stroke(); });
+    Wd.forEach((p,i)=>{ const a=hov<0||i===hov||nb.includes(i)?1:.3; c.globalAlpha=a; dot(c,g.X(p.x),g.Y(p.y),i===hov?9:6,p.c);
+      label(c,p.w,g.X(p.x)+12,g.Y(p.y)+6,i===hov?"#fff":p.c,i===hov?22:18,"left","Space Grotesk"); c.globalAlpha=1; });
+    if(hov>=0){ const p=Wd[hov]; $("emMsg").innerHTML=`<b>${p.w}</b> = [${(p.x*2-1).toFixed(2)}, ${(1-p.y*2).toFixed(2)}]<br>nearest: ${nb.map(j=>Wd[j].w).join(", ")}`; }
+    else $("emMsg").innerHTML="Hover a word to see its nearest neighbors."; }
+  A.embed={ enter(){ hov=-1; draw(); } };
+})();
+
+/* ---------- does the order matter? shuffle rows vs. words ---------- */
+(() => {
+  const rows=[...$("sqTbl").tBodies[0].rows], ws=[...$("sqWords").children]; let sh=false, idea=false;
+  function draw(){ const h=rows[0].offsetHeight, n=rows.length; rows.forEach((r,i)=>r.style.transform=sh?`translateY(${(n-1-2*i)*h}px)`:"none");
+    const dx=ws[4].offsetLeft-ws[1].offsetLeft; ws[1].style.transform=sh?`translateX(${dx}px)`:"none"; ws[4].style.transform=sh?`translateX(${-dx}px)`:"none";
+    ws[1].classList.toggle("y",sh); ws[4].classList.toggle("y",sh);
+    $("sqMsg").innerHTML=sh?"Rows: same houses, same prices. Words: “The <b>man</b> bit the <b>dog</b>”, a whole new meaning!":"Shuffle both. Which one breaks?";
+    $("sqBtn").textContent=sh?"Put it back":"Shuffle the order"; $("sqIdea").classList.toggle("on",idea); }
+  $("sqBtn").onclick=()=>{ sh=!sh; if(sh) idea=true; draw(); };
+  A.seq={ enter(dir){ sh=dir<0; idea=dir<0; draw(); }, step(){ if(!sh){ sh=true; idea=true; draw(); return true; } return false; }, back(){ if(sh){ sh=false; idea=false; draw(); return true; } return false; } };
+})();
+
+/* ---------- toolbox: one row per press ---------- */
+(() => { const rs=[...$("tbT").tBodies[0].rows]; let k=1;
+  const show=()=>rs.forEach((r,i)=>r.classList.toggle("off",i>=k));
+  A.toolbox={ enter(dir){ k=dir<0?rs.length:1; show(); }, step(){ if(k<rs.length){ k++; show(); return true; } return false; }, back(){ if(k>1){ k--; show(); return true; } return false; } };
+})();
+
+/* ---------- rnn: feed one word at a time, watch the hidden state ---------- */
+(() => {
+  const cv=$("rnCv"), Wd=["The","cow","jumped","over","the","moon","."];
+  const r=srand(11), E={}; Wd.forEach(w=>{ const k=w.toLowerCase(); if(!E[k]) E[k]=Array.from({length:5},()=>r()*2-1); });
+  const Hs=[]; let h=[0,0,0,0,0]; Wd.forEach(w=>{ const e=E[w.toLowerCase()]; h=h.map((v,i)=>Math.tanh(.8*v+1.1*e[i])); Hs.push(h); });
+  let k=0, t0=-1e9;
+  function msg(){ $("rnMsg").innerHTML=k===0?"Press <b>Next word</b> (or →) to feed in the first word.":k<Wd.length?`Read <b class="cIn">“${Wd[k-1]}”</b>. The new <b class="y">hidden state</b> mixes it with everything before.`:"Done: one hidden state sums up the whole sentence, built one word at a time.";
+    $("rnNext").textContent=k<Wd.length?"Next word ▶":"Done ✓"; }
+  const set=(v,anim=true)=>{ k=clamp(v,0,Wd.length); t0=anim?performance.now():-1e9; msg(); };
+  $("rnNext").onclick=()=>set(k+1); $("rnReset").onclick=()=>set(0);
+  A.rnn={ enter(dir){ set(dir<0?Wd.length:0,false); }, step(){ if(k<Wd.length){ set(k+1); return true; } return false; }, back(){ if(k>0){ set(k-1,false); return true; } return false; },
+    tick(dt,now){ const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+      const a=clamp((now-t0)/700,0,1);
+      // rolled-up view
+      const mx=W/2, my=150;
+      label(x,"ROLLED UP",40,52,MUTE,14);
+      x.strokeStyle=Y; x.lineWidth=3; x.beginPath(); x.moveTo(mx+38,my); x.lineTo(mx+90,my); x.lineTo(mx+90,my-80); x.lineTo(mx-90,my-80); x.lineTo(mx-90,my); x.stroke();
+      arrow(x,mx-90,my,mx-40,my,Y,3);
+      label(x,"hidden state loops back",mx,my-92,Y,15,"center");
+      rrect(x,mx-36,my-36,72,72,12); x.fillStyle="#16161a"; x.fill(); x.strokeStyle=Y; x.lineWidth=3; x.stroke();
+      label(x,"RNN",mx,my+6,INK,18,"center");
+      arrow(x,mx,my+92,mx,my+40,BLUE,3); label(x,"next word",mx,my+112,BLUE,15,"center");
+      x.strokeStyle=LINE; x.lineWidth=1; x.setLineDash([6,6]); x.beginPath(); x.moveTo(30,300); x.lineTo(W-30,300); x.stroke(); x.setLineDash([]);
+      label(x,"UNROLLED: THE SAME CELL, ONCE PER WORD",40,332,MUTE,14);
+      // unrolled
+      const n=Wd.length, gap=(W-60)/n, cy=440, cs=54;
+      for(let i=0;i<n;i++){ const cx=30+gap*(i+.5), done=i<k, cur=i===k-1;
+        x.globalAlpha=done?1:.25;
+        chip(x,Wd[i],cx,560,BLUE,"#16202b",20);
+        arrow(x,cx,540,cx,cy+cs/2+4,BLUE,2,8);
+        rrect(x,cx-cs/2,cy-cs/2,cs,cs,10); x.fillStyle="#16161a"; x.fill(); x.strokeStyle=done?Y:LINE; x.lineWidth=cur?3:2; x.stroke();
+        label(x,"h"+(i+1),cx,cy+6,done?Y:MUTE,15,"center");
+        if(i<n-1){ const on=i<k-1||(cur&&false); x.globalAlpha=i<k-1?1:.25; arrow(x,cx+cs/2+2,cy,cx+gap-cs/2-4,cy,Y,2.5,8); x.globalAlpha=done?1:.25; }
+        if(done){ const hv=Hs[i], s=cur?a:1, base=cy-cs/2-44;
+          for(let j=0;j<5;j++){ const v=hv[j]*28*s; x.fillStyle=v>=0?Y:AMBER; x.fillRect(cx-23+j*10,v>=0?base-v:base,8,Math.abs(v)); }
+          x.fillStyle=LINE; x.fillRect(cx-25,base,50,1); }
+        x.globalAlpha=1; }
+      // pulse for the word just read
+      if(k>0&&a<1){ const i=k-1, cx=30+gap*(i+.5);
+        if(a<.5){ const e=ease(a*2); dot(x,cx,lerp(540,cy+cs/2,e),6,BLUE); }
+        else if(i>0){ const e=ease((a-.5)*2); dot(x,lerp(cx-gap+cs/2,cx-cs/2,e),cy,6,Y); } }
+      // what the memory still holds: older words fade
+      label(x,"WHAT THE MEMORY STILL HOLDS",40,616,MUTE,14);
+      x.font='500 24px "Space Grotesk",sans-serif'; let px=40;
+      for(let i=0;i<k;i++){ const age=k-1-i; x.globalAlpha=Math.max(.12,Math.pow(.62,age)); x.fillStyle=Y; x.fillText(Wd[i],px,652); px+=x.measureText(Wd[i]).width+12; }
+      x.globalAlpha=1; } };
+})();
+
+/* ---------- memory activity: read six sentences, then answer ---------- */
+(() => {
+  const S=["Maya packed a red umbrella.","The train leaves at 9:15.","Maya bought a blueberry muffin.","The weather forecast says rain.","The train platform changed to 4.","Maya left her umbrella at the café."];
+  const Q=[["What color was the umbrella?","red"],["Which platform should Maya go to?","platform 4"],["Where is the umbrella now?","at the café"],["What did Maya buy?","a blueberry muffin"]];
+  const sL=$("mmS"), qL=$("mmQ");
+  sL.innerHTML=S.map(s=>`<div class="mmS">${s}</div>`).join("")+`<div class="mmWait" id="mmWait" style="position:absolute;inset:0;margin:0;display:grid;place-items:center">six sentences are waiting</div>`;
+  qL.innerHTML=Q.map(([q,a])=>`<div class="mmQ"><div class="q">${q}</div><div class="a">→ ${a}</div></div>`).join("");
+  const ss=[...sL.querySelectorAll(".mmS")], qs=[...qL.children];
+  const PER=2600, HOLD=2600, TOT=S.length*PER+HOLD;
+  let ph=0, t0=0, qn=0, shown=[false,false,false,false];
+  qs.forEach((q,i)=>q.onclick=()=>{ if(ph>=2&&i<qn){ shown[i]=true; render(); } });
+  function render(){
+    sL.style.opacity=ph<=1?1:0; qL.style.opacity=ph>=2?1:0; $("mmWait").style.opacity=ph===0?1:0;
+    if(ph!==1) ss.forEach(s=>s.classList.toggle("on",false));
+    qs.forEach((q,i)=>{ q.classList.toggle("on",ph>=2&&i<qn); q.classList.toggle("show",ph>=2&&i<qn&&shown[i]); });
+    $("mmIdea").classList.toggle("on",ph===3);
+    $("mmGo").textContent=ph===0?"Start reading ▶":ph===1?"Skip ▶":ph===2?"Next ▶":"Done ✓";
+    if(ph!==1) $("mmBar").style.width=ph>=2?"100%":"0"; }
+  function step(){
+    if(ph===0){ ph=1; t0=performance.now(); render(); return true; }
+    if(ph===1){ ph=2; qn=1; render(); return true; }
+    if(ph===2){ if(!shown[qn-1]){ shown[qn-1]=true; render(); return true; } if(qn<4){ qn++; render(); return true; } ph=3; render(); return true; }
+    return false; }
+  $("mmGo").onclick=step; $("mmReset").onclick=()=>{ ph=0; qn=0; shown=[false,false,false,false]; render(); };
+  A.memory={ enter(dir){ if(dir<0){ ph=3; qn=4; shown=[true,true,true,true]; } else { ph=0; qn=0; shown=[false,false,false,false]; } render(); },
+    step,
+    back(){ if(ph===3){ ph=2; render(); return true; }
+      if(ph===2){ if(shown[qn-1]){ shown[qn-1]=false; render(); return true; } if(qn>1){ qn--; render(); return true; } ph=0; qn=0; render(); return true; }
+      if(ph===1){ ph=0; render(); return true; } return false; },
+    tick(dt,now){ if(ph!==1) return; const e=now-t0; const n=Math.min(S.length,Math.floor(e/PER)+1);
+      ss.forEach((s,i)=>s.classList.toggle("on",i<n)); $("mmBar").style.width=(Math.min(1,e/TOT)*100)+"%";
+      if(e>=TOT){ ph=2; qn=1; render(); } } };
+})();
+
+/* ---------- lstm: gates on a memory cell, fed the Maya story ---------- */
+(() => {
+  const svg=$("lmSvg"); defs(svg,"lmA");
+  svgEl("rect",{x:110,y:30,width:640,height:270,rx:26,fill:"#16161a",stroke:LINE,"stroke-width":2},svg);
+  const tx=(t,x,y,c,s=16,a="middle",w=400)=>{ const e=svgEl("text",{x,y,"text-anchor":a,fill:c,"font-family":"JetBrains Mono","font-size":s,"font-weight":w},svg); e.textContent=t; return e; };
+  const G={}; const grp=p=>(G[p]=svgEl("g",{class:"lmG","data-p":p},svg));
+  // inputs along the bottom: previous state + new word
+  svgEl("path",{d:"M20 255 H660",stroke:MUTE,"stroke-width":3,fill:"none"},svg);
+  svgEl("line",{x1:200,y1:345,x2:200,y2:262,stroke:BLUE,"stroke-width":3,"marker-end":"url(#lmA)"},svg);
+  tx("new word",212,335,BLUE,15,"start"); tx("previous output",24,280,MUTE,14,"start");
+  // memory line
+  const gc=grp("cell"); svgEl("line",{x1:20,y1:75,x2:834,y2:75,stroke:Y,"stroke-width":6,"marker-end":"url(#lmA)"},gc);
+  const t1=svgEl("text",{x:24,y:55,fill:Y,"font-family":"JetBrains Mono","font-size":14},gc); t1.textContent="memory in";
+  const t2=svgEl("text",{x:836,y:55,"text-anchor":"end",fill:Y,"font-family":"JetBrains Mono","font-size":14},gc); t2.textContent="memory out";
+  function gate(p,xc,col,name,op){ const g=grp(p);
+    svgEl("line",{x1:xc,y1:255,x2:xc,y2:210,stroke:col,"stroke-width":3},g);
+    svgEl("rect",{x:xc-52,y:160,width:104,height:50,rx:10,fill:hexA(col,.14),stroke:col,"stroke-width":2.5},g);
+    const t=svgEl("text",{x:xc,y:191,"text-anchor":"middle",fill:col,"font-family":"JetBrains Mono","font-size":17,"font-weight":600},g); t.textContent=name;
+    return g; }
+  const gf=gate("f",300,RED,"forget"); svgEl("line",{x1:300,y1:160,x2:300,y2:101,stroke:RED,"stroke-width":3,"marker-end":"url(#lmA)"},gf);
+  svgEl("circle",{cx:300,cy:75,r:22,fill:"#16161a",stroke:RED,"stroke-width":3},gf); { const t=svgEl("text",{x:300,y:84,"text-anchor":"middle",fill:RED,"font-size":28,"font-family":"JetBrains Mono"},gf); t.textContent="×"; }
+  const gi=gate("i",480,GREEN,"input"); svgEl("line",{x1:480,y1:160,x2:480,y2:101,stroke:GREEN,"stroke-width":3,"marker-end":"url(#lmA)"},gi);
+  svgEl("circle",{cx:480,cy:75,r:22,fill:"#16161a",stroke:GREEN,"stroke-width":3},gi); { const t=svgEl("text",{x:480,y:84,"text-anchor":"middle",fill:GREEN,"font-size":28,"font-family":"JetBrains Mono"},gi); t.textContent="+"; }
+  const go=gate("o",660,BLUE,"output");
+  svgEl("line",{x1:660,y1:98,x2:660,y2:104,stroke:BLUE,"stroke-width":3},go);
+  svgEl("line",{x1:660,y1:160,x2:660,y2:146,stroke:BLUE,"stroke-width":3,"marker-end":"url(#lmA)"},go);
+  svgEl("circle",{cx:660,cy:125,r:20,fill:"#16161a",stroke:BLUE,"stroke-width":3},go); { const t=svgEl("text",{x:660,y:134,"text-anchor":"middle",fill:BLUE,"font-size":26,"font-family":"JetBrains Mono"},go); t.textContent="×"; }
+  svgEl("path",{d:"M680 125 H790 V255 H826",stroke:BLUE,"stroke-width":3,fill:"none","marker-end":"url(#lmA)"},go);
+  { const t=svgEl("text",{x:800,y:285,"text-anchor":"middle",fill:BLUE,"font-family":"JetBrains Mono","font-size":14},go); t.textContent="output"; }
+  const ST=[
+    {s:"Maya packed a red umbrella.",add:[["u","umbrella: red, in her bag"]],g:"i",msg:'<b class="cG">Input gate</b> opens: store the umbrella.'},
+    {s:"The train leaves at 9:15.",add:[["t","train: 9:15"]],g:"i",msg:'<b class="cG">Input gate</b>: store the train time.'},
+    {s:"Maya bought a blueberry muffin.",add:[["m","bought: blueberry muffin"]],g:"i",msg:'<b class="cG">Input gate</b>: store what she bought.'},
+    {s:"The weather forecast says rain.",add:[["r","forecast: rain",.45]],g:"i",msg:'<b class="cG">Input gate</b> barely opens: a side detail, stored weakly.'},
+    {s:"The train platform changed to 4.",add:[["p","platform: 4"]],g:"i",msg:'<b class="cG">Input gate</b>: store the new platform.'},
+    {s:"Maya left her umbrella at the café.",forget:["u"],add:[["u2","umbrella: red, at the café"]],g:"fi",msg:'<b class="cR">Forget gate</b> drops “in her bag”. <b class="cG">Input gate</b> stores the new place.'},
+    {q:"Where is the umbrella now?",out:"u2",g:"o",msg:'<b class="cBl">Output gate</b> picks what this question needs: <b>at the café</b>.'}];
+  let k=0, hov="";
+  function memAt(k){ let m=[]; for(let s=0;s<k;s++){ const st=ST[s]; m=m.filter(it=>it.st!=="gone").map(it=>({...it,st:"keep"}));
+      if(st.forget) m.forEach(it=>{ if(st.forget.includes(it.id)) it.st="gone"; });
+      if(st.add) st.add.forEach(([id,t,w])=>m.push({id,t,w:w||1,st:"new"}));
+      if(st.out) m.forEach(it=>{ if(it.id===st.out) it.st="out"; }); } return m; }
+  const items=[...$("lmParts").children];
+  function draw(){ const m=memAt(k), st=ST[k-1];
+    $("lmMem").innerHTML=m.length?m.map(it=>`<span class="lmChip ${it.st}" style="opacity:${it.st==="gone"?.55:it.w}">${it.t}</span>`).join(""):'<span class="hint">empty</span>';
+    $("lmSent").textContent=k===0?"Press “Next sentence” to feed in the story.":st.q?"Q: "+st.q:st.s;
+    $("lmMsg").innerHTML=k===0?"":st.msg;
+    const g=st?st.g:"";
+    ["f","i","o"].forEach(p=>{ G[p].classList.toggle("fire",g.includes(p)); G[p].classList.toggle("dim",hov?p!==hov:(k>0&&!g.includes(p))); });
+    G.cell.classList.toggle("dim",!!hov);
+    items.forEach(it=>it.classList.toggle("on",hov?it.dataset.p===hov:g.includes(it.dataset.p)));
+    $("lmNext").textContent=k<ST.length?"Next sentence ▶":"Done ✓"; }
+  const setH=p=>{ hov=p; draw(); };
+  items.forEach(it=>{ it.onmouseenter=()=>setH(it.dataset.p); it.onmouseleave=()=>setH(""); });
+  ["f","i","o"].forEach(p=>{ G[p].style.cursor="pointer"; G[p].addEventListener("mouseenter",()=>setH(p)); G[p].addEventListener("mouseleave",()=>setH("")); });
+  $("lmNext").onclick=()=>{ if(k<ST.length){ k++; draw(); } }; $("lmReset").onclick=()=>{ k=0; draw(); };
+  A.lstm={ enter(dir){ k=dir<0?ST.length:0; hov=""; draw(); }, step(){ if(k<ST.length){ k++; draw(); return true; } return false; }, back(){ if(k>0){ k--; draw(); return true; } return false; } };
+})();
+
+/* ---------- the problem: reading a long paragraph one word at a time ---------- */
+(() => {
+  const T="Maya packed a red umbrella before she left home. At the station she learned that the train platform had changed, so she hurried across the bridge, bought a blueberry muffin, and found a seat by the window. Hours later, when the conductor asked what she had left behind at the café, she remembered her …".split(" ");
+  const box=$("slText"); box.innerHTML=T.map(w=>`<span>${w}</span>`).join(" "); const sp=[...box.children]; let t=0, li=-1;
+  A.slow={ enter(){ t=0; li=-1; }, tick(dt){ t+=dt; const i=Math.floor(t/230)%(T.length+10); if(i===li) return; li=i;
+    sp.forEach((s,j)=>{ const age=i-j; s.style.color=age===0?"#121214":j===4?Y:"#d6d3cb"; s.style.background=age===0?Y:"transparent"; s.style.opacity=age<0?.15:age===0?1:Math.max(.1,Math.pow(.93,age)); });
+    $("slStep").textContent=`step ${Math.min(i+1,T.length)} of ${T.length}`; } };
+})();
+
+/* ---------- gpus: compare three cards ---------- */
+(() => {
+  const N=[["H100","data center",Y],["RTX 4090","gaming",BLUE],["RTX 3070","gaming",hexA(BLUE,.55)]];
+  const D={
+    cuda:{v:[16896,16384,5888],f:v=>v.toLocaleString("en-US")+" CUDA cores",m:"<b>CUDA cores</b> do the everyday math, thousands at once. Surprise: the gaming RTX 4090 has <b>almost as many</b> as the H100. Core count isn’t the whole story."},
+    tensor:{v:[528,512,184],f:v=>v+" Tensor cores",m:"<b>Tensor cores</b> do one job: multiplying grids of numbers (matrices), the main math inside a neural network. Newer cards have more of them, and they are what make deep learning fast."},
+    mem:{v:[80,24,8],f:v=>v+" GB",m:"A model has to <b>fit in GPU memory</b> while it trains. 80 GB holds a much bigger model than 24 GB, and data centers link <b class=\"y\">thousands</b> of H100s together."},
+    bw:{v:[3350,1008,448],f:v=>(v/1000).toFixed(2).replace(/0$/,"")+" TB/s",m:"<b>Memory speed</b>: how fast numbers move between memory and the cores. Deep learning moves huge amounts of numbers, so the H100 keeps its cores fed."}};
+  const box=$("gpBars");
+  box.innerHTML=N.map(([n,d])=>`<div class="gbar"><div><div class="nm">${n}</div><div class="dt">${d}</div></div><div class="trk"><div class="fill"></div><span class="lb"></span></div></div>`).join("");
+  const bars=[...box.children];
+  function set(k){ const d=D[k], mx=Math.max(...d.v);
+    bars.forEach((b,i)=>{ const f=b.querySelector(".fill"), l=b.querySelector(".lb"); f.style.width=(d.v[i]/mx*100)+"%"; f.style.background=N[i][2]; l.textContent=d.f(d.v[i]); l.style.color=i===0?"#121214":INK; });
+    $("gpMsg").innerHTML=d.m; }
+  const keys=Object.keys(D); let ki=0;
+  const setTab=tabs($("gpTabs"),k=>{ ki=keys.indexOf(k); set(k); });
+  const go=i=>{ ki=i; setTab(keys[i]); set(keys[i]); };
+  A.gpu={ enter(dir){ go(dir<0?keys.length-1:0); }, step(){ if(ki<keys.length-1){ go(ki+1); return true; } return false; }, back(){ if(ki>0){ go(ki-1); return true; } return false; } };
+})();
+
+/* ---------- cuda: split 256 jobs across more cores ---------- */
+(() => {
+  const cv=$("cuCv"), sl=$("cuK"), K=[1,4,16,64,256], STEP=40; let cores=1, run=false, t=0, done=0, ran=0;
+  function info(){ $("cuKv").textContent=cores; const w=256/cores; $("cuT").innerHTML=`${w} step${w>1?"s":""} to finish`; }
+  sl.oninput=()=>{ cores=K[+sl.value]; run=false; done=0; info(); };
+  const start=()=>{ run=true; t=0; done=0; ran++; };
+  $("cuRun").onclick=start;
+  A.cuda={ enter(){ sl.value=0; cores=1; run=false; done=0; ran=0; info(); },
+    step(){ if(ran===0){ start(); return true; } if(cores<256){ sl.value=4; cores=256; info(); start(); return true; } return false; },
+    back(){ if(ran>0){ sl.value=0; cores=1; run=false; done=0; ran=0; info(); return true; } return false; },
+    tick(dt){ if(run){ t+=dt; done=Math.min(256,(Math.floor(t/STEP)+1)*cores); if(done>=256) run=false; }
+      const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+      const c=28, g=4, sz=16*c+15*g, ox=(W-sz)/2, oy=96;
+      const wave=Math.ceil(done/cores);
+      label(x,`${cores} core${cores>1?"s":""} working`,ox,58,Y,18);
+      label(x,`step ${wave} of ${256/cores}`,ox+sz,58,INK,18,"right");
+      for(let i=0;i<256;i++){ const cx=ox+(i%16)*(c+g), cy=oy+((i/16)|0)*(c+g);
+        const isDone=i<done, isCur=run&&i>=done-cores&&i<done;
+        rrect(x,cx,cy,c,c,5); x.fillStyle=isCur?Y:isDone?hexA(GREEN,.55):"#1c1c20"; x.fill(); }
+      label(x,done>=256?"all 256 jobs done ✓":`${done} of 256 jobs done`,W/2,oy+sz+40,done>=256?GREEN:MUTE,18,"center");
+      label(x,"256 small jobs, like the 256 numbers a layer outputs",W/2,oy+sz+68,MUTE,14,"center"); } };
+})();
+
+/* ---------- race: rnn (one word per step) vs transformer (all words in one step) ---------- */
+(() => {
+  const cv=$("raCv"), SEN={s:"The cow jumped over the moon .".split(" "),l:"The cow that the farmer bought jumped over the bright moon .".split(" ")};
+  const STEP=520; let Wd=SEN.s, run=false, t=0, idea=false;
+  const total=()=>Wd.length*STEP;
+  const setTab=tabs($("raTabs"),k=>{ Wd=SEN[k]; run=false; t=0; });
+  $("raGo").onclick=()=>{ run=true; t=0; };
+  const showIdea=v=>{ idea=v; $("raIdea").classList.toggle("on",v); };
+  A.race={ enter(dir){ setTab("s"); Wd=SEN.s; run=false; t=dir<0?total():0; showIdea(dir<0); },
+    step(){ if(!run&&t===0){ run=true; return true; } if(t<total()){ t=total(); run=false; return true; } if(!idea){ showIdea(true); return true; } return false; },
+    back(){ if(idea){ showIdea(false); return true; } if(t>0){ t=0; run=false; return true; } return false; },
+    tick(dt){ if(run){ t+=dt; if(t>=total()){ t=total(); run=false; } }
+      const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+      const n=Wd.length, x0=250, x1=W-190, gap=(x1-x0)/n, cx=i=>x0+gap*(i+.5);
+      const lanes=[["RNN","one word per step",130],["Transformer","all words in one step",330]];
+      lanes.forEach(([a,b,y])=>{ label(x,a,30,y-4,INK,24,"left","Space Grotesk"); label(x,b,30,y+22,MUTE,14); });
+      x.strokeStyle=LINE; x.beginPath(); x.moveTo(20,215); x.lineTo(W-20,215); x.stroke();
+      // rnn lane
+      const rs=t/STEP, rDone=Math.floor(rs);
+      for(let i=0;i<n;i++){ const d=i<rDone, cur=i===rDone&&run;
+        if(i>0&&i<=rDone){ x.globalAlpha=1; arrow(x,cx(i-1)+18,130,cx(i)-18,130,hexA(Y,.6),2,7); }
+        x.globalAlpha=d||cur?1:.3; chip(x,Wd[i],cx(i),130,d?Y:cur?INK:MUTE,d?"#2a2410":"#1c1c20",19);
+        if(cur){ x.fillStyle=Y; x.fillRect(cx(i)-20,155,40*(rs-rDone),4); } }
+      x.globalAlpha=1;
+      // transformer lane
+      const p=clamp(t/STEP,0,1);
+      if(p>=1){ x.lineWidth=1.2; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const a=cx(i), b=cx(j), hgt=24+(j-i)*12; x.strokeStyle=hexA(GREEN,.22); x.beginPath(); x.moveTo(a,310); x.quadraticCurveTo((a+b)/2,310-hgt*1.6,b,310); x.stroke(); } }
+      for(let i=0;i<n;i++){ x.globalAlpha=p>0?1:.3; chip(x,Wd[i],cx(i),330,p>=1?GREEN:p>0?INK:MUTE,p>=1?"#14241a":"#1c1c20",19);
+        if(p>0&&p<1){ x.fillStyle=GREEN; x.fillRect(cx(i)-20,355,40*p,4); } }
+      x.globalAlpha=1;
+      // step counters
+      const rN=Math.min(n,Math.ceil(rs-1e-9)), tN=t>0?1:0;
+      label(x,`${rN} / ${n} steps`,W-30,128,rN>=n?Y:INK,20,"right"); if(rN>=n) label(x,"done ✓",W-30,152,Y,15,"right");
+      label(x,`${tN} step`,W-30,328,tN?GREEN:INK,20,"right"); if(p>=1) label(x,"done ✓",W-30,352,GREEN,15,"right"); } };
+})();
+
+/* ---------- attention: what does "it" mean? guess, then see the weights ---------- */
+(() => {
+  const S=[
+    {w:"The animal didn’t cross the street because it was tired .",f:7,ask:"What does “it” refer to?",ch:[["the animal",1],["the street",0]],a:{1:.52,9:.22,5:.08,3:.05},why:"<b class=\"y\">tired</b> is the clue: an animal can be tired, a street can’t."},
+    {w:"The trophy did not fit in the suitcase because it was too large .",f:9,ask:"What does “it” refer to?",ch:[["the trophy",1],["the suitcase",0]],a:{1:.5,12:.24,7:.1,4:.06},why:"Something too <b class=\"y\">large</b> doesn’t fit, so “it” is the trophy."},
+    {w:"The trophy did not fit in the suitcase because it was too small .",f:9,ask:"What does “it” refer to?",ch:[["the trophy",0],["the suitcase",1]],a:{7:.5,12:.24,1:.1,4:.06},why:"Change one word and the answer flips: a suitcase that is too <b class=\"y\">small</b> can’t hold the trophy."},
+    {w:"The bat flew out of the cave at dusk .",f:1,ask:"Which kind of “bat”?",ch:[["🦇 the animal",1],["⚾ a baseball bat",0]],a:{2:.38,6:.3,8:.2},why:"<b class=\"y\">flew</b>, <b class=\"y\">cave</b> and <b class=\"y\">dusk</b> all point to the animal."},
+    {w:"She deposited the check at the bank .",f:6,ask:"Which kind of “bank”?",ch:[["🏦 where money is kept",1],["🏞️ the side of a river",0]],a:{1:.45,3:.35,0:.06},why:"<b class=\"y\">deposited</b> and <b class=\"y\">check</b> are money words, so it’s the money bank."}];
+  const svg=$("itSvg"), wordsEl=$("itWords"), chEl=$("itCh"), tabEl=$("itTabs");
+  tabEl.innerHTML=S.map((_,i)=>`<button data-k="${i}">${i+1}</button>`).join("");
+  let si=0, rev=false, pick=-1; const seen=new Set();
+  const setTab=tabs(tabEl,k=>{ si=+k; rev=false; pick=-1; draw(); });
+  function draw(){ const s=S[si], W=s.w.split(" ");
+    setTab(String(si)); [...tabEl.children].forEach((b,i)=>b.classList.toggle("done",seen.has(i)));
+    wordsEl.innerHTML=W.map((w,i)=>`<span class="itW${i===s.f?" f":rev&&s.a[i]?" hot":""}">${w}</span>`).join("");
+    $("itAsk").textContent=s.ask;
+    chEl.innerHTML=s.ch.map(([t,ok],i)=>`<button class="btn${rev?(ok?" ok":i===pick?" bad":""):""}" data-i="${i}">${t}${rev&&ok?" ✓":""}</button>`).join("");
+    [...chEl.children].forEach(b=>b.onclick=()=>{ if(rev) return; pick=+b.dataset.i; reveal(); });
+    $("itWhy").innerHTML=rev?(pick>=0?(s.ch[pick][1]?"✓ Right. ":"✗ Not quite. "):"")+s.why+' <span class="muted">Thicker line = more attention.</span>':"Pick an answer, then see where the attention goes.";
+    requestAnimationFrame(arcs); }
+  function arcs(){ svg.innerHTML=""; if(!rev) return; const s=S[si], ws=[...wordsEl.children], top=wordsEl.offsetTop-4;
+    const c=i=>ws[i].offsetLeft+ws[i].offsetWidth/2, fx=c(s.f);
+    for(const k in s.a){ const w=s.a[k], tx=c(+k), cy=Math.max(18,top-60-Math.abs(tx-fx)*.22);
+      svgEl("path",{d:`M${fx} ${top} Q${(fx+tx)/2} ${cy} ${tx} ${top}`,fill:"none",stroke:Y,"stroke-width":2+18*w,"stroke-opacity":.3+.7*w,"stroke-linecap":"round"},svg);
+      const t=svgEl("text",{x:(fx+tx)/2,y:(top+cy)/2-6,"text-anchor":"middle",fill:INK,"font-family":"JetBrains Mono","font-size":16,"font-weight":600},svg); t.textContent=Math.round(w*100)+"%"; } }
+  function reveal(){ rev=true; seen.add(si); draw(); }
+  A.itmeans={ enter(dir){ seen.clear(); if(dir<0){ S.forEach((_,i)=>seen.add(i)); si=S.length-1; rev=true; } else { si=0; rev=false; } pick=-1; draw(); },
+    step(){ if(!rev){ reveal(); return true; } if(si<S.length-1){ si++; rev=false; pick=-1; draw(); return true; } return false; },
+    back(){ if(rev){ rev=false; pick=-1; draw(); return true; } if(si>0){ si--; rev=true; pick=-1; draw(); return true; } return false; } };
+})();
+
+/* ---------- cnn feature layers ---------- */
+(() => { const items=[...$("cnList").children]; let k=0;
+  const img=v=>{ $("cnCar").style.opacity=v==="car"?1:0; $("cnFace").style.opacity=v==="face"?1:0; };
+  const setTab=tabs($("cnTabs"),img);
+  const show=()=>{ items.forEach((it,i)=>it.classList.toggle("on",i===k-1)); $("cnList").classList.toggle("dim",k>0); };
+  A.cnn={ enter(dir){ setTab("car"); img("car"); k=dir<0?3:0; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>0){ k--; show(); return true; } return false; } };
+})();
+
+/* ---------- kernel: slide a 3x3 edge filter over a 12x12 image ---------- */
+(() => {
+  const cv=$("knCv"), N=12, M=10;
+  const IMG=Array.from({length:N*N},(_,i)=>{ const r=(i/N)|0, c=i%N; return (r>=3&&r<=8&&c>=2&&c<=9)?1:0; });
+  const K={v:[[-1,0,1],[-1,0,1],[-1,0,1]],h:[[-1,-1,-1],[0,0,0],[1,1,1]]};
+  let kk="v", pos=0, play=false, acc=0, filled=0;
+  const conv=p=>{ const r=(p/M)|0, c=p%M; let s=0; for(let i=0;i<3;i++) for(let j=0;j<3;j++) s+=IMG[(r+i)*N+c+j]*K[kk][i][j]; return s; };
+  const geo=()=>{ const W=cv.offsetWidth, cs=26, ks=46, ix=(W-(N*cs+60+3*ks+60+M*cs))/2, iy=150; return {cs,ks,ix,iy,kx:ix+N*cs+60,ky:iy+(N*cs-3*ks)/2,ox:ix+N*cs+60+3*ks+60,oy:iy+cs}; };
+  const setTab=tabs($("knTabs"),k=>{ kk=k; });
+  function btn(){ $("knPlay").textContent=play?"Pause ❚❚":filled>=M*M?"Play again ▶":"Play ▶"; }
+  $("knPlay").onclick=()=>{ if(filled>=M*M){ pos=0; filled=1; } else if(filled===0) filled=1; play=!play; btn(); };
+  $("knReset").onclick=()=>{ pos=0; filled=0; play=false; btn(); };
+  cv.onclick=e=>{ const [mx,my]=localXY(e,cv), g=geo(); const c=Math.floor((mx-g.ox)/g.cs), r=Math.floor((my-g.oy)/g.cs); if(c>=0&&c<M&&r>=0&&r<M){ pos=r*M+c; filled=Math.max(filled,pos+1); play=false; btn(); } };
+  A.kernel={ enter(){ kk="v"; setTab("v"); pos=0; filled=0; play=false; btn(); },
+    step(){ if(filled<M*M&&!play){ if(filled===0) filled=1; play=true; btn(); return true; } if(play){ pos=M*M-1; filled=M*M; play=false; btn(); return true; } return false; },
+    back(){ if(filled>0){ pos=0; filled=0; play=false; btn(); return true; } return false; },
+    tick(dt){ if(play){ acc+=dt; while(acc>170){ acc-=170; if(pos<M*M-1){ pos++; filled=Math.max(filled,pos+1); } else { play=false; btn(); break; } } }
+      const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight, g=geo(); x.clearRect(0,0,W,H);
+      const r0=(pos/M)|0, c0=pos%M, live=filled>0;
+      label(x,"input image (12 × 12)",g.ix,g.iy-18,INK,16);
+      for(let i=0;i<N*N;i++){ const r=(i/N)|0, c=i%N, v=IMG[i]; x.fillStyle=v?"#e8e5dc":"#24242a"; x.fillRect(g.ix+c*g.cs,g.iy+r*g.cs,g.cs-2,g.cs-2); }
+      if(live){ x.strokeStyle=Y; x.lineWidth=3; x.strokeRect(g.ix+c0*g.cs-2,g.iy+r0*g.cs-2,3*g.cs+2,3*g.cs+2); }
+      label(x,"kernel (3 × 3)",g.kx+1.5*g.ks,g.ky-18,Y,16,"center");
+      for(let i=0;i<3;i++) for(let j=0;j<3;j++){ const v=K[kk][i][j], X=g.kx+j*g.ks, Yy=g.ky+i*g.ks;
+        rrect(x,X,Yy,g.ks-4,g.ks-4,7); x.fillStyle=v>0?hexA(GREEN,.25):v<0?hexA(RED,.25):"#1c1c20"; x.fill(); x.strokeStyle=v>0?GREEN:v<0?RED:LINE; x.lineWidth=1.5; x.stroke();
+        label(x,v>0?"+1":v<0?"−1":"0",X+(g.ks-4)/2,Yy+g.ks/2+3,v>0?GREEN:v<0?RED:MUTE,18,"center"); }
+      label(x,"feature map (10 × 10)",g.ox,g.iy-18,INK,16);
+      for(let p=0;p<M*M;p++){ const r=(p/M)|0, c=p%M, X=g.ox+c*g.cs, Yy=g.oy+r*g.cs;
+        if(p<filled){ const v=Math.abs(conv(p))/3; x.fillStyle=v>0?hexA(Y,.15+.85*v):"#16161a"; } else x.fillStyle="#1c1c20";
+        x.fillRect(X,Yy,g.cs-2,g.cs-2); }
+      if(live){ const X=g.ox+c0*g.cs, Yy=g.oy+r0*g.cs; x.strokeStyle=Y; x.lineWidth=3; x.strokeRect(X-2,Yy-2,g.cs+2,g.cs+2);
+        dashed(x,g.ix+(c0+3)*g.cs,g.iy+(r0+1.5)*g.cs,g.kx-6,g.ky+1.5*g.ks,hexA(Y,.6),1.5);
+        dashed(x,g.kx+3*g.ks,g.ky+1.5*g.ks,X-4,Yy+g.cs/2,hexA(Y,.6),1.5);
+        const s=conv(pos);
+        label(x,`9 products added up = ${s}`,W/2,g.iy+N*g.cs+70,INK,20,"center");
+        label(x,s===0?"0 → nothing found here":`|${s}| = ${Math.abs(s)} → edge found${Math.abs(s)===3?" (strong)":""}`,W/2,g.iy+N*g.cs+102,s?Y:MUTE,18,"center"); }
+      else label(x,"press Play (or →) to slide the kernel",W/2,g.iy+N*g.cs+70,MUTE,18,"center"); } };
+})();
+
+/* ---------- gan: you are the discriminator ---------- */
+(() => {
+  const Q=[.15,.4,.6,.78,.92,1], grid=$("gnGrid"), cv=$("gnCv");
+  grid.innerHTML=Array.from({length:8},()=>`<div class="gnC"><span class="lb"></span><span class="pk">FAKE?</span><canvas></canvas></div>`).join("");
+  const tiles=[...grid.children];
+  function face(r){ const hue=38+r()*18, lt=55+r()*10, ey=3+(r()<.5?0:1), tall=r()<.35, wide=r()<.5, blush=r()<.5, px=[];
+    for(let y=0;y<10;y++) for(let x=0;x<10;x++){ const d=(x-4.5)**2+(y-4.5)**2; let c=d<4.7**2?`hsl(${hue},90%,${lt}%)`:"#0d0d0f";
+      if((x===3||x===6)&&(y===ey||(tall&&y===ey+1))) c="#1c1c20";
+      if(blush&&y===ey+2&&(x===2||x===7)) c="#ff8fa3";
+      if(y===7&&x>=(wide?3:4)&&x<=(wide?6:5)) c="#1c1c20";
+      if(y===6&&(x===(wide?2:3)||x===(wide?7:6))) c="#1c1c20";
+      px.push(c); } return px; }
+  function fake(r,q){ const p=face(r);
+    if(q<.65){ const dx=r()<.5?1:-1; for(let y=2;y<6;y++){ const a=y*10+3, b=y*10+6; if(p[a]==="#1c1c20"&&r()>q){ p[a]=p[a+dx]; p[a+dx]="#1c1c20"; } } }
+    return p.map(c=>r()>q*.92+.08?`hsl(${(r()*360)|0},${40+r()*40}%,${25+r()*45}%)`:c); }
+  let rd=0, checked=false, idea=false, picks=new Set(), isFake=[], scores=[];
+  function build(){ const r=srand(300+rd); const order=[0,1,2,3,4,5,6,7]; for(let i=7;i>0;i--){ const j=(r()*(i+1))|0; [order[i],order[j]]=[order[j],order[i]]; }
+    isFake=order.map(o=>o>=4);
+    tiles.forEach((t,i)=>{ const c=t.querySelector("canvas"); fitCanvas(c); const x=ctxOf(c), s=c.offsetWidth/10, rr=srand(1000+rd*20+i), p=isFake[i]?fake(rr,Q[rd]):face(rr);
+      x.clearRect(0,0,c.offsetWidth,c.offsetHeight); p.forEach((col,k)=>{ x.fillStyle=col; x.fillRect((k%10)*s,((k/10)|0)*s,s+.5,s+.5); }); }); }
+  function draw(){ tiles.forEach((t,i)=>{ t.classList.toggle("pick",picks.has(i)&&!checked); t.classList.toggle("rv",checked);
+      const lb=t.querySelector(".lb"); lb.textContent=isFake[i]?"FAKE":"REAL"; lb.style.background=isFake[i]?RED:GREEN; lb.style.color="#121214";
+      t.style.borderColor=checked?((picks.has(i)===isFake[i])?GREEN:RED):""; });
+    $("gnRound").textContent=`round ${rd+1} of ${Q.length}`; $("gnSkill").textContent=Math.round(Q[rd]*100)+"%";
+    const c=scores[rd];
+    $("gnMsg").innerHTML=!checked?(rd===0?"Four are real, four are fakes from the generator. Click the fakes.":"The generator learned from the last round. Click the fakes."):
+      `You got <b>${Math.round(c*8)} of 8</b> right.${rd===Q.length-1?" The fakes now match the real pattern: nobody can do better than guessing.":rd>=3?" Getting harder…":""}`;
+    $("gnBtn").textContent=!checked?"Check ✓":rd<Q.length-1?"Next round ▶":"Done ✓";
+    $("gnIdea").classList.toggle("on",idea); chart(); }
+  function chart(){ fitCanvas(cv); const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+    const L=150, R=W-30, T=34, B=H-30, bw=(R-L)/Q.length;
+    label(x,"your accuracy",20,T+6,INK,15);
+    const y50=B-(B-T)*.5; dashed(x,L,y50,R,y50,MUTE,1.5); label(x,"coin flip 50%",L-10,y50+4,MUTE,13,"right");
+    x.strokeStyle=LINE; x.lineWidth=1; x.beginPath(); x.moveTo(L,B); x.lineTo(R,B); x.stroke();
+    for(let i=0;i<Q.length;i++){ const cx=L+bw*(i+.5); label(x,"round "+(i+1),cx,B+18,i===rd?Y:MUTE,13,"center");
+      if(scores[i]!=null){ const h=(B-T)*scores[i]; x.fillStyle=i===rd?Y:hexA(Y,.5); x.fillRect(cx-bw*.3,B-h,bw*.6,h); label(x,Math.round(scores[i]*100)+"%",cx,B-h-6,INK,13,"center"); } } }
+  tiles.forEach((t,i)=>t.onclick=()=>{ if(checked) return; picks.has(i)?picks.delete(i):picks.add(i); draw(); });
+  function check(){ let c=0; isFake.forEach((f,i)=>{ if(picks.has(i)===f) c++; }); scores[rd]=c/8; checked=true; draw(); }
+  function next(){ rd++; checked=false; picks=new Set(); build(); draw(); }
+  function step(){ if(!checked){ check(); return true; } if(rd<Q.length-1){ next(); return true; } if(!idea){ idea=true; draw(); return true; } return false; }
+  $("gnBtn").onclick=()=>step();
+  A.gan={ enter(){ rd=0; checked=false; idea=false; picks=new Set(); scores=[]; build(); draw(); }, step,
+    back(){ if(idea){ idea=false; draw(); return true; } if(checked){ checked=false; scores[rd]=null; draw(); return true; } if(rd>0){ rd--; picks=new Set(); build(); checked=true; draw(); return true; } return false; } };
+})();
+
+/* ---------- diffusion: add noise, then remove it ---------- */
+(() => {
+  const cv=$("dfCv"), img=$("dfImg"), sl=$("dfT"); let frames=null, thumbs=[], t=0, target=0, acc=0, sg=0, mode="";
+  const ab=s=>Math.cos(s/10*Math.PI/2)**2;
+  function prep(){ if(frames) return true; if(!img.complete||!img.naturalWidth) return false;
+    const w=img.naturalWidth, h=img.naturalHeight, o=document.createElement("canvas"); o.width=w; o.height=h; const ox=o.getContext("2d"); ox.drawImage(img,0,0);
+    const base=ox.getImageData(0,0,w,h).data, r=srand(5), nz=new Float32Array(w*h*3); for(let i=0;i<nz.length;i++) nz[i]=gauss(r);
+    frames=[]; for(let s=0;s<=10;s++){ const a=Math.sqrt(ab(s)), b=Math.sqrt(1-ab(s)), id=ox.createImageData(w,h), d=id.data;
+      for(let p=0,q=0;p<w*h;p++){ for(let c=0;c<3;c++,q++) d[p*4+c]=clamp(((base[p*4+c]/127.5-1)*a+nz[q]*b*.8+1)*127.5,0,255); d[p*4+3]=255; }
+      const fc=document.createElement("canvas"); fc.width=w; fc.height=h; fc.getContext("2d").putImageData(id,0,0); frames.push(fc); }
+    return true; }
+  function set(v,m){ t=clamp(v,0,10); sl.value=t; $("dfTv").textContent=t; if(m) mode=m;
+    const pic=Math.round(Math.sqrt(ab(t))*100);
+    $("dfMsg").innerHTML=(t===0?"Step 0: the real photo.":t===10?"Step 10: pure static. Nothing of the llama is left.":`Step ${t}: about <b>${pic}%</b> picture, the rest noise.`)+
+      (mode==="r"?'<br><span class="cG">Reverse:</span> a trained model removes noise like this. Here we just replay the frames.':mode==="f"?'<br><span class="cR">Forward:</span> adding noise.':""); }
+  sl.oninput=()=>{ const v=+sl.value; set(v,v>t?"f":"r"); target=t; };
+  $("dfFwd").onclick=()=>{ mode="f"; target=10; }; $("dfRev").onclick=()=>{ mode="r"; target=0; };
+  A.diffusion={ enter(dir){ sg=dir<0?2:0; mode=""; set(0); target=0; },
+    step(){ if(sg===0){ sg=1; mode="f"; target=10; return true; } if(sg===1){ sg=2; set(10,"r"); target=0; return true; } return false; },
+    back(){ if(sg>0){ sg=0; mode=""; set(0); target=0; return true; } return false; },
+    tick(dt){ if(t!==target){ acc+=dt; if(acc>260){ acc=0; set(t+(target>t?1:-1)); } } else acc=0;
+      const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight; x.clearRect(0,0,W,H);
+      if(!prep()){ label(x,"loading…",W/2,H/2,MUTE,18,"center"); return; }
+      const fw=626, fh=417, s=Math.min((W-60)/fw,420/fh), dw=fw*s, dh=fh*s, dx=(W-dw)/2, dy=30;
+      x.drawImage(frames[t],dx,dy,dw,dh); x.strokeStyle=LINE; x.strokeRect(dx,dy,dw,dh);
+      const tw=104, th=tw*fh/fw, gap=(W-60-6*tw)/5, ty=dy+dh+70;
+      arrow(x,40,ty-22,W-40,ty-22,RED,2.5,9); label(x,"forward: add noise",40,ty-32,RED,15);
+      for(let i=0;i<6;i++){ const st=i*2, X=30+i*(tw+gap); x.drawImage(frames[st],X,ty,tw,th);
+        x.strokeStyle=Math.abs(t-st)<=1?Y:LINE; x.lineWidth=Math.abs(t-st)<=1?3:1; x.strokeRect(X,ty,tw,th); label(x,"step "+st,X+tw/2,ty+th+18,Math.abs(t-st)<=1?Y:MUTE,13,"center"); }
+      arrow(x,W-40,ty+th+40,40,ty+th+40,GREEN,2.5,9); label(x,"reverse: the model learns to remove noise",W-40,ty+th+62,GREEN,15,"right"); } };
+})();
+
+/* ---------- prompt → picture: step through denoising frames ---------- */
+(() => {
+  const P={llama:"Create an image of a llama in a field.",cow:"Create an image of a brown cow in a field.",student:"Create an image of a student."}, keys=Object.keys(P);
+  const imgs=[...$("pmImg").querySelectorAll("img")];
+  let key="llama", fi=-1, play=false, acc=0, typed=0;
+  const fr=()=>imgs.filter(i=>i.dataset.k===key);
+  function draw(){ const f=fr(); imgs.forEach(i=>i.classList.remove("on")); if(fi>=0) f[fi].classList.add("on");
+    $("pmWait").style.opacity=fi<0?1:0;
+    $("pmStep").textContent=fi<0?"":fi===0?"start: random static":fi<f.length-1?`denoising step ${fi} of ${f.length-1}`:"done ✓";
+    $("pmGo").textContent=play?"Generating…":fi>=f.length-1?"Again ▶":"Generate ▶"; }
+  const setTab=tabs($("pmTabs"),k=>pick(k));
+  function pick(k){ key=k; setTab(k); fi=-1; play=false; typed=0; draw(); }
+  const go=()=>{ fi=0; play=true; acc=0; draw(); };
+  $("pmGo").onclick=go;
+  A.prompt={ enter(dir){ pick(dir<0?"student":"llama"); if(dir<0){ typed=99; fi=fr().length-1; draw(); } },
+    step(){ const n=fr().length; if(fi<0){ typed=99; go(); return true; } if(fi<n-1){ fi=n-1; play=false; draw(); return true; }
+      const i=keys.indexOf(key); if(i<keys.length-1){ pick(keys[i+1]); return true; } return false; },
+    back(){ if(fi>=0){ fi=-1; play=false; draw(); return true; } const i=keys.indexOf(key); if(i>0){ pick(keys[i-1]); typed=99; fi=fr().length-1; draw(); return true; } return false; },
+    tick(dt){ const txt=P[key]; if(typed<txt.length){ typed=Math.min(txt.length,typed+dt/28); } $("pmText").textContent=txt.slice(0,Math.floor(typed));
+      if(play){ acc+=dt; if(acc>900){ acc=0; if(fi<fr().length-1){ fi++; } if(fi>=fr().length-1) play=false; draw(); } } } };
+})();
+
+/* ---------- navigation ---------- */
+const countEl=$("count"), prog=$("progress");
+/* ---------- live class sync: instructor drives, students follow ---------- */
+// a backend "adapter" plugs in here: claude artifacts (below) or firebase (live.js on the web site)
+// adapter = { role:"presenter"|"student", get(), set(state), subscribe(cb) -> unsub, followers?(cb) -> unsub }
+const Live={role:"solo",ad:null,state:null,locked:false,writing:false,want:null,written:null,room:false,followers:0,unsub:[]};
+const liveBar=document.getElementById("livebar"), toastEl=document.getElementById("toast");
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>toastEl.classList.remove("on"),2200); }
+function liveCap(){ return Live.role==="student"&&Live.state&&Live.state.locked ? Live.state.slide : Infinity; }
+function clampSlide(v){ v=Math.floor(+v); return Number.isFinite(v)?Math.max(0,Math.min(slides.length-1,v)):0; }
+function renderLive(){
+  if(Live.role==="presenter"){
+    liveBar.innerHTML=`<button class="lv ${Live.locked?"on":""}" id="lvBtn" title="Lock students to your slide"><span class="dot"></span>${Live.locked?"Class follows you":"Class can roam"}</button>`+(Live.room?`<span class="lvc">${Live.followers} student${Live.followers===1?"":"s"} watching</span>`:"");
+    document.getElementById("lvBtn").onclick=toggleLock;
+  } else if(Live.role==="student"&&Live.state&&Live.state.locked){
+    liveBar.innerHTML=`<span class="lv on"><span class="dot"></span>Following your instructor</span>`;
+  } else liveBar.innerHTML="";
+  document.getElementById("next").disabled = cur>=liveCap();
+}
+async function pushLive(){
+  if(Live.role!=="presenter"||!Live.ad) return;
+  Live.want={slide:cur,locked:Live.locked};
+  if(Live.writing) return; Live.writing=true;
+  try{ while(Live.want && JSON.stringify(Live.want)!==JSON.stringify(Live.written)){ const w=Live.want; await Live.ad.set(w); Live.written=w; } }
+  catch(e){ console.warn("live sync write failed",e); toast("Couldn’t sync the class. Check your connection."); }
+  Live.writing=false;
+}
+function toggleLock(){ Live.locked=!Live.locked; renderLive(); pushLive(); toast(Live.locked?"Students now follow your slides":"Students can move freely"); }
+function onLiveState(d){
+  const prev=Live.state;
+  Live.state=d?{slide:clampSlide(d.slide),locked:d.locked===true}:null;
+  const s=Live.state;
+  if(s&&s.locked&&(!prev||!prev.locked||prev.slide!==s.slide||cur>s.slide)) go(s.slide);
+  renderLive();
+}
+async function attachLive(ad){
+  Live.unsub.forEach(u=>{ try{ u&&u(); }catch(e){} }); Live.unsub=[];
+  Live.ad=ad; Live.role=ad?ad.role:"solo"; Live.state=null; Live.written=null; Live.room=false;
+  if(!ad){ renderLive(); return; }
+  if(ad.role==="presenter"){
+    try{ const d=await ad.get(); if(d){ Live.locked=d.locked===true; Live.written={slide:clampSlide(d.slide),locked:Live.locked}; if(Live.locked) go(clampSlide(d.slide)); } else Live.locked=false; }catch(e){}
+  } else Live.unsub.push(ad.subscribe(onLiveState));
+  if(ad.followers){ try{ Live.unsub.push(ad.followers(n=>{ Live.room=true; Live.followers=n; renderLive(); })); }catch(e){} }
+  renderLive();
+}
+// backend 1: claude artifact capabilities (db + room + user)
+async function claudeAdapter(){
+  const C=window.claude; if(!C||typeof C.use!=="function") return;
+  let user=null, db=null, room=null;
+  try{ [user,db,room]=await Promise.all([C.use("user"),C.use("db"),C.use("room")]); }catch(e){ return; }
+  if(!db) return;
+  let pres=false; try{ pres=!!user&&(!!(await user.isOwner())||!!(await user.canEdit())); }catch(e){}
+  const ref=db.doc("live/state");
+  attachLive({
+    role:pres?"presenter":"student",
+    get:async()=>{ const s=await ref.get(); return s.exists?s.data():null; },
+    set:w=>ref.set(w),
+    subscribe:cb=>ref.onSnapshot(s=>cb(s.exists?s.data():null),e=>console.warn("live sync stopped",e)),
+    followers:room?cb=>{ if(!pres) room.presence({following:true}).catch(()=>{}); return room.onPeers(ch=>cb(ch.peers.filter(p=>!p.isMe&&p.presence&&p.presence.following).length)); }:null,
+  });
+}
+// backend 2 (web site): live.js calls window.Deck.attachLive(...)
+window.Deck={attachLive,toast,current:()=>cur,count:slides.length};
+
+
+function go(i,fromHash){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  const capS=liveCap(); if(i>capS){ if(cur>=capS) toast("Waiting for your instructor…"); i=capS; }
+  if(i===cur) return;
+  const dir=i>cur?1:-1;
+  if(cur>=0){ slides[cur].classList.remove("active"); slides[cur].querySelectorAll("video").forEach(v=>{ try{ v.pause(); }catch(e){} }); }
+  cur=i; const s=slides[cur]; s.classList.add("active");
+  s.querySelectorAll("canvas").forEach(fitCanvas);
+  const a=A[s.dataset.id]; if(a&&a.enter) a.enter(dir);
+  countEl.textContent=`${cur+1} / ${slides.length}`; prog.style.width=((cur+1)/slides.length*100)+"%";
+  if(!fromHash){ try{ history.replaceState(null,"","#s"+(cur+1)); }catch(e){} }
+  if(Live.role==="presenter"&&Live.locked) pushLive();
+  if(Live.role!=="solo") renderLive();
+}
+function fromHash(){ const m=/^#s(\d+)$/.exec(location.hash); go(m?+m[1]-1:0,true); }
+addEventListener("hashchange",fromHash);
+function advance(){ const a=A[slides[cur].dataset.id]; if(a&&a.step&&a.step()) return; go(cur+1); }
+function retreat(){ const a=A[slides[cur].dataset.id]; if(a&&a.back&&a.back()) return; go(cur-1); }
+$("prev").onclick=retreat; $("next").onclick=advance;
+function toggleFS(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){} }
+$("fs").onclick=toggleFS;
+addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  const k=e.key;
+  if(["ArrowRight","PageDown"].includes(k)||(k===" "&&e.target.tagName!=="BUTTON")){ advance(); e.preventDefault(); }
+  else if(["ArrowLeft","PageUp"].includes(k)){ retreat(); e.preventDefault(); }
+  else if(k==="Home") go(0); else if(k==="End") go(slides.length-1);
+  else if(k==="f"||k==="F") toggleFS();
+});
+let sx=null; stage.addEventListener("touchstart",e=>{ if(e.target.closest("input,button,.switch,.chipx,.bin,.tchip,.swRow,svg,canvas,table,.qz,.abc,.mc")) return; sx=e.touches[0].clientX; },{passive:true});
+stage.addEventListener("touchend",e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>60) (dx<0?advance:retreat)(); sx=null; });
+addEventListener("resize",fitStage);
+fitStage(); fromHash(); claudeAdapter();
+let last=performance.now();
+function loop(now){ const dt=Math.min(100,now-last); last=now; const s=slides[cur], a=s&&A[s.dataset.id]; if(a&&a.tick){ try{ a.tick(dt,now); }catch(err){ console.error(err); } } requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+})();
+
+</script>
+<script type="module" src="../live.js"></script>
+</body>
+</html>
