@@ -119,7 +119,7 @@ $("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","t
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
 (() => {
   const svg=$("nestSvg"), defsEl=[...$("nestDefs").children]; let k=1;
-  const R=[[380,350,300,BLUE,"MACHINE LEARNING",100],[400,400,205,Y,"NEURAL NETWORKS",240],[410,450,105,GREEN,"DEEP LEARNING",458]];
+  const R=[[380,350,300,BLUE,"MACHINE LEARNING",135],[400,400,205,Y,"NEURAL NETWORKS",275],[410,450,105,GREEN,"DEEP LEARNING",458]];
   const G=R.map(([cx,cy,r,c,t,ty])=>{ const g=svgEl("g",{style:"transition:opacity .5s"},svg);
     svgEl("circle",{cx,cy,r,fill:hexA(c,.07),stroke:c,"stroke-width":3},g);
     const tx=svgEl("text",{x:cx,y:ty,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":20,"font-weight":600,"letter-spacing":"2"},g); tx.textContent=t; return g; });

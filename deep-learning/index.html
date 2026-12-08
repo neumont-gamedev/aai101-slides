@@ -778,7 +778,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 11:56 AM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 12:03 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -905,7 +905,7 @@ $("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","t
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
 (() => {
   const svg=$("nestSvg"), defsEl=[...$("nestDefs").children]; let k=1;
-  const R=[[380,350,300,BLUE,"MACHINE LEARNING",100],[400,400,205,Y,"NEURAL NETWORKS",240],[410,450,105,GREEN,"DEEP LEARNING",458]];
+  const R=[[380,350,300,BLUE,"MACHINE LEARNING",135],[400,400,205,Y,"NEURAL NETWORKS",275],[410,450,105,GREEN,"DEEP LEARNING",458]];
   const G=R.map(([cx,cy,r,c,t,ty])=>{ const g=svgEl("g",{style:"transition:opacity .5s"},svg);
     svgEl("circle",{cx,cy,r,fill:hexA(c,.07),stroke:c,"stroke-width":3},g);
     const tx=svgEl("text",{x:cx,y:ty,"text-anchor":"middle",fill:c,"font-family":"JetBrains Mono","font-size":20,"font-weight":600,"letter-spacing":"2"},g); tx.textContent=t; return g; });
