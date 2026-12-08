@@ -113,7 +113,7 @@ function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
   return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
     tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
 A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
-$("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","training vs. inference","token · subword","tokenization","word embedding","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+$("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","training vs. inference","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
@@ -193,30 +193,6 @@ $("rcChips").innerHTML=["deep learning","hidden layers","784 inputs · MNIST","t
   A.subword={ enter(dir){ const v=dir<0; on=[v,v,v]; idea=v; draw(); },
     step(){ const i=on.indexOf(false); if(i>=0){ on[i]=true; draw(); return true; } if(!idea){ idea=true; draw(); return true; } return false; },
     back(){ if(idea){ idea=false; draw(); return true; } const i=on.lastIndexOf(true); if(i>=0){ on[i]=false; draw(); return true; } return false; } };
-})();
-
-/* ---------- word embeddings (same map as the Neural Networks deck) ---------- */
-(() => {
-  const cv=$("emCv"); let hov=-1;
-  const G=[[BLUE,"animals",[["dog",.18,.22],["puppy",.12,.3],["cat",.27,.17],["kitten",.31,.26],["horse",.2,.1],["cow",.28,.07]]],
-    [Y,"royalty",[["king",.72,.16],["queen",.83,.2],["prince",.7,.28],["princess",.82,.31],["man",.62,.22],["woman",.74,.08]]],
-    [GREEN,"food",[["pizza",.16,.72],["burger",.24,.8],["taco",.1,.84],["apple",.3,.64],["banana",.36,.72]]],
-    [AMBER,"vehicles",[["car",.7,.7],["truck",.78,.76],["bus",.86,.68],["bike",.66,.82],["boat",.8,.88]]],
-    [PURPLE,"feelings",[["happy",.48,.46],["joyful",.53,.52],["sad",.44,.56],["angry",.56,.42]]]];
-  const Wd=G.flatMap(([c,g,ws])=>ws.map(([w,x,y])=>({w,x,y,c,g})));
-  const geo=()=>{ const W=cv.offsetWidth, H=cv.offsetHeight; return {X:v=>40+v*(W-80),Y:v=>40+v*(H-80)}; };
-  cv.onmousemove=e=>{ const [mx,my]=localXY(e,cv), g=geo(); let b=-1, bd=40; Wd.forEach((p,i)=>{ const d=Math.hypot(g.X(p.x)-mx,g.Y(p.y)-my); if(d<bd){ bd=d; b=i; } }); if(b!==hov){ hov=b; draw(); } };
-  cv.onmouseleave=()=>{ hov=-1; draw(); };
-  function near(i){ const p=Wd[i]; return Wd.map((q,j)=>[j,Math.hypot(q.x-p.x,q.y-p.y)]).filter(a=>a[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,3).map(a=>a[0]); }
-  function draw(){ const c=ctxOf(cv), g=geo(), W=cv.offsetWidth, H=cv.offsetHeight; c.clearRect(0,0,W,H);
-    c.strokeStyle="rgba(255,255,255,.04)"; for(let i=1;i<10;i++){ c.beginPath(); c.moveTo(i*W/10,0); c.lineTo(i*W/10,H); c.moveTo(0,i*H/10); c.lineTo(W,i*H/10); c.stroke(); }
-    const nb=hov>=0?near(hov):[];
-    if(hov>=0) nb.forEach(j=>{ c.strokeStyle=hexA(Wd[hov].c,.7); c.lineWidth=2; c.beginPath(); c.moveTo(g.X(Wd[hov].x),g.Y(Wd[hov].y)); c.lineTo(g.X(Wd[j].x),g.Y(Wd[j].y)); c.stroke(); });
-    Wd.forEach((p,i)=>{ const a=hov<0||i===hov||nb.includes(i)?1:.3; c.globalAlpha=a; dot(c,g.X(p.x),g.Y(p.y),i===hov?9:6,p.c);
-      label(c,p.w,g.X(p.x)+12,g.Y(p.y)+6,i===hov?"#fff":p.c,i===hov?22:18,"left","Space Grotesk"); c.globalAlpha=1; });
-    if(hov>=0){ const p=Wd[hov]; $("emMsg").innerHTML=`<b>${p.w}</b> = [${(p.x*2-1).toFixed(2)}, ${(1-p.y*2).toFixed(2)}]<br>nearest: ${nb.map(j=>Wd[j].w).join(", ")}`; }
-    else $("emMsg").innerHTML="Hover a word to see its nearest neighbors."; }
-  A.embed={ enter(){ hov=-1; draw(); } };
 })();
 
 /* ---------- does the order matter? shuffle rows vs. words ---------- */
