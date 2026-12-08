@@ -664,21 +664,6 @@
     </div>
   </section>
 
-  <!-- kernel -->
-  <section class="slide" data-id="kernel">
-    <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
-      <div class="stack" style="gap:16px">
-        <h2 class="rise" style="--i:0"><span class="n">HOW A CNN LOOKS</span>A <span class="y">kernel</span> slides across the image</h2>
-        <p class="rise" style="--i:1">A kernel is a tiny grid of weights (here 3 × 3). At each spot it multiplies, adds up, and writes <b>one number</b> to the <b class="y">feature map</b>.</p>
-        <p class="rise" style="--i:2">Bright = “my pattern is here”. A CNN <b>learns</b> hundreds of kernels.</p>
-        <div class="tabs rise" style="--i:3" id="knTabs"><button data-k="v">vertical edges</button><button data-k="h">horizontal edges</button></div>
-        <div class="row rise" style="--i:4"><button class="btn on" id="knPlay" style="min-width:140px">Play ▶</button><button class="btn" id="knReset">Reset</button></div>
-        <p class="hint rise" style="--i:5">click a square in the feature map to jump there</p>
-      </div>
-      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="knCv"></canvas></div>
-    </div>
-  </section>
-
   <!-- gan -->
   <section class="slide" data-id="gan">
     <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
@@ -752,7 +737,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 1:00 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 8, 1:06 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -873,7 +858,7 @@ function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
   return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
     tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
 A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
-$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","lines → corners → objects","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","lines → corners → objects","GAN · generator · discriminator","diffusion","text-to-image"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
@@ -1274,45 +1259,6 @@ $("rcChips").innerHTML=["deep learning","hidden layers","token · subword","toke
   function step(){ if(!done){ finish(false); return true; } if(ri<R.length-1){ start(ri+1); return true; } if(!idea){ idea=true; draw(); return true; } return false; }
   A.shapes={ enter(){ idea=false; start(0); }, step,
     back(){ if(idea){ idea=false; draw(); return true; } if(done||found.size){ start(ri); return true; } if(ri>0){ start(ri-1); finish(false); return true; } return false; } };
-})();
-
-/* ---------- kernel: slide a 3x3 edge filter over a 12x12 image ---------- */
-(() => {
-  const cv=$("knCv"), N=12, M=10;
-  const IMG=Array.from({length:N*N},(_,i)=>{ const r=(i/N)|0, c=i%N; return (r>=3&&r<=8&&c>=2&&c<=9)?1:0; });
-  const K={v:[[-1,0,1],[-1,0,1],[-1,0,1]],h:[[-1,-1,-1],[0,0,0],[1,1,1]]};
-  let kk="v", pos=0, play=false, acc=0, filled=0;
-  const conv=p=>{ const r=(p/M)|0, c=p%M; let s=0; for(let i=0;i<3;i++) for(let j=0;j<3;j++) s+=IMG[(r+i)*N+c+j]*K[kk][i][j]; return s; };
-  const geo=()=>{ const W=cv.offsetWidth, cs=26, ks=46, ix=(W-(N*cs+60+3*ks+60+M*cs))/2, iy=150; return {cs,ks,ix,iy,kx:ix+N*cs+60,ky:iy+(N*cs-3*ks)/2,ox:ix+N*cs+60+3*ks+60,oy:iy+cs}; };
-  const setTab=tabs($("knTabs"),k=>{ kk=k; });
-  function btn(){ $("knPlay").textContent=play?"Pause ❚❚":filled>=M*M?"Play again ▶":"Play ▶"; }
-  $("knPlay").onclick=()=>{ if(filled>=M*M){ pos=0; filled=1; } else if(filled===0) filled=1; play=!play; btn(); };
-  $("knReset").onclick=()=>{ pos=0; filled=0; play=false; btn(); };
-  cv.onclick=e=>{ const [mx,my]=localXY(e,cv), g=geo(); const c=Math.floor((mx-g.ox)/g.cs), r=Math.floor((my-g.oy)/g.cs); if(c>=0&&c<M&&r>=0&&r<M){ pos=r*M+c; filled=Math.max(filled,pos+1); play=false; btn(); } };
-  A.kernel={ enter(){ kk="v"; setTab("v"); pos=0; filled=0; play=false; btn(); },
-    step(){ if(filled<M*M&&!play){ if(filled===0) filled=1; play=true; btn(); return true; } if(play){ pos=M*M-1; filled=M*M; play=false; btn(); return true; } return false; },
-    back(){ if(filled>0){ pos=0; filled=0; play=false; btn(); return true; } return false; },
-    tick(dt){ if(play){ acc+=dt; while(acc>170){ acc-=170; if(pos<M*M-1){ pos++; filled=Math.max(filled,pos+1); } else { play=false; btn(); break; } } }
-      const x=ctxOf(cv), W=cv.offsetWidth, H=cv.offsetHeight, g=geo(); x.clearRect(0,0,W,H);
-      const r0=(pos/M)|0, c0=pos%M, live=filled>0;
-      label(x,"input image (12 × 12)",g.ix,g.iy-18,INK,16);
-      for(let i=0;i<N*N;i++){ const r=(i/N)|0, c=i%N, v=IMG[i]; x.fillStyle=v?"#e8e5dc":"#24242a"; x.fillRect(g.ix+c*g.cs,g.iy+r*g.cs,g.cs-2,g.cs-2); }
-      if(live){ x.strokeStyle=Y; x.lineWidth=3; x.strokeRect(g.ix+c0*g.cs-2,g.iy+r0*g.cs-2,3*g.cs+2,3*g.cs+2); }
-      label(x,"kernel (3 × 3)",g.kx+1.5*g.ks,g.ky-18,Y,16,"center");
-      for(let i=0;i<3;i++) for(let j=0;j<3;j++){ const v=K[kk][i][j], X=g.kx+j*g.ks, Yy=g.ky+i*g.ks;
-        rrect(x,X,Yy,g.ks-4,g.ks-4,7); x.fillStyle=v>0?hexA(GREEN,.25):v<0?hexA(RED,.25):"#1c1c20"; x.fill(); x.strokeStyle=v>0?GREEN:v<0?RED:LINE; x.lineWidth=1.5; x.stroke();
-        label(x,v>0?"+1":v<0?"−1":"0",X+(g.ks-4)/2,Yy+g.ks/2+3,v>0?GREEN:v<0?RED:MUTE,18,"center"); }
-      label(x,"feature map (10 × 10)",g.ox,g.iy-18,INK,16);
-      for(let p=0;p<M*M;p++){ const r=(p/M)|0, c=p%M, X=g.ox+c*g.cs, Yy=g.oy+r*g.cs;
-        if(p<filled){ const v=Math.abs(conv(p))/3; x.fillStyle=v>0?hexA(Y,.15+.85*v):"#16161a"; } else x.fillStyle="#1c1c20";
-        x.fillRect(X,Yy,g.cs-2,g.cs-2); }
-      if(live){ const X=g.ox+c0*g.cs, Yy=g.oy+r0*g.cs; x.strokeStyle=Y; x.lineWidth=3; x.strokeRect(X-2,Yy-2,g.cs+2,g.cs+2);
-        dashed(x,g.ix+(c0+3)*g.cs,g.iy+(r0+1.5)*g.cs,g.kx-6,g.ky+1.5*g.ks,hexA(Y,.6),1.5);
-        dashed(x,g.kx+3*g.ks,g.ky+1.5*g.ks,X-4,Yy+g.cs/2,hexA(Y,.6),1.5);
-        const s=conv(pos);
-        label(x,`9 products added up = ${s}`,W/2,g.iy+N*g.cs+70,INK,20,"center");
-        label(x,s===0?"0 → nothing found here":`|${s}| = ${Math.abs(s)} → edge found${Math.abs(s)===3?" (strong)":""}`,W/2,g.iy+N*g.cs+102,s?Y:MUTE,18,"center"); }
-      else label(x,"press Play (or →) to slide the kernel",W/2,g.iy+N*g.cs+70,MUTE,18,"center"); } };
 })();
 
 /* ---------- gan: you are the discriminator ---------- */
