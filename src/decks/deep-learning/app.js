@@ -113,7 +113,7 @@ function netBg(id,sizes){ const cv=$(id), f=flowNet(); let pos;
   return { enter(){ f.reset(); pos=netPos(sizes,140,1460,110,790,120); },
     tick(dt,now){ const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); f.draw(x,sizes,pos,dt,now); } }; }
 A.title=netBg("bgDL",[4,6,6,6,6,6,6,3]); A.recap=netBg("bgRecap",[4,6,6,6,6,6,6,3]);
-$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
+$("rcChips").innerHTML=["deep learning","hidden layers","token · subword","tokenization","sequential data","architecture","RNN · hidden state","LSTM · forget · input · output gates","GPU · CUDA · Tensor cores","transformer","attention","CNN","lines → corners → objects","kernel · feature map","GAN · generator · discriminator","diffusion","text-to-image"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- ML > NN > DL (same picture as the Neural Networks deck, ends on DL) ---------- */
@@ -447,6 +447,65 @@ $("rcChips").innerHTML=["deep learning","hidden layers","token · subword","toke
   const setTab=tabs($("cnTabs"),img);
   const show=()=>{ items.forEach((it,i)=>it.classList.toggle("on",i===k-1)); $("cnList").classList.toggle("dim",k>0); };
   A.cnn={ enter(dir){ setTab("car"); img("car"); k=dir<0?3:0; show(); }, step(){ if(k<3){ k++; show(); return true; } return false; }, back(){ if(k>0){ k--; show(); return true; } return false; } };
+})();
+
+/* ---------- shape hunt: be the filter (layer 1 lines, layer 2 combined shapes) ---------- */
+(() => {
+  const L5=[0,1,2,3,4];
+  const SH={
+    v:{n:"vertical line",p:L5.map(i=>[i,2])}, h:{n:"horizontal line",p:L5.map(i=>[2,i])},
+    d1:{n:"diagonal line",p:L5.map(i=>[i,i])}, d2:{n:"diagonal line",p:L5.map(i=>[i,4-i])},
+    dot:{n:"dot",p:[[2,2],[2,3],[3,2],[3,3]]},
+    cBL:{n:"corner",p:[...L5.map(i=>[i,0]),...[1,2,3,4].map(i=>[4,i])]},
+    cTR:{n:"corner facing another way",p:[...L5.map(i=>[0,i]),...[1,2,3,4].map(i=>[i,4])]},
+    x:{n:"X",p:[...L5.map(i=>[i,i]),...[0,1,3,4].map(i=>[i,4-i])]},
+    plus:{n:"plus",p:[...L5.map(i=>[i,2]),...[0,1,3,4].map(i=>[2,i])]},
+    T:{n:"T shape",p:[...L5.map(i=>[0,i]),...[1,2,3,4].map(i=>[i,2])]}};
+  const R=[
+    {ly:0,t:"v",dis:["h","h","h","d1","d2","dot","d1","d2"],intro:"Layer 1 filters look for <b>one simple thing</b>. Click every patch with a <b class=\"y\">vertical line</b>."},
+    {ly:0,t:"h",dis:["v","v","v","d1","d2","dot","d2","d1"],intro:"A different layer 1 filter. Now find every <b class=\"y\">horizontal line</b>."},
+    {ly:1,t:"cBL",from:"built from:  │  +  ─",parts:["v","h"],dis:["v","h","v","h","x","plus","cTR","T"],intro:"Layer 2 filters <b>combine</b> what layer 1 found. Find every <b class=\"y\">corner</b> like this one."},
+    {ly:1,t:"x",from:"built from:  ╲  +  ╱",parts:["d1","d2"],dis:["d1","d2","d1","d2","plus","cBL","v","T"],intro:"Same idea, harder shape. Find every <b class=\"y\">X</b>."}];
+  const grid=$("shGrid");
+  grid.innerHTML=Array.from({length:12},()=>`<div class="shT"><canvas></canvas></div>`).join("");
+  const tiles=[...grid.children];
+  let ri=0, types=[], found=new Set(), done=false, idea=false; const timers=[];
+  function paint(c,cells,col,noise,r){ fitCanvas(c); const x=ctxOf(c), W=c.offsetWidth, s=W/7; x.clearRect(0,0,W,W);
+    x.fillStyle="#18181c"; for(let i=0;i<49;i++) x.fillRect((i%7)*s+1,((i/7)|0)*s+1,s-2,s-2);
+    if(noise){ const near=(a,b)=>cells.some(([p,q])=>Math.abs(p-a)<=1&&Math.abs(q-b)<=1); let n=0, tries=0;
+      while(n<2&&tries++<60){ const a=(r()*7)|0, b=(r()*7)|0; if(near(a,b)) continue; x.fillStyle="#34343b"; x.fillRect(b*s+1,a*s+1,s-2,s-2); n++; } }
+    x.fillStyle=col; cells.forEach(([a,b])=>x.fillRect(b*s+1,a*s+1,s-2,s-2)); }
+  const place=(t,dr,dc)=>SH[t].p.map(([a,b])=>[a+1+dr,b+1+dc]);
+  function build(){ const rd=R[ri], r=srand(500+ri*17), list=[...Array(4).fill(rd.t),...rd.dis];
+    for(let i=list.length-1;i>0;i--){ const j=(r()*(i+1))|0; [list[i],list[j]]=[list[j],list[i]]; }
+    types=list;
+    tiles.forEach((t,i)=>{ const dr=((r()*3)|0)-1, dc=((r()*3)|0)-1; paint(t.querySelector("canvas"),place(list[i],dr,dc),"#e8e5dc",true,r); });
+    paint($("shTgt"),place(rd.t,0,0),Y,false); }
+  function draw(){ const rd=R[ri];
+    tiles.forEach((t,i)=>{ const isT=types[i]===rd.t; t.classList.toggle("ok",found.has(i)); t.classList.toggle("miss",done&&isT&&!found.has(i)); });
+    [...$("shLyr").children].forEach((p,i)=>{ p.classList.toggle("on",i===rd.ly&&!idea); p.classList.toggle("done",i<rd.ly||idea||(i===rd.ly&&done&&ri===R.length-1)); });
+    $("shName").textContent=SH[rd.t].n; $("shFrom").textContent=rd.from||"";
+    $("shRound").textContent=`shape ${ri+1} of ${R.length}`; $("shFound").textContent=`${found.size} of 4`;
+    $("shNext").style.opacity=done?1:0; $("shNext").style.pointerEvents=done?"auto":"none"; $("shNext").textContent=ri<R.length-1?"Next shape ▶":"What did we learn? ▶";
+    $("shShow").style.opacity=done?0:1; $("shShow").style.pointerEvents=done?"none":"auto";
+    $("shIdea").classList.toggle("on",idea); }
+  const say=h=>{ $("shMsg").innerHTML=h; };
+  const clearBad=()=>tiles.forEach((t,i)=>{ clearTimeout(timers[i]); t.classList.remove("bad"); });
+  function finish(all){ done=true; clearBad(); const rd=R[ri];
+    say(all?(rd.ly===0?"✓ All four! This filter only cares about <b>one kind of line</b>, wherever it sits in the patch.":"✓ All four! It needs <b>both pieces</b>, joined the right way. One piece alone isn’t enough.")
+      :"The yellow patches are the matches you missed."); draw(); }
+  tiles.forEach((t,i)=>t.onclick=()=>{ if(done) return; const rd=R[ri], ty=types[i];
+    if(ty===rd.t){ found.add(i); if(found.size===4) finish(true); else { say(`✓ Match! ${4-found.size} to go.`); draw(); } return; }
+    t.classList.remove("bad"); void t.offsetWidth; t.classList.add("bad"); clearTimeout(timers[i]); timers[i]=setTimeout(()=>t.classList.remove("bad"),600);
+    say(rd.parts&&rd.parts.includes(ty)?`✗ That’s only <b>one piece</b> (a ${SH[ty].n}). A ${SH[rd.t].n} needs both pieces together.`:
+      ty==="cTR"?"✗ Close! That corner faces <b>another way</b>. A different filter looks for that one.":
+      ty==="plus"?"✗ That’s a <b>plus</b>: the same kind of lines, arranged differently.":
+      `✗ That’s a <b>${SH[ty].n}</b>, not a ${SH[rd.t].n}.`); });
+  function start(i){ ri=i; found=new Set(); done=false; clearBad(); build(); say(R[ri].intro); draw(); }
+  $("shNext").onclick=()=>step(); $("shShow").onclick=()=>{ if(!done) finish(false); };
+  function step(){ if(!done){ finish(false); return true; } if(ri<R.length-1){ start(ri+1); return true; } if(!idea){ idea=true; draw(); return true; } return false; }
+  A.shapes={ enter(){ idea=false; start(0); }, step,
+    back(){ if(idea){ idea=false; draw(); return true; } if(done||found.size){ start(ri); return true; } if(ri>0){ start(ri-1); finish(false); return true; } return false; } };
 })();
 
 /* ---------- kernel: slide a 3x3 edge filter over a 12x12 image ---------- */

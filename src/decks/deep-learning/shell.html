@@ -319,6 +319,22 @@
   .gnC.rv .lb{opacity:1}
   .gnC .pk{position:absolute;right:6px;top:6px;font-family:var(--mono);font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--red);color:var(--bg);opacity:0;z-index:1}
   .gnC.pick .pk{opacity:1}
+  /* shape hunt: be the filter */
+  .shGrid{display:grid;grid-template-columns:repeat(4,172px);gap:16px;justify-content:center}
+  .shT{position:relative;width:172px;height:172px;border-radius:14px;border:3px solid var(--line);background:#0d0d0f;cursor:pointer;transition:border-color .2s}
+  .shT:hover{border-color:var(--mute)}
+  .shT canvas{position:absolute;inset:12px;width:142px;height:142px;display:block}
+  .shT.ok{border-color:var(--green)}
+  .shT.ok::after{content:"✓";position:absolute;right:8px;top:2px;color:var(--green);font:700 22px var(--mono)}
+  .shT.miss{border-color:var(--y)}
+  .shT.bad{border-color:var(--red);animation:shk .4s}
+  @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .lyr{display:flex;gap:10px;flex-wrap:wrap}
+  .lyr span{font-family:var(--mono);font-size:15px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);transition:all .3s}
+  .lyr span.on{border-color:var(--y);color:var(--y);background:rgba(255,194,14,.08)}
+  .lyr span.done{border-color:rgba(95,214,138,.5);color:var(--green)}
+  .shTarget{display:flex;gap:20px;align-items:center}
+  .shTarget canvas{width:120px;height:120px;border-radius:12px;background:#0d0d0f;border:2px solid var(--y);flex:none}
   /* prompt → picture */
   .pmImg{position:relative;height:560px;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line)}
   .pmImg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
@@ -624,6 +640,24 @@
       <div class="imgcard rise" style="--i:2;height:540px">
         <img id="cnCar" src="{{IMG:features-car.jpg}}" alt="A car photo feeding low-level, mid-level and high-level feature maps, then a trainable classifier">
         <img id="cnFace" src="{{IMG:features-faces.jpg}}" alt="Feature maps in a CNN: edges, then face parts, then whole faces">
+      </div>
+    </div>
+  </section>
+
+  <!-- shape hunt: be the filter -->
+  <section class="slide" data-id="shapes">
+    <div class="two" style="grid-template-columns:.7fr 1.3fr;gap:40px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">YOUR TURN · BE THE FILTER</span>Find the <span class="y">matching</span> shapes</h2>
+        <div class="lyr rise" style="--i:1" id="shLyr"><span>layer 1 · simple lines</span><span>layer 2 · combined shapes</span></div>
+        <div class="card pad shTarget rise" style="--i:2"><canvas id="shTgt"></canvas><div class="stack" style="gap:6px"><span class="k">look for</span><b id="shName" style="font-size:30px"></b><span class="mono" id="shFrom" style="font-size:16px;color:var(--mute);height:22px"></span></div></div>
+        <div class="msg card pad rise" style="--i:3;height:104px" id="shMsg"></div>
+        <div class="row rise" style="--i:4"><button class="btn on" id="shNext" style="min-width:200px">Next shape ▶</button><button class="btn" id="shShow">Show me</button></div>
+        <div class="callout keyIdea" id="shIdea">Early layers find <b>simple pieces</b> like lines. Later layers <b class="y">combine</b> those pieces into corners and crosses, then parts, then whole objects.</div>
+      </div>
+      <div class="stack rise" style="--i:2;gap:14px">
+        <div class="row" style="justify-content:space-between;padding:0 30px"><span class="k" id="shRound"></span><span class="k">found <b class="mono" id="shFound" style="color:var(--green)"></b></span></div>
+        <div class="shGrid" id="shGrid"></div>
       </div>
     </div>
   </section>
