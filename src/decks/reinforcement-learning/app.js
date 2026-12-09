@@ -380,6 +380,57 @@ A.atari={ enter(){ const v=document.querySelector('[data-id="atari"] video'); tr
   A.imitate={ enter(){ reset(); }, tick(dt){ if(agent&&!agent.done){ acc+=dt; while(acc>200&&!agent.done){ acc-=200; stepAgent(); } } draw(); } };
 })();
 
+/* ---------- evolution, one step at a time: selection, crossover, mutation ---------- */
+(() => {
+  const cv=$("evpCv"), cards=[...$("evpCards").children];
+  const HAIR=["#2a1d10","#c9a04e","#8a3b1e","#d8d8d8"], SHIRT=[BLUE,GREEN,AMBER,"#ff7eb6",PURPLE,RED], PANTS=["#3b3b45","#2f4f7f","#6b4f2a","#556b2f"], HT=[.82,.92,1,1.1];
+  const PAL=[HAIR,SHIRT,PANTS,HT];
+  const r0=srand(31), rg=()=>PAL.map(p=>(r0()*p.length)|0);
+  const N=8, fits=[.35,.8,.2,.55,.95,.45,.15,.65];
+  const pop=fits.map(f=>({g:rg(),fit:f,x:0,y:0,a:1}));
+  pop[1].g=[0,0,1,2]; pop[4].g=[1,3,0,3]; // the two parents, so the child's mix is easy to read
+  const PA=pop[4], PB=pop[1], kid={g:[PA.g[0],PA.g[1],PB.g[2],PB.g[3]],x:0,y:0,a:0}, MUT=5;
+  const r1=srand(5), next=Array.from({length:N},(_,i)=>{ if(i===3) return kid; const cut=1+((r1()*3)|0), g=[0,1,2,3].map(j=>j<cut?PA.g[j]:PB.g[j]); if(r1()<.4){ const j=(r1()*4)|0; g[j]=(r1()*PAL[j].length)|0; } return {g,x:0,y:0,a:0}; });
+  let k=0, W=0, H=0, first=true;
+  const CAP=["a population of random candidates","fitness: better solutions climb higher","selection: the fittest become parents","crossover: the child gets genes from both","mutation: one gene changes at random","the new generation, then repeat"];
+  function person(x,px,fy,o){ const g=o.g, s=HT[g[3]], h=150*s, a=o.a; if(a<=.01) return; x.globalAlpha=a; x.lineWidth=2; x.strokeStyle=INK; x.lineJoin="round";
+    const hy=fy-h, hr=16*s; // legs, body, arms, head
+    x.fillStyle=PANTS[g[2]]; [[-13,-2],[2,13]].forEach(([l,rr])=>{ x.beginPath(); x.rect(px+l,fy-h*.42,rr-l,h*.42); x.fill(); x.stroke(); });
+    x.strokeStyle=SHIRT[g[1]]; x.lineWidth=7; x.lineCap="round"; x.beginPath(); x.moveTo(px-17,hy+hr*2+10); x.lineTo(px-26,fy-h*.42); x.moveTo(px+17,hy+hr*2+10); x.lineTo(px+26,fy-h*.42); x.stroke(); x.lineCap="butt";
+    x.fillStyle=SHIRT[g[1]]; x.strokeStyle=INK; x.lineWidth=2; rrect(x,px-18,hy+hr*2+2,36,h*.58-hr*2-2+h*.0,8); x.fill(); x.stroke();
+    dot(x,px,hy+hr,hr,"#e7b98f",INK);
+    x.fillStyle=HAIR[g[0]]; x.beginPath(); x.arc(px,hy+hr,hr+1,Math.PI*1.05,Math.PI*1.95); x.closePath(); x.fill(); x.stroke();
+    if(o.ring){ x.strokeStyle=o.ring; x.lineWidth=3; x.setLineDash([6,5]); x.beginPath(); x.ellipse(px,fy-h/2,40,h/2+16,0,0,7); x.stroke(); x.setLineDash([]); }
+    genes(x,px,fy+18,g,o.hot); x.globalAlpha=1; }
+  // the gene strip under each person: hair, shirt, pants, height
+  function genes(x,px,y,g,hot){ const sz=15, x0=px-2*sz-3; g.forEach((v,j)=>{ const gx=x0+j*(sz+2);
+      x.fillStyle=j===3?`rgba(243,241,234,${.25+v*.22})`:PAL[j][v]; x.fillRect(gx,y,sz,sz); x.strokeStyle=hot===j?AMBER:"rgba(255,255,255,.35)"; x.lineWidth=hot===j?3:1; x.strokeRect(gx,y,sz,sz); }); }
+  const geneXY=(o,j)=>[o.x-2*15-3+j*17+7.5,o.y+18+7.5];
+  function layout(){ const bot=H-80, sp=(W-120)/(N-1), top=250, P=[W/2-170,360], Q=[W/2+170,360];
+    pop.forEach((o,i)=>{ o.tx=60+i*sp; o.ty=k>=1?bot-o.fit*(bot-top):bot; o.ta=k<2?1:(o===PA||o===PB)?(k>=5?0:1):k>=5?0:k>=3?.05:.14; o.ring=k>=2&&k<5&&(o===PA||o===PB)?GREEN:null;
+      if(k>=3&&o===PA){ o.tx=P[0]; o.ty=P[1]; } if(k>=3&&o===PB){ o.tx=Q[0]; o.ty=Q[1]; } });
+    kid.g[1]=k>=4?MUT:PA.g[1]; kid.hot=k===4?1:null;
+    next.forEach((o,i)=>{ o.tx=60+i*sp; o.ty=bot; o.ta=k>=5?1:0; o.ring=null; o.hot=null; });
+    if(k===3||k===4){ kid.tx=W/2; kid.ty=bot-40; kid.ta=1; kid.ring=k===4?AMBER:null; kid.hot=k===4?1:null; } else if(k<3){ kid.tx=W/2; kid.ty=bot-40; kid.ta=0; }
+    if(k>=5) kid.hot=null;
+    $("evpCap").textContent=CAP[k];
+    cards.forEach((c,i)=>c.classList.toggle("on",k===i+2)); $("evpCards").classList.toggle("dim",k>=2&&k<=4); }
+  function snap(){ [...pop,...next].forEach(o=>{ o.x=o.tx; o.y=o.ty; o.a=o.ta; }); }
+  cv.closest(".slide").addEventListener("click",e=>{ if(e.target.closest("button,a")) return; k=k<5?k+1:0; layout(); });
+  function draw(dt){ W=cv.offsetWidth; H=cv.offsetHeight; if(first&&W){ first=false; layout(); snap(); } const x=ctxOf(cv), f=1-Math.pow(.004,dt/1000); x.clearRect(0,0,W,H);
+    [...pop,...next].forEach(o=>{ o.x+=(o.tx-o.x)*f; o.y+=(o.ty-o.y)*f; o.a+=(o.ta-o.a)*f; });
+    if(k===1||k===2){ dashed(x,30,250,W-30,250,hexA(GREEN,.5),1.5,[6,6]); label(x,"most fit",44,240,GREEN,15,"left"); arrow(x,26,H-90,26,270,MUTE,2,10); x.save(); x.translate(18,H/2); x.rotate(-Math.PI/2); label(x,"fitness",0,0,MUTE,14,"center"); x.restore(); }
+    x.strokeStyle=LINE; x.lineWidth=2; x.beginPath(); x.moveTo(20,H-80); x.lineTo(W-20,H-80); x.stroke();
+    pop.forEach(o=>person(x,o.x,o.y,o)); next.forEach(o=>{ if(o!==kid) person(x,o.x,o.y,o); });
+    if(k>=3){ person(x,kid.x,kid.y,kid);
+      if(k<5){ [[PA,0],[PA,1],[PB,2],[PB,3]].forEach(([p,j])=>{ const [x1,y1]=geneXY(p,j), [x2,y2]=geneXY(kid,j); x.globalAlpha=.8; arrow(x,x1,y1+10,x2,y2-12,p===PA?Y:BLUE,1.6,7); x.globalAlpha=1; });
+        label(x,"parent A",PA.x,PA.y+56,Y,14,"center"); label(x,"parent B",PB.x,PB.y+56,BLUE,14,"center");
+        if(k===4) label(x,"mutation!",kid.x+46,kid.y-120,AMBER,18,"left"); else label(x,"child",kid.x+46,kid.y-120,INK,16,"left"); } }
+    if(k>=5) label(x,"generation 2",22,34,INK,18,"left"); else label(x,"generation 1",22,34,MUTE,16,"left");
+  }
+  A.evo={ enter(dir){ k=dir<0?5:0; first=true; }, step(){ if(k<5){ k++; layout(); return true; } return false; }, back(){ if(k>0){ k--; layout(); return true; } return false; }, tick(dt){ draw(dt); } };
+})();
+
 /* ---------- evolution: rockets ---------- */
 (() => {
   const cv=$("evCv"), W=900, H=700, N=60, L=250, wall={x:W/2-170,y:H/2-14,w:340,h:24}, tgt=[W/2,80], home=[W/2,H-50];

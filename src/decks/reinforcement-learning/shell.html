@@ -296,6 +296,8 @@
   /* evolution */
   .evS{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .evS .card{padding:16px 18px}
+  .evS .card{transition:border-color .3s,background .3s,opacity .3s}
+  .evS.dim .card{opacity:.4} .evS .card.on{opacity:1;border-color:var(--c);background:rgba(255,255,255,.04)}
   .evS h3{font-size:22px} .evS p{font-size:17px;margin-top:4px;line-height:1.4}
   .evLoop{display:flex;gap:8px;flex-wrap:wrap}
   .evLoop span{font-family:var(--mono);font-size:15px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);transition:all .25s}
@@ -561,19 +563,20 @@
     </div>
   </section>
 
-  <section class="slide" data-id="evo">
+  <section class="slide" data-id="evo" style="cursor:pointer">
     <div class="two" style="grid-template-columns:.95fr 1.05fr;gap:50px">
       <div class="stack" style="gap:18px">
         <h2 class="rise" style="--i:0"><span class="n">EVOLUTIONARY AI</span>Survival of the <span class="y">fittest</span> solution</h2>
         <p class="rise" style="--i:1">Inspired by biological evolution. Instead of improving one model, it keeps a <b>population</b> of candidate solutions and evolves them over <b>generations</b>.</p>
-        <div class="evS rise" style="--i:2">
-          <div class="card"><h3 class="cG">Selection</h3><p>score each one's <b>fitness</b>; the best become parents</p></div>
-          <div class="card"><h3 class="cBl">Crossover</h3><p>mix two parents to make a child</p></div>
-          <div class="card"><h3 class="cA">Mutation</h3><p>tiny random changes add variety</p></div>
+        <div class="evS rise" style="--i:2" id="evpCards">
+          <div class="card" style="--c:var(--green)"><h3 class="cG">Selection</h3><p>score each one's <b>fitness</b>; the best become parents</p></div>
+          <div class="card" style="--c:var(--blue)"><h3 class="cBl">Crossover</h3><p>mix two parents to make a child</p></div>
+          <div class="card" style="--c:var(--amber)"><h3 class="cA">Mutation</h3><p>tiny random changes add variety</p></div>
         </div>
         <p class="rise" style="--i:3;font-size:21px">No gradients and no backpropagation: just <b>try, score, keep the best, repeat</b>.</p>
+        <p class="hint rise" style="--i:4">press → or click to step</p>
       </div>
-      <figure class="vid rise" style="--i:2;height:420px"><video src="{{IMG:evolution.mp4}}" poster="{{IMG:evolution-poster.jpg}}" playsinline controls></video><figcaption>two parents → a varied population</figcaption></figure>
+      <div class="stage-box rise" style="--i:2;height:680px"><canvas id="evpCv"></canvas><div class="cap tr" id="evpCap"></div></div>
     </div>
   </section>
 
