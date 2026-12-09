@@ -158,7 +158,7 @@ function rlBg(id,seed){
       const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); drawGW(x,g,0,0,100,{alpha:.55,pol:true,labels:false,start:false}); } };
 }
 A.title=rlBg("bgRL",11); A.recap=rlBg("bgRecap",5);
-$("rcChips").innerHTML=["reinforcement learning","agent","environment","state · observation","action","reward ±","episode","exploration · exploitation","ε (epsilon)","policy","PPO","Unity ML-Agents","deep RL · DQN","imitation learning","demonstration","evolutionary AI","selection · crossover · mutation","fitness"]
+$("rcChips").innerHTML=["reinforcement learning","agent","environment","state · observation","action","reward ±","episode","exploration · exploitation","policy","PPO","Unity ML-Agents","deep RL · DQN","imitation learning","demonstration","evolutionary AI","selection · crossover · mutation","fitness"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- three types (recap) ---------- */
@@ -301,29 +301,6 @@ $("exSvg").innerHTML=`
   <circle cx="-9" cy="-46" r="3" fill="#1a1a1a"/><circle cx="9" cy="-46" r="3" fill="#1a1a1a"/><path d="M-8 -34 Q0 -28 8 -34" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
   <ellipse cx="0" cy="-62" rx="46" ry="9" fill="#8a6a3a"/><path d="M-26 -62 Q-24 -94 0 -94 Q24 -94 26 -62 Z" fill="#a8844c"/><rect x="-26" y="-70" width="52" height="7" fill="#5a4320"/>
 </g>`;
-
-/* ---------- four slot machines (multi-armed bandit) ---------- */
-(() => {
-  const P=[.4,.25,.65,.5], names=["A","B","C","D"], row=$("bdRow"); let left, coins, st, r=Math.random;
-  row.innerHTML=names.map((n,i)=>`<div class="bdM" data-i="${i}"><div class="nm">${n}</div><div class="win">?</div><div class="st"></div><div class="tr">pays ${Math.round(P[i]*100)}%</div><button class="btn">Pull</button></div>`).join("");
-  const M=[...row.children];
-  function upd(){ $("bdLeft").textContent=left; $("bdCoins").textContent=coins;
-    M.forEach((m,i)=>{ const s=st[i]; m.querySelector(".st").innerHTML=`pulls <b>${s.n}</b> · coins <b>${s.w}</b><br>${s.n?"avg "+Math.round(s.w/s.n*100)+"%":"&nbsp;"}`; m.querySelector(".btn").disabled=left<=0; }); }
-  function reset(){ left=20; coins=0; st=P.map(()=>({n:0,w:0})); M.forEach(m=>{ m.classList.remove("rv","best"); const w=m.querySelector(".win"); w.textContent="?"; w.className="win"; }); $("bdMsg").innerHTML="Explore a bit to find the good machine, then exploit it."; upd(); }
-  function reveal(){ M.forEach((m,i)=>{ m.classList.add("rv"); m.classList.toggle("best",i===2); }); }
-  M.forEach((m,i)=>m.querySelector(".btn").onclick=()=>{ if(left<=0) return; const win=r()<P[i]; left--; st[i].n++; if(win){ st[i].w++; coins++; }
-    const w=m.querySelector(".win"); w.textContent=win?"+1":"0"; w.className="win "+(win?"y":"n"); upd();
-    if(!left){ reveal(); $("bdMsg").innerHTML=`You got <b>${coins}</b> coins. Always pulling <b>C</b> would average about <b>13</b>. How did you balance exploring and exploiting?`; } });
-  $("bdReveal").onclick=reveal; $("bdReset").onclick=reset;
-  const E=[[0,"ε = 0 · never explores"],[.1,"ε = 0.1"],[.3,"ε = 0.3"],[1,"ε = 1 · always explores"]];
-  $("bdBars").innerHTML=E.map(([e,t])=>`<div class="bar2"><span>${t}</span><div class="trk"><div style="width:0;background:${e===.1?"var(--green)":"var(--y)"}"></div></div><b>–</b></div>`).join("")+`<div class="hint">best possible ≈ 650 coins (always pulling C) · averaged over 30 games</div>`;
-  $("bdRun").onclick=()=>{ const rr=srand(9);
-    E.forEach(([e],j)=>{ let tot=0; for(let g=0;g<30;g++){ const n=[0,0,0,0], w=[0,0,0,0];
-        for(let t=0;t<1000;t++){ let a; if(rr()<e) a=(rr()*4)|0; else { const v=n.map((c,i)=>c?w[i]/c:0), m=Math.max(...v), ids=[0,1,2,3].filter(i=>v[i]===m); a=ids[(rr()*ids.length)|0]; }
-          n[a]++; if(rr()<P[a]){ w[a]++; tot++; } } }
-      const avg=Math.round(tot/30), b=$("bdBars").children[j]; b.querySelector(".trk div").style.width=(avg/650*100)+"%"; b.querySelector("b").textContent=avg; }); };
-  A.bandit={ enter(){ reset(); [...$("bdBars").querySelectorAll(".trk div")].forEach(d=>d.style.width=0); $("bdBars").querySelectorAll(".bar2 b").forEach(b=>b.textContent="–"); } };
-})();
 
 /* ---------- videos: play on enter ---------- */
 A.ppo={ enter(){ const v=document.querySelector('[data-id="ppo"] video'); try{ v.currentTime=0; v.play().catch(()=>{}); }catch(e){} } };

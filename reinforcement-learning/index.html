@@ -257,6 +257,7 @@
   .mlC h3{font-size:34px;color:var(--c)} .mlC .k{color:var(--c)}
   .mlC p{font-size:21px}
   .mlC .ex{font-family:var(--mono);font-size:15px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+  .mlT:not(.focus) .mlC.rl{opacity:.28}
   .mlT.focus .mlC:not(.rl){opacity:.28}
   .mlT.focus .mlC.rl{transform:translateY(-8px);box-shadow:0 0 0 2px var(--c),0 20px 50px rgba(255,138,31,.15)}
   /* rewards */
@@ -276,22 +277,6 @@
   .tbar div{height:100%;background:var(--y);border-radius:6px}
   .score{display:flex;gap:26px;font-family:var(--mono);font-size:18px;color:var(--mute)}
   .score b{font-size:28px;display:block}
-  /* bandit */
-  .bdRow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-  .bdM{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:border-color .2s}
-  .bdM .nm{font:700 30px var(--mono);color:var(--ink)}
-  .bdM .win{display:grid;place-items:center;width:100%;height:80px;border-radius:10px;background:#0d0d0f;border:1px solid var(--line);font:700 36px var(--mono);color:var(--mute);transition:color .2s,background .2s}
-  .bdM .win.y{color:var(--bg);background:var(--green)} .bdM .win.n{color:var(--red)}
-  .bdM .st{font-family:var(--mono);font-size:15px;color:var(--mute);text-align:center;line-height:1.5}
-  .bdM .tr{font-family:var(--mono);font-size:16px;color:var(--y);height:22px;visibility:hidden}
-  .bdM.rv .tr{visibility:visible}
-  .bdM.best{border-color:var(--green)}
-  .bdM .btn{width:100%}
-  /* agent result rows */
-  .bar2{display:grid;grid-template-columns:270px 1fr 70px;gap:14px;align-items:center;font-family:var(--mono);font-size:16px;color:var(--mute)}
-  .bar2 .trk{height:22px;border-radius:6px;background:var(--panel2);overflow:hidden}
-  .bar2 .trk div{height:100%;border-radius:6px;transition:width .6s}
-  .bar2 b{color:var(--ink);text-align:right}
   /* imitation */
   #imCv{cursor:crosshair;touch-action:none}
   /* evolution */
@@ -331,9 +316,9 @@
   <section class="slide" data-id="types">
     <h2 class="rise" style="--i:0"><span class="n">RECAP · MACHINE LEARNING</span>Three ways a machine <span class="y">learns</span></h2>
     <div class="mlT rise" style="--i:1" id="mlT">
-      <div class="mlC" style="--c:var(--blue)"><div class="k">learns from labels</div><h3>Supervised</h3><p>Examples come <b>with the right answer</b>. The model learns to predict the label.</p><div class="ex">e.g. spam / not spam, house prices</div></div>
-      <div class="mlC" style="--c:var(--green)"><div class="k">finds structure</div><h3>Unsupervised</h3><p>Data with <b>no labels</b>. The model finds groups and patterns on its own.</p><div class="ex">e.g. customer groups, clustering</div></div>
-      <div class="mlC rl" style="--c:var(--amber)"><div class="k">learns by trial and error</div><h3>Reinforcement</h3><p>No dataset of answers. An agent <b>acts</b>, gets <b>rewards</b>, and improves.</p><div class="ex">e.g. games, robots, self-driving</div></div>
+      <div class="mlC" style="--c:var(--blue)"><div class="k">learns from labels</div><h3>Supervised<br>Learning</h3><p>Examples come <b>with the right answer</b>. The model learns to predict the label.</p><div class="ex">e.g. spam / not spam, house prices</div></div>
+      <div class="mlC" style="--c:var(--green)"><div class="k">finds structure</div><h3>Unsupervised<br>Learning</h3><p>Data with <b>no labels</b>. The model finds groups and patterns on its own.</p><div class="ex">e.g. customer groups, clustering</div></div>
+      <div class="mlC rl" style="--c:var(--amber)"><div class="k">learns by trial and error</div><h3>Reinforcement<br>Learning</h3><p>No dataset of answers. An agent <b>acts</b>, gets <b>rewards</b>, and improves.</p><div class="ex">e.g. games, robots, self-driving</div></div>
     </div>
     <div class="callout keyIdea" id="mlIdea" style="margin-top:34px;max-width:1100px">Today: the third one. Instead of being told the answer, the agent <b class="cA">finds it by trying</b>.</div>
   </section>
@@ -442,27 +427,6 @@
         <div class="card pad rise" style="--i:2;border-left:4px solid var(--blue)"><b class="cBl">Explore:</b> try something new to see if it gives a better result. Risky, but it's how you learn.</div>
         <p class="rise" style="--i:3">Your favourite restaurant, or the new place down the street? An agent needs <b>both</b> to learn its environment.</p>
         <div class="callout rise" style="--i:4">The real question: <b>how much</b> to explore, and how much to exploit?</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- bandit -->
-  <section class="slide" data-id="bandit">
-    <div class="two" style="grid-template-columns:.62fr 1.38fr;gap:40px;align-items:start;padding-top:6px">
-      <div class="stack" style="gap:16px">
-        <h2 class="rise" style="--i:0"><span class="n">TRY IT · FOUR MACHINES</span>Which one <span class="y">pays</span>?</h2>
-        <p class="rise" style="--i:1">Each machine pays a coin at a different hidden rate. You have <b>20 pulls</b>. Get as many coins as you can.</p>
-        <div class="score card pad rise" style="--i:2"><div><b class="y" id="bdLeft">20</b>pulls left</div><div><b class="cG" id="bdCoins">0</b>coins</div></div>
-        <div class="row rise" style="--i:3"><button class="btn" id="bdReveal">Reveal the odds</button><button class="btn" id="bdReset">Play again</button></div>
-        <div class="msg card pad rise" style="--i:4;height:120px" id="bdMsg">Explore a bit to find the good machine, then exploit it.</div>
-      </div>
-      <div class="stack rise" style="--i:2;gap:22px">
-        <div class="bdRow" id="bdRow"></div>
-        <div class="card pad" style="display:flex;flex-direction:column;gap:14px">
-          <div class="row" style="justify-content:space-between"><b style="font-size:22px">Now let an agent play 1,000 pulls</b><button class="btn on" id="bdRun">Run agents ▶</button></div>
-          <p style="font-size:18px;color:var(--mute)">Each agent explores a random machine some % of the time (called <b class="y">ε, epsilon</b>), otherwise it exploits the best machine it has found so far.</p>
-          <div id="bdBars" style="display:flex;flex-direction:column;gap:10px"></div>
-        </div>
       </div>
     </div>
   </section>
@@ -617,7 +581,7 @@
     </div>
   </section>
 
-  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 9, 1:01 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span class="ver" style="font-size:12px;opacity:.6;margin-right:8px">updated Dec 9, 1:13 PM</span><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
   <div id="progress"></div>
   <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
   <div id="toast" role="status"></div>
@@ -783,7 +747,7 @@ function rlBg(id,seed){
       const x=ctxOf(cv); x.fillStyle="#121214"; x.fillRect(0,0,1600,900); drawGW(x,g,0,0,100,{alpha:.55,pol:true,labels:false,start:false}); } };
 }
 A.title=rlBg("bgRL",11); A.recap=rlBg("bgRecap",5);
-$("rcChips").innerHTML=["reinforcement learning","agent","environment","state · observation","action","reward ±","episode","exploration · exploitation","ε (epsilon)","policy","PPO","Unity ML-Agents","deep RL · DQN","imitation learning","demonstration","evolutionary AI","selection · crossover · mutation","fitness"]
+$("rcChips").innerHTML=["reinforcement learning","agent","environment","state · observation","action","reward ±","episode","exploration · exploitation","policy","PPO","Unity ML-Agents","deep RL · DQN","imitation learning","demonstration","evolutionary AI","selection · crossover · mutation","fitness"]
   .map(t=>`<span class="tag t-y" style="font-size:20px;padding:8px 16px">${t}</span>`).join("");
 
 /* ---------- three types (recap) ---------- */
@@ -926,29 +890,6 @@ $("exSvg").innerHTML=`
   <circle cx="-9" cy="-46" r="3" fill="#1a1a1a"/><circle cx="9" cy="-46" r="3" fill="#1a1a1a"/><path d="M-8 -34 Q0 -28 8 -34" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
   <ellipse cx="0" cy="-62" rx="46" ry="9" fill="#8a6a3a"/><path d="M-26 -62 Q-24 -94 0 -94 Q24 -94 26 -62 Z" fill="#a8844c"/><rect x="-26" y="-70" width="52" height="7" fill="#5a4320"/>
 </g>`;
-
-/* ---------- four slot machines (multi-armed bandit) ---------- */
-(() => {
-  const P=[.4,.25,.65,.5], names=["A","B","C","D"], row=$("bdRow"); let left, coins, st, r=Math.random;
-  row.innerHTML=names.map((n,i)=>`<div class="bdM" data-i="${i}"><div class="nm">${n}</div><div class="win">?</div><div class="st"></div><div class="tr">pays ${Math.round(P[i]*100)}%</div><button class="btn">Pull</button></div>`).join("");
-  const M=[...row.children];
-  function upd(){ $("bdLeft").textContent=left; $("bdCoins").textContent=coins;
-    M.forEach((m,i)=>{ const s=st[i]; m.querySelector(".st").innerHTML=`pulls <b>${s.n}</b> · coins <b>${s.w}</b><br>${s.n?"avg "+Math.round(s.w/s.n*100)+"%":"&nbsp;"}`; m.querySelector(".btn").disabled=left<=0; }); }
-  function reset(){ left=20; coins=0; st=P.map(()=>({n:0,w:0})); M.forEach(m=>{ m.classList.remove("rv","best"); const w=m.querySelector(".win"); w.textContent="?"; w.className="win"; }); $("bdMsg").innerHTML="Explore a bit to find the good machine, then exploit it."; upd(); }
-  function reveal(){ M.forEach((m,i)=>{ m.classList.add("rv"); m.classList.toggle("best",i===2); }); }
-  M.forEach((m,i)=>m.querySelector(".btn").onclick=()=>{ if(left<=0) return; const win=r()<P[i]; left--; st[i].n++; if(win){ st[i].w++; coins++; }
-    const w=m.querySelector(".win"); w.textContent=win?"+1":"0"; w.className="win "+(win?"y":"n"); upd();
-    if(!left){ reveal(); $("bdMsg").innerHTML=`You got <b>${coins}</b> coins. Always pulling <b>C</b> would average about <b>13</b>. How did you balance exploring and exploiting?`; } });
-  $("bdReveal").onclick=reveal; $("bdReset").onclick=reset;
-  const E=[[0,"ε = 0 · never explores"],[.1,"ε = 0.1"],[.3,"ε = 0.3"],[1,"ε = 1 · always explores"]];
-  $("bdBars").innerHTML=E.map(([e,t])=>`<div class="bar2"><span>${t}</span><div class="trk"><div style="width:0;background:${e===.1?"var(--green)":"var(--y)"}"></div></div><b>–</b></div>`).join("")+`<div class="hint">best possible ≈ 650 coins (always pulling C) · averaged over 30 games</div>`;
-  $("bdRun").onclick=()=>{ const rr=srand(9);
-    E.forEach(([e],j)=>{ let tot=0; for(let g=0;g<30;g++){ const n=[0,0,0,0], w=[0,0,0,0];
-        for(let t=0;t<1000;t++){ let a; if(rr()<e) a=(rr()*4)|0; else { const v=n.map((c,i)=>c?w[i]/c:0), m=Math.max(...v), ids=[0,1,2,3].filter(i=>v[i]===m); a=ids[(rr()*ids.length)|0]; }
-          n[a]++; if(rr()<P[a]){ w[a]++; tot++; } } }
-      const avg=Math.round(tot/30), b=$("bdBars").children[j]; b.querySelector(".trk div").style.width=(avg/650*100)+"%"; b.querySelector("b").textContent=avg; }); };
-  A.bandit={ enter(){ reset(); [...$("bdBars").querySelectorAll(".trk div")].forEach(d=>d.style.width=0); $("bdBars").querySelectorAll(".bar2 b").forEach(b=>b.textContent="–"); } };
-})();
 
 /* ---------- videos: play on enter ---------- */
 A.ppo={ enter(){ const v=document.querySelector('[data-id="ppo"] video'); try{ v.currentTime=0; v.play().catch(()=>{}); }catch(e){} } };
