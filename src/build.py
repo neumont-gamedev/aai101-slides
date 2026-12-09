@@ -34,6 +34,10 @@ def deep_learning():
     s = read("decks/deep-learning/shell.html").replace("{{LOGO}}", LOGO)
     return s.replace("{{APP}}", read("decks/deep-learning/app.js").replace("/*LIVE_CORE*/", CORE))
 
+def reinforcement_learning():
+    s = read("decks/reinforcement-learning/shell.html").replace("{{LOGO}}", LOGO)
+    return s.replace("{{APP}}", read("decks/reinforcement-learning/app.js").replace("/*LIVE_CORE*/", CORE))
+
 def vendor(html):
     # {{VENDOR:name.js}} inlines a bundle from the repo's vendor/ folder (e.g. three.js for the guide's 3D views)
     return re.sub(r"\{\{VENDOR:([^}]+)\}\}", lambda m: open(f"{OUT}/vendor/{m.group(1)}", encoding="utf-8").read(), html)
@@ -59,6 +63,8 @@ DECKS = [
      "From brain cells to artificial neurons: weights, biases, activation functions, layers, forward pass, backpropagation, and how training is tuned."),
     ("deep-learning", deep_learning, "06", "Deep Learning",
      "Many layers: tokens, RNNs and LSTMs, GPUs, transformers and attention, CNN kernels, GANs and diffusion."),
+    ("reinforcement-learning", reinforcement_learning, "07", "Reinforcement Learning",
+     "Agents learn by trial and error: rewards, the agent–environment loop, explore vs. exploit, policies, PPO, imitation learning and evolutionary AI."),
 ]
 
 GUIDES = [

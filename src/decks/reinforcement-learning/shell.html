@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAI101 · Reinforcement Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121214; --panel:#1c1c20; --panel2:#24242a; --line:#2e2e35;
+    --ink:#f3f1ea; --mute:#9b988f; --y:#ffc20e; --amber:#ff8a1f; --red:#ff5a4e; --green:#5fd68a; --blue:#6ab8ff;
+    --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+  #stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--bg);overflow:hidden}
+
+  .slide{position:absolute;inset:0;padding:100px 110px 90px;opacity:0;visibility:hidden;transform:scale(1.015);
+    transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s}
+  .rise{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+  .slide.active .rise{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 110ms + 150ms)}
+
+  .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(18,18,20,.5) 0%,rgba(18,18,20,.88) 60%,var(--bg) 100%);pointer-events:none}
+  .content{position:relative;z-index:1;height:100%}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+  .eyebrow{font-family:var(--mono);font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
+  h1{font-size:118px;line-height:.98;font-weight:700;letter-spacing:-.03em;margin:22px 0 34px}
+  h1 span,h2 span.y{color:var(--y)}
+  h2{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1.06}
+  h2 .n{font-family:var(--mono);font-size:21px;color:var(--y);font-weight:600;display:block;letter-spacing:.12em;margin-bottom:12px}
+  .lede{font-size:31px;line-height:1.4;color:#d6d3cb;max-width:1100px}
+  p{font-size:25px;line-height:1.45;color:#d6d3cb}
+  b,strong{color:var(--ink)}
+  i.t{font-style:italic;color:var(--ink)}
+  .y{color:var(--y)} .mono{font-family:var(--mono)} .muted{color:var(--mute)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+
+  .bul{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .bul li{font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:26px}
+  .bul li::before{content:"";position:absolute;left:0;top:.5em;width:11px;height:11px;background:var(--y);border-radius:3px}
+  .num{list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:14px}
+  .num li{counter-increment:n;font-size:24px;line-height:1.4;color:#d6d3cb;position:relative;padding-left:44px}
+  .num li::before{content:counter(n);position:absolute;left:0;top:.18em;font-family:var(--mono);font-size:16px;line-height:1.4;color:var(--bg);background:var(--y);border-radius:6px;padding:0 9px}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:100%;align-items:center}
+  .two.wide-r{grid-template-columns:.85fr 1.15fr}
+  .stack{display:flex;flex-direction:column;gap:26px}
+  .stage-box{position:relative;height:620px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#0d0d0f}
+  .stage-box canvas,.stage-box svg{position:absolute;inset:0;width:100%;height:100%}
+  .cap.tr{left:auto;right:18px;top:12px;bottom:auto}
+  .cap{position:absolute;left:18px;bottom:14px;font-family:var(--mono);font-size:15px;color:var(--mute);background:rgba(13,13,15,.8);padding:6px 10px;border-radius:8px;z-index:2}
+  .callout{border-left:4px solid var(--y);padding:14px 20px;background:rgba(255,194,14,.07);border-radius:0 12px 12px 0;font-size:22px;line-height:1.45;color:#e5e2da}
+  .linkchip{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:17px;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;text-decoration:none;width:max-content}
+  .linkchip:hover{border-color:var(--y);color:var(--y)}
+  .linkchip::before{content:"↗";color:var(--y)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);font:500 19px var(--sans);padding:10px 20px;border-radius:10px;cursor:pointer}
+  .btn:hover{border-color:var(--y);color:var(--y)}
+  .btn.on{background:var(--y);color:var(--bg);border-color:var(--y)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:15px;padding:4px 10px;border-radius:6px;font-weight:600;letter-spacing:.04em}
+  .t-red{background:rgba(255,90,78,.15);color:var(--red)} .t-green{background:rgba(95,214,138,.15);color:var(--green)} .t-blue{background:rgba(106,184,255,.15);color:var(--blue)} .t-y{background:rgba(255,194,14,.15);color:var(--y)}
+
+  /* chrome */
+  #chrome{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:18px;padding:0 32px;z-index:10;font-family:var(--mono);font-size:16px;color:var(--mute);pointer-events:none}
+  #chrome button{pointer-events:auto}
+  #chrome .sp{flex:1}
+  #brand{position:absolute;left:32px;top:28px;z-index:10;font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+  #brand b{color:var(--y);font-weight:600}
+  #logo{position:absolute;right:32px;top:22px;height:44px;z-index:10;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+  #progress{position:absolute;left:0;bottom:0;height:4px;background:var(--y);transition:width .5s cubic-bezier(.2,.7,.2,1);z-index:11}
+  .nbtn{background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;width:40px;height:34px;border-radius:8px;cursor:pointer}
+  .nbtn:hover{border-color:var(--y);color:var(--y)}
+
+  /* live class sync */
+  #livewrap{position:absolute;left:32px;bottom:11px;z-index:12;display:flex;gap:12px;align-items:center;font-family:var(--mono);font-size:15px}
+  #livebar,#liveauth{display:flex;gap:12px;align-items:center}
+  #liveauth:empty,#livebar:empty{display:none}
+  .lv{display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 14px;font:inherit}
+  button.lv{cursor:pointer} button.lv:hover{border-color:var(--y)}
+  .lv.on{border-color:var(--y);color:var(--y)}
+  .lv .dot{width:9px;height:9px;border-radius:50%;background:#55534d}
+  .lv.on .dot{background:var(--red);box-shadow:0 0 0 0 rgba(255,90,78,.6);animation:lvp 1.6s infinite}
+  @keyframes lvp{70%{box-shadow:0 0 0 8px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+  .lvc{color:var(--mute)}
+  .nbtn:disabled{opacity:.25;cursor:not-allowed;border-color:var(--line);color:var(--ink)}
+  #toast{position:absolute;left:50%;bottom:76px;z-index:20;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--panel2);border:1px solid var(--y);color:var(--ink);font-size:20px;padding:12px 22px;border-radius:12px;transition:opacity .3s,transform .3s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* ---------- shared deck bits ---------- */
+  .keyIdea{opacity:0;transform:translateY(12px);transition:opacity .6s ease .5s,transform .6s cubic-bezier(.2,.7,.2,1) .5s}
+  .keyIdea.on{opacity:1;transform:none}
+  .tight .bul li{font-size:21px} .tight .bul{gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .pad{padding:22px 24px}
+  .k{font-family:var(--mono);font-size:14px;letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
+  code,.code{font-family:var(--mono);color:var(--y)}
+  .hint{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  /* terminology */
+  .termS{display:flex;flex-direction:column;justify-content:center;height:100%;gap:22px;max-width:1250px}
+  .termS .word{font-size:132px;font-weight:700;letter-spacing:-.035em;line-height:.95;color:var(--ink)}
+  .termS .word span{color:var(--y)}
+  .termS .meta{display:flex;gap:22px;align-items:baseline;font-family:var(--mono);font-size:24px;color:var(--mute)}
+  .termS .meta i{font-family:var(--sans);font-style:italic;color:var(--blue)}
+  .termS .def{font-size:36px;line-height:1.38;color:#e5e2da;border-left:5px solid var(--y);padding-left:28px}
+  .termS .def b{color:var(--y)}
+  .termBg{position:absolute;right:-40px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:15px;line-height:1.5;color:rgba(255,194,14,.08);white-space:pre;pointer-events:none;text-align:right}
+
+  /* data tables */
+  table.dt{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:19px;width:100%}
+  table.dt th,table.dt td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--line);transition:background .35s,color .35s,opacity .35s}
+  table.dt th{color:var(--mute);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid var(--line)}
+  table.dt td{color:var(--ink)}
+  table.dt td.l,table.dt th.l{text-align:left}
+  table.dt .hF{background:rgba(106,184,255,.13);color:var(--blue)}
+  table.dt .hL{background:rgba(255,194,14,.15);color:var(--y)}
+  table.dt .bad{background:rgba(255,90,78,.18);color:var(--red);font-weight:600}
+  table.dt .ok{background:rgba(95,214,138,.16);color:var(--green);font-weight:600}
+  table.dt tr.gone td,table.dt .gone{opacity:.18;text-decoration:line-through}
+  table.dt .pop{animation:cellpop .6s ease}
+  @keyframes cellpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .tbl{padding:12px 18px;overflow:hidden}
+  /* code */
+  pre.src{font-family:var(--mono);font-size:19px;line-height:1.55;color:#d6d3cb;background:#0d0d0f;border:1px solid var(--line);border-radius:14px;padding:18px 22px;white-space:pre;overflow:hidden}
+  pre.src .kw{color:var(--blue)} pre.src .fn{color:var(--green)} pre.src .s{color:var(--amber)} pre.src .c{color:var(--mute)} pre.src .n{color:var(--y)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--mute);font:500 16px var(--sans);padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  .tabs button:hover{border-color:var(--y);color:var(--ink)}
+  .tabs button.on{background:var(--y);border-color:var(--y);color:var(--bg)}
+  .tabs button.done::after{content:"✓";color:var(--green);font-weight:700}
+  .tabs button.on.done::after{color:var(--bg)}
+  .prompt{font-family:var(--mono);font-size:22px;padding:16px 22px;border-radius:14px;background:#0d0d0f;border:1px solid var(--line);color:var(--ink)}
+  .prompt::before{content:"› ";color:var(--y)}
+  .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  /* words → numbers */
+  .wdIn{width:100%;font:500 24px var(--mono);color:var(--ink);background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:12px 16px;outline:none}
+  .wdIn:focus{border-color:var(--y)}
+  .wdBox{display:flex;flex-direction:column;gap:18px;height:680px;justify-content:center}
+  .wdStep{display:flex;flex-direction:column;gap:10px;transition:opacity .45s}
+  .wdStep .k b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--y);color:var(--bg);margin-right:8px;font-size:13px}
+  .wdStep.off{opacity:.12}
+  .wdStep.off .wdRow,.wdStep.off .wdNote{visibility:hidden}
+  .wdRow{display:grid;gap:10px}
+  .wdRow>div{min-width:0;text-align:center;border-radius:10px;border:1px solid var(--line);background:#0d0d0f;font-family:var(--mono);padding:10px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #wdTok>div{font-size:22px;color:var(--y);font-family:var(--sans);font-weight:500}
+  #wdId>div{font-size:26px;color:var(--ink)}
+  #wdId>div small{display:block;font-size:12px;color:var(--mute)}
+  #wdVec>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px}
+  .wdV{font-size:19px;line-height:1.35}
+  .wdBr{font-size:18px;color:var(--mute);line-height:1}
+  .wdNote{font-family:var(--mono);font-size:14px;color:var(--mute);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wdNote b{color:var(--y);font-weight:600}
+  /* word clustering activity */
+  #clBox{background:radial-gradient(circle at 50% 50%,#15151a 0%,#0d0d0f 70%);touch-action:none}
+  #clSvg{pointer-events:none}
+  .clW{position:absolute;transform:translate(-50%,-50%);font:500 23px var(--sans);color:var(--ink);background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:9px 20px;cursor:grab;user-select:none;touch-action:none;white-space:nowrap;transition:border-color .3s,background .3s,box-shadow .2s;z-index:1}
+  .clW:hover{border-color:var(--mute)}
+  .clW.drag{cursor:grabbing;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.5);border-color:var(--y)}
+  .clW.ok{border-color:var(--green)} .clW.bad{border-color:var(--red)}
+  .clW.g0{background:linear-gradient(rgba(106,184,255,.16),rgba(106,184,255,.16)),#1c1c20;border-color:var(--blue)}
+  .clW.g1{background:linear-gradient(rgba(95,214,138,.16),rgba(95,214,138,.16)),#1c1c20;border-color:var(--green)}
+  .clW.g2{background:linear-gradient(rgba(255,138,31,.16),rgba(255,138,31,.16)),#1c1c20;border-color:var(--amber)}
+  .clW.g01{background:linear-gradient(90deg,rgba(106,184,255,.22),rgba(95,214,138,.22)),#1c1c20;border-color:var(--y)}
+  /* data patterns */
+  .dsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+  .dsCard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px}
+  .dsCard canvas{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#0d0d0f}
+  .dsCap{font-family:var(--mono);font-size:16px;height:22px;color:var(--mute);transition:opacity .4s}
+  .dsCap b{font-weight:600}
+  .dsKey{font-family:var(--mono);font-size:15px;color:var(--mute);display:inline-flex;align-items:center;gap:8px}
+  .dsKey i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  #dsBtn{min-width:300px}
+  /* three kinds of ai */
+  .aiRow{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr);align-items:stretch;margin-top:30px}
+  .aiCol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;transition:opacity .5s,transform .5s}
+  .aiCol .k{color:var(--c)}
+  .aiCol h3{font-size:30px;font-weight:700;letter-spacing:-.01em}
+  .aiVis{height:104px;display:flex;align-items:center;justify-content:center;gap:10px;background:#0d0d0f;border:1px solid var(--line);border-radius:12px}
+  .aiCode{font-family:var(--mono);font-size:17px;line-height:1.5;color:#d6d3cb}
+  .aiCode .kw{color:var(--amber)} .aiCode .n{color:var(--y)}
+  .aiFeat{display:flex;flex-direction:column;gap:5px}
+  .aiFeat span{font-family:var(--mono);font-size:14px;color:var(--blue);border:1px solid rgba(106,184,255,.4);border-radius:6px;padding:2px 8px;text-align:center}
+  .aiTo{font-family:var(--mono);font-size:15px;color:var(--mute)}
+  .aiOut{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--ink)}
+  .aiCol ul{list-style:none;display:flex;flex-direction:column;gap:9px;flex:1}
+  .aiCol li{font-size:21px;line-height:1.25;color:#e5e2da;padding-left:20px;position:relative}
+  .aiCol li::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .aiCol li small{display:block;font-size:15px;color:var(--mute);font-family:var(--mono)}
+  .aiNeed{font-family:var(--mono);font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+  .aiArrow{display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--mute);transition:opacity .5s}
+  .aiRow .off{opacity:.08;transform:translateY(10px)}
+  .aiRow .aiArrow.off{transform:none}
+  .sp3{padding:22px;display:flex;flex-direction:column;gap:10px}
+  .sp3 h3{font-size:28px}
+  .sp3 .pct{font-family:var(--mono);font-size:44px;font-weight:600}
+  .sp3 p{font-size:18px;line-height:1.45}
+  .sp3 .an{font-size:16px;color:var(--mute);font-style:italic;border-top:1px solid var(--line);padding-top:10px}
+  .bar3{display:flex;height:34px;border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:15px;font-weight:600}
+  .bar3 div{display:grid;place-items:center;color:var(--bg)}
+  input[type=range]{accent-color:var(--y);width:100%;cursor:pointer}
+  .ctl{display:grid;grid-template-columns:150px 1fr 96px;gap:14px;align-items:center}
+  .ctl span{font-family:var(--mono);font-size:17px;color:var(--mute)}
+  .ctl b{font-family:var(--mono);font-size:20px;text-align:right}
+  .ctls{display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .meter{display:flex;flex-direction:column;gap:6px}
+  .meter .trk{height:14px;border-radius:7px;background:var(--panel2);overflow:hidden}
+  .meter .fill{height:100%;background:var(--y);border-radius:7px;transition:width .2s}
+  .big{font-family:var(--mono);font-size:30px;font-weight:600}
+  .eq{font-family:var(--mono);font-size:34px;color:var(--ink)}
+  .eq .v{color:var(--y)}
+
+  /* ---------- neural network deck ---------- */
+  .cIn{color:var(--blue)} .cHid{color:var(--y)} .cOut{color:#b18cff} .cW{color:var(--green)} .cB{color:var(--amber)}
+  .t-purple{background:rgba(177,140,255,.15);color:#b18cff}
+  .chk{display:inline-flex;gap:10px;align-items:center;font-size:19px;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none}
+  .chk input{accent-color:var(--y);width:18px;height:18px}
+  .vid{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+  .vid video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+  .vid figcaption{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.8);padding:4px 9px;border-radius:7px;pointer-events:none}
+  .msg{font-size:20px;line-height:1.45;color:#d6d3cb;overflow:hidden}
+  .msg b{color:var(--y)}
+
+  /* nest ML > NN > DL */
+  .ndef{padding:14px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .4s;opacity:.25}
+  .ndef > b{font-family:var(--mono);font-size:16px;letter-spacing:.08em}
+  .ndef p{font-size:20px;margin-top:4px}
+  .ndef.on{opacity:1}
+  .ndef.hi{border-color:var(--y);background:rgba(255,194,14,.06)}
+
+  /* hover parts */
+  .part{cursor:pointer}
+  .plist{display:flex;flex-direction:column;gap:10px}
+  .plist .it{padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .3s,background .3s,opacity .3s;cursor:pointer}
+  .plist .it h3{font-size:21px} .plist .it p{font-size:17px;margin-top:2px;line-height:1.4}
+  .plist .it.on{border-color:var(--y);background:rgba(255,194,14,.07)}
+  .plist.dim .it:not(.on){opacity:.45}
+
+  /* ---------- reinforcement learning deck ---------- */
+  .cG{color:var(--green)} .cR{color:var(--red)} .cBl{color:var(--blue)} .cP{color:#b18cff} .cA{color:var(--amber)}
+  .imgcard{position:relative;background:#fff;border-radius:16px;overflow:hidden}
+  .imgcard img,.imgcard video{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
+  .imgcard.dark{background:#000} .imgcard.dark img,.imgcard.dark video{inset:0;width:100%;height:100%}
+  .imgcard figcaption{position:absolute;left:10px;bottom:10px;font-family:var(--mono);font-size:14px;color:var(--ink);background:rgba(13,13,15,.85);padding:4px 10px;border-radius:7px;z-index:1}
+  .btn.ok{border-color:var(--green);color:var(--green)} .btn.bad{border-color:var(--red);color:var(--red)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;border-color:var(--line);color:var(--ink)}
+  /* three types of ml */
+  .mlT{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:40px}
+  .mlC{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:18px;background:var(--panel);padding:26px 28px;display:flex;flex-direction:column;gap:14px;transition:opacity .5s,transform .5s,box-shadow .5s}
+  .mlC h3{font-size:34px;color:var(--c)} .mlC .k{color:var(--c)}
+  .mlC p{font-size:21px}
+  .mlC .ex{font-family:var(--mono);font-size:15px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+  .mlT.focus .mlC:not(.rl){opacity:.28}
+  .mlT.focus .mlC.rl{transform:translateY(-8px);box-shadow:0 0 0 2px var(--c),0 20px 50px rgba(255,138,31,.15)}
+  /* rewards */
+  .rwPair{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .rwPair .imgcard{height:400px;background:#000}
+  .rwPair .imgcard img{inset:0;width:100%;height:100%;object-fit:cover}
+  .rwTag{position:absolute;right:12px;top:12px;font:700 30px var(--mono);padding:4px 16px;border-radius:10px;z-index:1}
+  .rwTag.m{background:var(--red);color:var(--bg)} .rwTag.p{background:var(--green);color:var(--bg)}
+  /* dog example */
+  table.map{border-collapse:collapse;width:100%}
+  table.map td{font-size:22px;padding:11px 14px;border-bottom:1px solid var(--line);color:#d6d3cb}
+  table.map td:first-child{font-family:var(--mono);font-size:16px;letter-spacing:.08em;text-transform:uppercase;width:210px;font-weight:600}
+  /* observation readout */
+  .obs{font-family:var(--mono);font-size:18px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
+  .obs span{color:var(--mute)} .obs b{font-weight:600}
+  .tbar{height:12px;border-radius:6px;background:var(--panel2);overflow:hidden}
+  .tbar div{height:100%;background:var(--y);border-radius:6px}
+  .score{display:flex;gap:26px;font-family:var(--mono);font-size:18px;color:var(--mute)}
+  .score b{font-size:28px;display:block}
+  /* bandit */
+  .bdRow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .bdM{border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:border-color .2s}
+  .bdM .nm{font:700 30px var(--mono);color:var(--ink)}
+  .bdM .win{display:grid;place-items:center;width:100%;height:80px;border-radius:10px;background:#0d0d0f;border:1px solid var(--line);font:700 36px var(--mono);color:var(--mute);transition:color .2s,background .2s}
+  .bdM .win.y{color:var(--bg);background:var(--green)} .bdM .win.n{color:var(--red)}
+  .bdM .st{font-family:var(--mono);font-size:15px;color:var(--mute);text-align:center;line-height:1.5}
+  .bdM .tr{font-family:var(--mono);font-size:16px;color:var(--y);height:22px;visibility:hidden}
+  .bdM.rv .tr{visibility:visible}
+  .bdM.best{border-color:var(--green)}
+  .bdM .btn{width:100%}
+  /* agent result rows */
+  .bar2{display:grid;grid-template-columns:270px 1fr 70px;gap:14px;align-items:center;font-family:var(--mono);font-size:16px;color:var(--mute)}
+  .bar2 .trk{height:22px;border-radius:6px;background:var(--panel2);overflow:hidden}
+  .bar2 .trk div{height:100%;border-radius:6px;transition:width .6s}
+  .bar2 b{color:var(--ink);text-align:right}
+  /* imitation */
+  #imCv{cursor:crosshair;touch-action:none}
+  /* evolution */
+  .evS{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .evS .card{padding:16px 18px}
+  .evS h3{font-size:22px} .evS p{font-size:17px;margin-top:4px;line-height:1.4}
+  .evLoop{display:flex;gap:8px;flex-wrap:wrap}
+  .evLoop span{font-family:var(--mono);font-size:15px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);transition:all .25s}
+  .evLoop span.on{border-color:var(--y);color:var(--y);background:rgba(255,194,14,.08)}
+  /* three ways compared */
+  .cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:34px}
+  .cmpC{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:18px;background:var(--panel);padding:24px 26px;display:flex;flex-direction:column;gap:12px}
+  .cmpC h3{font-size:30px;color:var(--c)}
+  .cmpC .k{margin-top:6px}
+  .cmpC p{font-size:20px;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="{{LOGO}}" alt="Neumont University">
+  <div id="brand"><b>AAI101</b> &nbsp;·&nbsp; Reinforcement Learning</div>
+
+  <!-- title -->
+  <section class="slide" data-id="title">
+    <canvas class="bg" id="bgRL"></canvas>
+    <div class="vignette"></div>
+    <div class="content center">
+      <div class="eyebrow rise" style="--i:0">AAI101 · Introduction to Artificial Intelligence</div>
+      <h1 class="rise" style="--i:1">Reinforcement <span>Learning</span></h1>
+      <p class="lede rise" style="--i:2">No answer key. An <b class="y">agent</b> tries things, collects <b class="cG">rewards</b>, and learns what works by <b>trial and error</b>.</p>
+    </div>
+  </section>
+
+  <!-- three types recap -->
+  <section class="slide" data-id="types">
+    <h2 class="rise" style="--i:0"><span class="n">RECAP · MACHINE LEARNING</span>Three ways a machine <span class="y">learns</span></h2>
+    <div class="mlT rise" style="--i:1" id="mlT">
+      <div class="mlC" style="--c:var(--blue)"><div class="k">learns from labels</div><h3>Supervised</h3><p>Examples come <b>with the right answer</b>. The model learns to predict the label.</p><div class="ex">e.g. spam / not spam, house prices</div></div>
+      <div class="mlC" style="--c:var(--green)"><div class="k">finds structure</div><h3>Unsupervised</h3><p>Data with <b>no labels</b>. The model finds groups and patterns on its own.</p><div class="ex">e.g. customer groups, clustering</div></div>
+      <div class="mlC rl" style="--c:var(--amber)"><div class="k">learns by trial and error</div><h3>Reinforcement</h3><p>No dataset of answers. An agent <b>acts</b>, gets <b>rewards</b>, and improves.</p><div class="ex">e.g. games, robots, self-driving</div></div>
+    </div>
+    <div class="callout keyIdea" id="mlIdea" style="margin-top:34px;max-width:1100px">Today: the third one. Instead of being told the answer, the agent <b class="cA">finds it by trying</b>.</div>
+  </section>
+
+  <section class="slide" data-id="t-rl">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">re·in·force·ment <span>learn</span>·ing</div>
+      <div class="meta rise" style="--i:2"><i>noun</i><span>RL</span></div>
+      <div class="def rise" style="--i:3">An area of machine learning where an <b>agent</b> learns which <b>actions</b> to take in an <b>environment</b> to collect the most <b>reward</b> over time.</div>
+    </div>
+  </section>
+
+  <!-- rewards -->
+  <section class="slide" data-id="rewards">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:56px">
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">THE BIG IDEA</span>Rewards, <span class="cR">−</span> and <span class="cG">+</span></h2>
+        <p class="rise" style="--i:1">You learned this way as a kid. Nobody gave you a dataset. You tried things and the world <b>answered</b>.</p>
+        <ul class="bul rise" style="--i:2"><li>Assign <b class="cR">negative</b> or <b class="cG">positive</b> rewards for actions</li><li>The agent repeats the situation <b>many, many times</b></li><li>Over time it favours actions that earn the <b>highest total reward</b></li></ul>
+      </div>
+      <div class="rwPair rise" style="--i:2">
+        <figure class="imgcard"><img src="{{IMG:kid-a.jpg}}" alt="A baby chewing on a cord plugged into a wall outlet"><span class="rwTag m">−1</span><figcaption>a bad idea</figcaption></figure>
+        <figure class="imgcard"><img src="{{IMG:kid-b.jpg}}" alt="A girl enjoying a lollipop in a candy aisle"><span class="rwTag p">+1</span><figcaption>a great idea</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- dog -->
+  <section class="slide" data-id="dog">
+    <div class="two" style="grid-template-columns:1.1fr .9fr;gap:56px">
+      <figure class="imgcard rise" style="--i:1;height:470px"><img src="{{IMG:agent-env.jpg}}" alt="A dog (agent) and its owner (environment) with arrows for actions, rewards and observations"></figure>
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">AN EVERYDAY EXAMPLE</span>Training a <span class="y">dog</span></h2>
+        <table class="map rise" style="--i:2">
+          <tr><td class="y">agent</td><td>the dog: the one learning</td></tr>
+          <tr><td class="cBl">environment</td><td>the owner and the room</td></tr>
+          <tr><td class="cA">action</td><td>sit, roll over, bark</td></tr>
+          <tr><td class="cG">reward</td><td>a treat (or no treat)</td></tr>
+          <tr><td class="cP">observation</td><td>what the dog sees and hears</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- the loop -->
+  <section class="slide" data-id="loop" style="cursor:pointer">
+    <div class="two" style="grid-template-columns:.85fr 1.15fr;gap:50px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">THE RL LOOP</span>Act, observe, <span class="y">repeat</span></h2>
+        <div class="plist rise" style="--i:1" id="lpList">
+          <div class="it"><h3 class="cP">1 · State s<sub>t</sub></h3><p>the agent observes the <b>current situation</b></p></div>
+          <div class="it"><h3 class="cA">2 · Action a<sub>t</sub></h3><p>it picks an action using its strategy</p></div>
+          <div class="it"><h3 class="cBl">3 · Environment</h3><p>the world reacts to the action</p></div>
+          <div class="it"><h3 class="cG">4 · Reward r<sub>t+1</sub> and new state s<sub>t+1</sub></h3><p>feedback: <b class="cG">positive</b>, <b class="cR">negative</b> or zero</p></div>
+        </div>
+        <div class="callout keyIdea" id="lpIdea">This repeats until the agent learns a <b>strategy that earns the most reward</b>.</div>
+        <p class="hint rise" style="--i:2">press → or click to step</p>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:640px"><canvas id="lpCv"></canvas><div class="cap" id="lpT">t = 0</div></div>
+    </div>
+  </section>
+
+  <!-- observation -->
+  <section class="slide" data-id="observe">
+    <div class="two" style="grid-template-columns:.72fr 1.28fr;gap:44px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">OBSERVATION · STATE</span>What the agent <span class="y">sees</span></h2>
+        <p class="rise" style="--i:1">The agent gets numbers, not a picture: where it is, where the target is, how fast it's moving.</p>
+        <div class="card pad rise" style="--i:2">
+          <div class="obs">
+            <span>agent position</span><b class="cBl" id="obA">x 0.0 · y 0.0</b>
+            <span>target position</span><b style="color:#ff7eb6" id="obT">x 0.0 · y 0.0</b>
+            <span>agent velocity</span><b class="cA" id="obV">0.0 · 0.0</b>
+            <span>time left</span><div class="tbar"><div id="obTime" style="width:100%"></div></div>
+          </div>
+        </div>
+        <div class="row rise" style="--i:3" id="obBtns"><button class="btn on" data-k="rand">Untrained agent</button><button class="btn" data-k="smart">Trained agent</button></div>
+        <div class="score card pad rise" style="--i:4"><div><b class="cG" id="obWin">0</b>goal: +1</div><div><b class="muted" id="obLose">0</b>time out: 0</div><div><b class="cR" id="obFall">0</b>fell off: 0</div></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:690px"><canvas id="obCv"></canvas><div class="cap tr">roll the ball to the donut</div></div>
+    </div>
+  </section>
+
+  <!-- grid world -->
+  <section class="slide" data-id="grid">
+    <div class="two" style="grid-template-columns:.62fr 1.38fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">TRY IT · GRID WORLD</span>Learning by <span class="y">trial and error</span></h2>
+        <p class="rise" style="--i:1;font-size:22px">Reach the <b class="cG">goal +20</b>. Avoid the <b class="cR">pits −10</b>. Every step costs <b>−1</b>, so short paths win.</p>
+        <div class="row rise" style="--i:2"><button class="btn on" id="gwOne">Run 1 episode ▶</button><button class="btn" id="gwMany">Train ×50</button><button class="btn" id="gwReset">Reset</button></div>
+        <label class="chk rise" style="--i:3;width:max-content"><input type="checkbox" id="gwPol" checked> show the policy arrows</label>
+        <div class="msg card pad rise" style="--i:4;height:150px" id="gwMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:700px"><canvas id="gwCv"></canvas></div>
+    </div>
+  </section>
+
+  <!-- explore / exploit -->
+  <section class="slide" data-id="explore">
+    <div class="two" style="grid-template-columns:.9fr 1.1fr;gap:56px">
+      <div class="stage-box rise" style="--i:1;height:640px"><svg id="exSvg" viewBox="0 0 700 640"></svg></div>
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">TWO KINDS OF DECISION</span><span class="cBl">Explore</span> or <span class="y">exploit</span>?</h2>
+        <div class="card pad rise" style="--i:1;border-left:4px solid var(--y)"><b class="y">Exploit:</b> keep doing what worked before. Safe, but you may miss something better.</div>
+        <div class="card pad rise" style="--i:2;border-left:4px solid var(--blue)"><b class="cBl">Explore:</b> try something new to see if it gives a better result. Risky, but it's how you learn.</div>
+        <p class="rise" style="--i:3">Your favourite restaurant, or the new place down the street? An agent needs <b>both</b> to learn its environment.</p>
+        <div class="callout rise" style="--i:4">The real question: <b>how much</b> to explore, and how much to exploit?</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- bandit -->
+  <section class="slide" data-id="bandit">
+    <div class="two" style="grid-template-columns:.62fr 1.38fr;gap:40px;align-items:start;padding-top:6px">
+      <div class="stack" style="gap:16px">
+        <h2 class="rise" style="--i:0"><span class="n">TRY IT · FOUR MACHINES</span>Which one <span class="y">pays</span>?</h2>
+        <p class="rise" style="--i:1">Each machine pays a coin at a different hidden rate. You have <b>20 pulls</b>. Get as many coins as you can.</p>
+        <div class="score card pad rise" style="--i:2"><div><b class="y" id="bdLeft">20</b>pulls left</div><div><b class="cG" id="bdCoins">0</b>coins</div></div>
+        <div class="row rise" style="--i:3"><button class="btn" id="bdReveal">Reveal the odds</button><button class="btn" id="bdReset">Play again</button></div>
+        <div class="msg card pad rise" style="--i:4;height:120px" id="bdMsg">Explore a bit to find the good machine, then exploit it.</div>
+      </div>
+      <div class="stack rise" style="--i:2;gap:22px">
+        <div class="bdRow" id="bdRow"></div>
+        <div class="card pad" style="display:flex;flex-direction:column;gap:14px">
+          <div class="row" style="justify-content:space-between"><b style="font-size:22px">Now let an agent play 1,000 pulls</b><button class="btn on" id="bdRun">Run agents ▶</button></div>
+          <p style="font-size:18px;color:var(--mute)">Each agent explores a random machine some % of the time (called <b class="y">ε, epsilon</b>), otherwise it exploits the best machine it has found so far.</p>
+          <div id="bdBars" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- unity ml-agents -->
+  <section class="slide" data-id="unity">
+    <div class="stack" style="gap:22px;height:100%">
+      <h2 class="rise" style="--i:0"><span class="n">WHERE GAMES MEET RL</span>Unity <span class="y">ML-Agents</span></h2>
+      <p class="rise" style="--i:1;max-width:1250px">A free, open-source toolkit that turns Unity scenes into RL environments. Agents learn to balance, fetch, play soccer, and walk, using the same loop of <b>observations, actions and rewards</b>.</p>
+      <figure class="imgcard rise" style="--i:2;height:420px;background:#6d7fa8"><img src="{{IMG:unity-envs.jpg}}" alt="Example Unity ML-Agents training environments: balls, platforms, soccer, walkers"></figure>
+      <a class="linkchip rise" style="--i:3" href="https://github.com/Unity-Technologies/ml-agents" target="_blank" rel="noopener">github.com/Unity-Technologies/ml-agents</a>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-policy">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1"><span>pol</span>·i·cy</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">The agent's <b>strategy</b>: a set of instructions that says which <b>action</b> to take for each <b>observation</b>. Training shapes the policy to collect the most reward. The arrows in the grid world were a policy.</div>
+    </div>
+  </section>
+
+  <!-- ppo -->
+  <section class="slide" data-id="ppo">
+    <div class="two" style="grid-template-columns:.8fr 1.2fr;gap:50px">
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">PPO</span>Proximal Policy <span class="y">Optimization</span></h2>
+        <p class="rise" style="--i:1">A popular RL algorithm, introduced by OpenAI in 2017. It improves the policy in <b>small, safe steps</b>, so training doesn't fall apart.</p>
+        <p class="rise" style="--i:2">Here an agent tries to reach the target. It learned to <b>walk, run, turn</b>, recover from hits, and <b>stand back up</b> when knocked over. Nobody programmed those moves.</p>
+        <div class="callout rise" style="--i:3">PPO is also the default trainer in <b>Unity ML-Agents</b>.</div>
+      </div>
+      <figure class="vid rise" style="--i:2;height:560px"><video src="{{IMG:ppo-roboschool.mp4}}" poster="{{IMG:ppo-poster.jpg}}" muted loop playsinline controls></video><figcaption>OpenAI Roboschool · trained with PPO</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- atari -->
+  <section class="slide" data-id="atari">
+    <h2 class="rise" style="--i:0"><span class="n">DEEP REINFORCEMENT LEARNING</span>Learning Atari from <span class="y">pixels</span></h2>
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:34px;height:auto;margin-top:26px;align-items:start">
+      <div class="stack" style="gap:18px">
+        <figure class="imgcard rise" style="--i:1;height:370px"><img src="{{IMG:dqn-atari.png}}" alt="The screen feeds a convolutional network; its output layer chooses one of the game's actions, which goes back into the game"></figure>
+        <p class="rise" style="--i:2">In 2015, DeepMind's <b>DQN</b> watched only the <b>screen and the score</b>. A <b class="cBl">CNN</b> (from the Deep Learning deck) turned pixels into an action. The score was its reward. One method learned dozens of different games.</p>
+      </div>
+      <figure class="vid rise" style="--i:2;height:560px"><video src="{{IMG:atari-games.mp4}}" muted loop playsinline autoplay></video><figcaption>Atari games played by the agent</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-id="t-imitation">
+    <div class="termS">
+      <div class="eyebrow rise" style="--i:0">Terminology</div>
+      <div class="word rise" style="--i:1">im·i·ta·tion <span>learn</span>·ing</div>
+      <div class="meta rise" style="--i:2"><i>noun</i></div>
+      <div class="def rise" style="--i:3">Instead of hunting for rare rewards, the agent watches an <b>expert</b> (usually a human) give <b>demonstrations</b>, then learns a <b>policy</b> that copies the expert's decisions.</div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="ducks">
+    <div class="two" style="grid-template-columns:1.3fr .7fr;gap:50px">
+      <figure class="imgcard dark rise" style="--i:1;height:600px"><img src="{{IMG:ducklings.jpg}}" alt="A mother duck leading a line of ducklings"></figure>
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">LEARNING BY FOLLOWING</span>Watch, then <span class="y">copy</span></h2>
+        <p class="rise" style="--i:2">Ducklings don't try every path. They follow the expert. That's <b>much faster</b> than trial and error.</p>
+        <p class="rise" style="--i:3">The catch: they only know what they've seen.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- imitation demo -->
+  <section class="slide" data-id="imitate">
+    <div class="two" style="grid-template-columns:.62fr 1.38fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">TRY IT · BE THE EXPERT</span>Show it the <span class="y">way</span></h2>
+        <ol class="num rise" style="--i:1"><li><b>Drag</b> a path from the <b class="cBl">car</b> to the <b class="cG">flag</b></li><li>The agent records each square and the move you made</li><li>Start the agent somewhere new and watch what it does</li></ol>
+        <div class="row rise" style="--i:2"><button class="btn on" id="imSame">Agent: same start ▶</button><button class="btn" id="imNew">Agent: new start ▶</button></div>
+        <div class="row rise" style="--i:3"><button class="btn" id="imClear">Clear demonstrations</button></div>
+        <div class="msg card pad rise" style="--i:4;height:140px" id="imMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:690px"><canvas id="imCv"></canvas><div class="cap tr" id="imCap">demonstrations: 0</div></div>
+    </div>
+  </section>
+
+  <section class="slide" data-id="racing">
+    <div class="two" style="grid-template-columns:1.25fr .75fr;gap:50px">
+      <figure class="imgcard dark rise" style="--i:1;height:560px"><img src="{{IMG:imitation-racing.jpg}}" alt="Side by side: a human player and an AI player in a racing game, the AI after 5 minutes of training"></figure>
+      <div class="stack" style="gap:20px">
+        <h2 class="rise" style="--i:0"><span class="n">IMITATION IN GAMES</span>A driver that learned from <span class="y">you</span></h2>
+        <p class="rise" style="--i:2">Left: a human drives. Right: an AI that watched the human for <b>about 5 minutes</b> and now drives the same way.</p>
+        <p class="rise" style="--i:3">Game studios use this to make bots that feel <b>human</b>, not perfect.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- evolution opener -->
+  <section class="slide" data-id="evo-open">
+    <div class="stack" style="gap:26px;height:100%;justify-content:center">
+      <h2 class="rise" style="--i:0;font-size:76px"><span class="n">A THIRD WAY</span>Evolutionary <span class="y">AI</span></h2>
+      <figure class="imgcard dark rise" style="--i:1;height:500px"><img src="{{IMG:evolution-strip.jpg}}" alt="A strip of portraits from an early human through history to a modern person and a cyborg"></figure>
+    </div>
+  </section>
+
+  <section class="slide" data-id="evo">
+    <div class="two" style="grid-template-columns:.95fr 1.05fr;gap:50px">
+      <div class="stack" style="gap:18px">
+        <h2 class="rise" style="--i:0"><span class="n">EVOLUTIONARY AI</span>Survival of the <span class="y">fittest</span> solution</h2>
+        <p class="rise" style="--i:1">Inspired by biological evolution. Instead of improving one model, it keeps a <b>population</b> of candidate solutions and evolves them over <b>generations</b>.</p>
+        <div class="evS rise" style="--i:2">
+          <div class="card"><h3 class="cG">Selection</h3><p>score each one's <b>fitness</b>; the best become parents</p></div>
+          <div class="card"><h3 class="cBl">Crossover</h3><p>mix two parents to make a child</p></div>
+          <div class="card"><h3 class="cA">Mutation</h3><p>tiny random changes add variety</p></div>
+        </div>
+        <p class="rise" style="--i:3;font-size:21px">No gradients and no backpropagation: just <b>try, score, keep the best, repeat</b>.</p>
+      </div>
+      <figure class="vid rise" style="--i:2;height:420px"><video src="{{IMG:evolution.mp4}}" poster="{{IMG:evolution-poster.jpg}}" playsinline controls></video><figcaption>two parents → a varied population</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- evolution sim -->
+  <section class="slide" data-id="evosim">
+    <div class="two" style="grid-template-columns:.62fr 1.38fr;gap:40px">
+      <div class="stack" style="gap:14px">
+        <h2 class="rise" style="--i:0"><span class="n">TRY IT · EVOLVE</span>Rockets that <span class="y">learn to fly</span></h2>
+        <p class="rise" style="--i:1">Each rocket's <b>genes</b> are a list of thrusts. Fitness = how close it gets to the target. Nobody tells them how to dodge the wall.</p>
+        <div class="evLoop rise" style="--i:2" id="evLoop"><span>fly</span><span>score fitness</span><span>select</span><span>crossover</span><span>mutate</span></div>
+        <div class="row rise" style="--i:3"><button class="btn on" id="evGo">Evolve ▶</button><button class="btn" id="evReset">Reset</button></div>
+        <div class="ctl rise" style="--i:3"><span>mutation</span><input type="range" id="evMut" min="0" max="10" step="1" value="1"><b class="y" id="evMutV">1%</b></div>
+        <div class="msg card pad rise" style="--i:4;height:110px" id="evMsg"></div>
+      </div>
+      <div class="stage-box rise" style="--i:2;height:700px"><canvas id="evCv"></canvas><div class="cap tr" id="evGen">generation 1</div></div>
+    </div>
+  </section>
+
+  <!-- compare -->
+  <section class="slide" data-id="compare">
+    <h2 class="rise" style="--i:0"><span class="n">PUTTING IT TOGETHER</span>Three ways to learn a <span class="y">policy</span></h2>
+    <div class="cmp">
+      <div class="cmpC rise" style="--i:1;--c:var(--amber)"><h3>Reinforcement</h3><div class="k">learns from</div><p><b>rewards</b>, by trial and error</p><div class="k">good when</div><p>you can score results but don't know the answer</p><div class="k">example</div><p>PPO walker, Atari DQN</p></div>
+      <div class="cmpC rise" style="--i:2;--c:var(--blue)"><h3>Imitation</h3><div class="k">learns from</div><p><b>demonstrations</b> by an expert</p><div class="k">good when</div><p>rewards are rare but a human can show the way</p><div class="k">example</div><p>human-like racing bots</p></div>
+      <div class="cmpC rise" style="--i:3;--c:var(--green)"><h3>Evolutionary</h3><div class="k">learns from</div><p><b>selection</b> across a population</p><div class="k">good when</div><p>you can score many tries, with no gradients needed</p><div class="k">example</div><p>rockets, creature designs</p></div>
+    </div>
+  </section>
+
+  <!-- recap -->
+  <section class="slide" data-id="recap">
+    <canvas class="bg" id="bgRecap"></canvas>
+    <div class="vignette"></div>
+    <div class="content center" style="gap:30px">
+      <div class="eyebrow rise" style="--i:0">Recap</div>
+      <h2 class="rise" style="--i:1;font-size:84px">Try, get feedback, <span class="y">improve</span>.</h2>
+      <div class="rise" style="--i:2;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1300px" id="rcChips"></div>
+    </div>
+  </section>
+
+  <div id="chrome"><span class="sp"></span><button class="nbtn" id="prev" aria-label="Previous">←</button><span id="count"></span><button class="nbtn" id="next" aria-label="Next">→</button><button class="nbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)">⤢</button></div>
+  <div id="progress"></div>
+  <div id="livewrap"><span id="liveauth"></span><div id="livebar"></div></div>
+  <div id="toast" role="status"></div>
+</div>
+<script>
+{{APP}}
+</script>
+</body>
+</html>
